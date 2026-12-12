@@ -31,6 +31,11 @@ import {
   normalizarNegociosAcceso,
   type NegocioAccesoResumen,
 } from "@/lib/negociosAcceso";
+import {
+  elegirMembresiaActiva,
+  leerNegocioActivo,
+  limpiarNegocioActivo,
+} from "@/lib/negocioActivo";
 
 /**
  * Resolución del acceso multi-tenant contra Supabase.
@@ -259,8 +264,7 @@ async function leerMembresia(
       .eq("usuario_id", usuarioId)
       .eq("activo", true)
       .order("creado_en", { ascending: true })
-      .limit(1)
-      .maybeSingle();
+      .limit(100);
 
   // Fase 2.1 agrega slug/telefono y Fase 5 logo_url a negocios. Si la base
   // todavía no tiene esas columnas, la app debe seguir resolviendo el rol, así
@@ -336,7 +340,17 @@ async function leerMembresia(
     throw new Error(error.message);
   }
 
-  return (data as FilaMembresia | null) ?? null;
+  const filas = (data as unknown as FilaMembresia[] | null) ?? [];
+  const preferido = leerNegocioActivo(usuarioId);
+  const elegida = elegirMembresiaActiva(filas, preferido);
+
+  // Preferencia de un negocio donde ya no es miembro activo: se limpia para
+  // que el próximo arranque no vuelva a intentar lo mismo.
+  if (preferido && elegida?.negocio_id.toLowerCase() !== preferido) {
+    limpiarNegocioActivo(usuarioId);
+  }
+
+  return elegida;
 }
 
 interface NegocioPropio {

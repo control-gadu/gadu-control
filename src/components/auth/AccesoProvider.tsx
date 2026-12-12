@@ -30,6 +30,10 @@ import {
   sincronizarAcceso,
 } from "@/lib/accesoNube";
 import type { NegocioAccesoResumen } from "@/lib/negociosAcceso";
+import {
+  leerNegocioActivo,
+  limpiarNegocioActivo,
+} from "@/lib/negocioActivo";
 import { reclamarInvitacionPendiente } from "@/lib/negocioNube";
 import { normalizarModoCatalogo, normalizarTemaCatalogo, type ModoCatalogo, type TemaCatalogo } from "@/lib/temaCatalogo";
 import { normalizarMoneda, type Moneda } from "@/lib/monedas";
@@ -334,7 +338,17 @@ export function AccesoProvider({
     setCargandoNegocios(true);
     void listarNegociosAcceso(usuarioId)
       .then((lista) => {
-        if (!cancelado) setNegocios(lista);
+        if (cancelado) return;
+        const preferido = leerNegocioActivo(usuarioId);
+        if (
+          preferido &&
+          !lista.some(
+            (negocio) => negocio.negocioId.toLowerCase() === preferido,
+          )
+        ) {
+          limpiarNegocioActivo(usuarioId);
+        }
+        setNegocios(lista);
       })
       .catch(() => {
         if (!cancelado) setNegocios([]);
