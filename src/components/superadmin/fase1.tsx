@@ -436,9 +436,10 @@ export function SeccionSoporte({ cuentas }: { cuentas: UsuarioNube[] }) {
         ) : null}
 
         <p className="text-sm text-ink-3">
-          “Solicitar Acceso” avisa a la dueña desde su campanita. Ella decide si
-          autoriza lectura o escritura y genera un código de 6 dígitos. La sesión
-          dura 15 minutos y queda auditada.
+          “Solicitar Acceso” avisa a la dueña desde su campanita. Ella autoriza
+          soporte técnico y genera un código de 6 dígitos. La sesión dura 15
+          minutos, queda auditada y puede modificar datos mientras está abierta;
+          el modo de solo lectura todavía no está disponible.
         </p>
 
         {resumen ? (
@@ -461,7 +462,8 @@ export function SeccionSoporte({ cuentas }: { cuentas: UsuarioNube[] }) {
             </div>
 
             <p className="text-sm text-ink-3">
-              Solo lectura: desde acá no se pueden modificar datos de la cuenta.
+              Resumen de solo lectura de la cuenta. La sesión de soporte técnica
+              es distinta: puede modificar datos y queda auditada.
             </p>
           </div>
         ) : null}

@@ -28,6 +28,9 @@ export const RUTAS_PUBLICAS: readonly string[] = [
   // Landing comercial y demo pública (Fase 12).
   "/inicio",
   "/demo",
+  // Endpoint server-to-server del puente Turnos: la autorización vive en el
+  // route (secreto + HMAC), no en la cookie de sesión de Control.
+  "/api/gadu/entitlement-turnos",
 ];
 
 /** Prefijos públicos (el callback de OAuth, los iconos, el catálogo y las invitaciones). */
@@ -36,6 +39,8 @@ const PREFIJOS_PUBLICOS: readonly string[] = [
   "/icons/",
   "/catalogo/",
   "/invitacion/",
+  // API pública de eventos del catálogo; el route solo lee eventos activos.
+  "/api/catalogo/eventos/",
 ];
 
 /**

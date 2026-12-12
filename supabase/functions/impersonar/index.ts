@@ -202,6 +202,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (!solicitud.expira_en || new Date(solicitud.expira_en).getTime() <= Date.now()) {
     return json({ error: "El código venció. Pedí uno nuevo a la dueña." }, 410);
   }
+
+  // El magic link de Supabase hereda la sesión completa de la dueña. Hasta
+  // implementar un proxy/claim de solo lectura, no prometemos un modo que no
+  // podemos imponer. Rechazamos antes de consumir el código.
+  if (solicitud.tipo_acceso === "lectura") {
+    return json(
+      {
+        error:
+          "El modo de solo lectura todavía no está disponible. Pedile a la dueña que autorice soporte técnico con escritura.",
+      },
+      409,
+    );
+  }
+  if (solicitud.tipo_acceso !== "escritura") {
+    return json({ error: "La solicitud no tiene un modo de acceso válido" }, 409);
+  }
+
   const codigoLimpio = codigo.trim();
   if (!/^[0-9]{6}$/.test(codigoLimpio)) {
     return json({ error: "El código debe tener 6 dígitos" }, 400);
@@ -247,9 +264,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (consumoError) return json({ error: consumoError.message }, 500);
   if (!consumida) {
     return json({ error: "Ese código ya fue utilizado" }, 409);
-  }
-  if (solicitud.tipo_acceso !== "lectura" && solicitud.tipo_acceso !== "escritura") {
-    return json({ error: "La solicitud no tiene un modo de acceso válido" }, 409);
   }
 
   const { data: negocio, error: negocioError } = await admin

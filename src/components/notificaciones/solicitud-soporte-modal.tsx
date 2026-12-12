@@ -23,9 +23,9 @@ export function SolicitudSoporteModal({
 }) {
   const { toast } = useToast();
   const [codigo, setCodigo] = useState<CodigoSoporte | null>(null);
-  const [generando, setGenerando] = useState<"lectura" | "escritura" | null>(null);
+  const [generando, setGenerando] = useState<"escritura" | null>(null);
 
-  const generar = async (tipo: "lectura" | "escritura") => {
+  const generar = async (tipo: "escritura") => {
     if (!solicitud) return;
     setGenerando(tipo);
     const resultado = await generarCodigoSoporte(solicitud.id, tipo);
@@ -74,7 +74,7 @@ export function SolicitudSoporteModal({
           {codigo ? (
             <div className="space-y-3 text-center">
               <p className="text-sm font-medium text-ink-2">
-                Código de acceso de {codigo.tipoAcceso === "lectura" ? "solo lectura" : "soporte técnico"}
+                Código de soporte técnico
               </p>
               <p className="font-mono text-5xl font-bold tracking-[0.2em] text-ink">
                 {codigo.codigo}
@@ -94,17 +94,9 @@ export function SolicitudSoporteModal({
           ) : (
             <div className="space-y-3">
               <p className="text-sm text-ink-2">
-                Elegí cómo querés autorizar el acceso. El modo lectura no permite
-                guardar, eliminar ni crear ventas.
+                El acceso de soporte técnico puede modificar datos mientras dura
+                la sesión. El modo de solo lectura todavía no está disponible.
               </p>
-              <Button
-                fullWidth
-                variant="outline"
-                loading={generando === "lectura"}
-                onClick={() => void generar("lectura")}
-              >
-                Generar Código de Solo Lectura
-              </Button>
               <Button
                 fullWidth
                 variant="primary"
