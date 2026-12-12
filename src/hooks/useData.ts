@@ -1381,6 +1381,8 @@ export async function crearVentaACreditoLocal(params: {
   notas?: string | null;
   /** Fase 55: miembro que compartió el link (`?ref=`) que originó la venta. */
   origenRef?: string | null;
+  /** P1.6: quién atendió, separado del link y sin comisión. */
+  atendioId?: string | null;
   userId?: string;
 }) {
   verificarSuscripcionParaAlta();
@@ -1394,6 +1396,9 @@ export async function crearVentaACreditoLocal(params: {
   // un link válido cargado offline.
   const origenRef = esUuid(params.origenRef)
     ? params.origenRef!.trim()
+    : null;
+  const atendioId = esUuid(params.atendioId)
+    ? params.atendioId!.trim()
     : null;
   if (params.items.length === 0) {
     throw new Error("La operación necesita al menos un concepto.");
@@ -1443,6 +1448,7 @@ export async function crearVentaACreditoLocal(params: {
           estado: "activa",
           notas,
           origen_ref: origenRef,
+          atendio_id: atendioId,
           created_at: ahora,
           updated_at: ahora,
         } satisfies Venta,

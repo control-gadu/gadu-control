@@ -706,7 +706,10 @@ export default function NuevaVentaPage() {
         frecuencia,
         cuotas,
         notas,
-        origenRef: esUuid(atendio) ? atendio : origenRef,
+        // P1.6: "Atendió" es referencia interna; el link `?ref=` conserva su
+        // atribución y comisión por separado.
+        atendioId: esUuid(atendio) ? atendio : null,
+        origenRef,
         userId: acceso?.userId ?? undefined,
       });
 

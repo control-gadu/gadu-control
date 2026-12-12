@@ -168,6 +168,8 @@ export interface Venta {
    * Atribución interna para el reporte "Ventas por link"; no genera comisiones.
    */
   origen_ref?: string | null;
+  /** P1.6: miembro que atendió la venta, separado del link y sin comisión. */
+  atendio_id?: string | null;
   /** Fase 90: trazabilidad de devoluciones (parciales o total). */
   devuelta_en?: string | null;
   devuelta_por?: string | null;

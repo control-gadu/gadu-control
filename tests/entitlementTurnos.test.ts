@@ -191,6 +191,51 @@ test("Freemium no habilita Turnos Pro", () => {
   assert.deepEqual(r.features, { turnos_pro: false });
 });
 
+test("un freemium vencido con source trial/paid se normaliza limpio", () => {
+  for (const source of ["trial", "paid"] as const) {
+    const r = ok(
+      parseEntitlementTurnos(
+        {
+          version: VERSION_ENTITLEMENT_TURNOS,
+          subject: USER,
+          negocio_id: NEGOCIO,
+          plan: "freemium",
+          source,
+          valid_until: PASADO,
+          trial_hasta: source === "trial" ? PASADO : null,
+          issued_at: AHORA.toISOString(),
+        },
+        AHORA,
+      ),
+    );
+
+    assert.equal(r.plan, "freemium");
+    assert.equal(r.pro, false);
+    assert.equal(r.trial, false);
+    assert.equal(r.source, "freemium");
+    assert.equal(r.validUntil, null);
+    assert.deepEqual(r.features, { turnos_pro: false });
+  }
+});
+
+test("un source desconocido sigue siendo contrato inválido", () => {
+  const r = error(
+    parseEntitlementTurnos(
+      {
+        version: VERSION_ENTITLEMENT_TURNOS,
+        subject: USER,
+        negocio_id: NEGOCIO,
+        plan: "freemium",
+        source: "otro",
+        issued_at: AHORA.toISOString(),
+      },
+      AHORA,
+    ),
+  );
+
+  assert.equal(r.motivo, "contrato_invalido");
+});
+
 test("la trial se infiere por trialHasta aunque no venga source", () => {
   const r = ok(
     construir({

@@ -199,6 +199,8 @@ export function evaluarSuscripcion(
     esGratis?: boolean;
     esPruebaPro?: boolean;
     proTrialHasta?: string | null;
+    /** Código del plan; Pro/Premium se pagan por período, no por saldo. */
+    planCodigo?: string | null;
   },
   ahora: Date = new Date(),
 ): {
@@ -223,10 +225,13 @@ export function evaluarSuscripcion(
         : vencida
           ? "vencido"
           : datos.estado;
+  const esPlanPago =
+    datos.planCodigo === "pro" || datos.planCodigo === "premium";
   const sinSaldo =
     !esLifetime &&
     !esGratis &&
     !esPrueba &&
+    !esPlanPago &&
     estadoEfectivo === "activo" &&
     Number(datos.saldoDisponible) <= TOLERANCIA_SALDO;
 

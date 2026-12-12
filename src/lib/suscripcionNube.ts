@@ -270,6 +270,7 @@ function parseSuscripcion(valor: unknown): Suscripcion | null {
     esGratis,
     esPruebaPro,
     proTrialHasta,
+    planCodigo: plan.codigo ?? null,
   });
 
   const uso = usoDe(fila.uso);
@@ -469,6 +470,7 @@ function parseNegocioAdmin(valor: unknown): NegocioAdmin | null {
     saldoDisponible: Math.max(0, numero(sus?.saldo_disponible)),
     esLifetime,
     esGratis,
+    planCodigo: plan?.codigo ?? null,
   });
 
   return {

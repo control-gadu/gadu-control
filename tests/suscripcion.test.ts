@@ -120,6 +120,35 @@ test("una suscripción activa sin saldo se bloquea para cargar", () => {
   assert.equal(conSaldo.motivo, "ok");
 });
 
+test("Pro y Premium activos no se bloquean por saldo prepago 0", () => {
+  for (const planCodigo of ["pro", "premium"]) {
+    const evaluado = evaluarSuscripcion(
+      {
+        estado: "activo",
+        fechaVencimiento: "2026-11-29T12:00:00.000Z",
+        saldoDisponible: 0,
+        planCodigo,
+      },
+      AHORA,
+    );
+    assert.equal(evaluado.bloqueada, false, planCodigo);
+    assert.equal(evaluado.motivo, "ok", planCodigo);
+  }
+
+  // Un plan legacy/prepago sigue bloqueado por saldo.
+  const legacy = evaluarSuscripcion(
+    {
+      estado: "activo",
+      fechaVencimiento: "2026-11-29T12:00:00.000Z",
+      saldoDisponible: 0,
+      planCodigo: "basico",
+    },
+    AHORA,
+  );
+  assert.equal(legacy.bloqueada, true);
+  assert.equal(legacy.motivo, "sin_saldo");
+});
+
 test("vencida siempre bloquea, aunque tenga saldo", () => {
   const evaluado = evaluarSuscripcion(
     { estado: "activo", fechaVencimiento: "2026-11-01T12:00:00.000Z", saldoDisponible: 100 },

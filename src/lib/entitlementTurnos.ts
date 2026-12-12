@@ -398,6 +398,16 @@ export function parseEntitlementTurnos(
     source = sourceCrudo;
   }
 
+  // El SQL de Control ya normaliza un plan vencido a plan:"freemium", pero
+  // conserva el source histórico ("trial"/"paid") para auditoría. El contrato
+  // de salida debe ser freemium limpio: no es un contrato inválido.
+  if (
+    planCrudo === "freemium" &&
+    (source === "trial" || source === "paid")
+  ) {
+    source = "freemium";
+  }
+
   const subject = texto(campo(fila, "subject", "subject"));
   const negocioId = texto(campo(fila, "negocio_id", "negocioId"));
 
