@@ -206,6 +206,20 @@ export function parseISODate(iso: string): Date {
   return new Date(iso);
 }
 
+/**
+ * Rango [inicio, fin) de un día en hora local.
+ *
+ * `inicio` es la medianoche local de `fecha`; `fin` es la medianoche local
+ * del día siguiente. Se usa `< fin` para no depender de UTC ni de un
+ * `23:59:59.999` que se corre con la zona horaria.
+ */
+export function rangoDiaLocal(fecha: string): { inicio: Date; fin: Date } {
+  const inicio = parseISODate(fecha);
+  const fin = new Date(inicio);
+  fin.setDate(fin.getDate() + 1);
+  return { inicio, fin };
+}
+
 /** Normaliza un string de fecha (calendario o timestamp) a un Date local. */
 function aFechaLocal(valor: string): Date {
   if (isISODate(valor)) return parseISODate(valor);

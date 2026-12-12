@@ -56,6 +56,8 @@ import {
 } from "@/lib/suscripcionActual";
 import {
   DIAS_SEMANA_CORTOS,
+  isISODate,
+  rangoDiaLocal,
   toISODate,
   todayISO,
 } from "@/lib/format";
@@ -2173,8 +2175,8 @@ export function useVentasPorLink(): {
 /* Cierre de Caja / Arqueo Diario                                             */
 /* -------------------------------------------------------------------------- */
 
-/** Calcula los totales de cobro del día. */
-async function obtenerResumenDelDia(): Promise<{
+/** Calcula los totales de cobro de un día local. */
+async function obtenerResumenDelDia(fecha: string = todayISO()): Promise<{
   total_cobrado: number;
   efectivo_sistema: number;
   transferencia_sistema: number;
@@ -2183,14 +2185,12 @@ async function obtenerResumenDelDia(): Promise<{
   gastos_transferencia: number;
   fecha: string;
 }> {
-  const hoy = todayISO();
-  const unDia = new Date(hoy + "T23:59:59.999Z");
-  const inicio = new Date(hoy + "T00:00:00.000Z");
+  const { inicio, fin } = rangoDiaLocal(fecha);
 
   const pagos = await db.pagos
     .where("fecha_pago")
     .aboveOrEqual(inicio.toISOString())
-    .and((p) => p.fecha_pago <= unDia.toISOString())
+    .and((p) => p.fecha_pago < fin.toISOString())
     .toArray();
 
   let totalCobrado = 0;
@@ -2211,7 +2211,7 @@ async function obtenerResumenDelDia(): Promise<{
 
   // Fase 47: los pagos a proveedores del día salen de la caja.
   const gastos = await db.gastos.toArray();
-  const egresos = gastosDelDia(gastos, hoy);
+  const egresos = gastosDelDia(gastos, fecha);
 
   return {
     total_cobrado: redondear2(totalCobrado),
@@ -2223,7 +2223,7 @@ async function obtenerResumenDelDia(): Promise<{
     gastos_total: egresos.total,
     gastos_efectivo: egresos.efectivo,
     gastos_transferencia: egresos.transferencia,
-    fecha: hoy,
+    fecha,
   };
 }
 
@@ -2257,7 +2257,7 @@ export async function calcularCierreDelDia(
   fecha: string = todayISO(),
 ): Promise<CashClosureCalculado | null> {
   try {
-    const resumen = await obtenerResumenDelDia();
+    const resumen = await obtenerResumenDelDia(fecha);
     const cierreExistente = await db.cash_closures.where("fecha").equals(fecha).first();
 
     if (cierreExistente) {
@@ -2289,7 +2289,10 @@ export async function calcularCierreDelDia(
 
 export async function cerrarCajaLocal(input: CashClosureInput): Promise<CashClosure> {
   const ahoraISO = new Date().toISOString();
-  const hoy = todayISO();
+  const fecha = String(input.fecha ?? "").trim();
+  if (!isISODate(fecha)) {
+    throw new Error("La fecha del cierre no es válida.");
+  }
   const acceso = getAccesoActual();
 
   // El cierre de caja es contabilidad de la dueña (RLS también lo exige). Lo
@@ -2307,19 +2310,19 @@ export async function cerrarCajaLocal(input: CashClosureInput): Promise<CashClos
   // Guarda de negocio: un cierre por día POR NEGOCIO (H-02), no global al
   // usuario. Así una cuenta admin de dos negocios puede cerrar ambos.
   const negocioId = acceso?.negocioId ?? null;
-  const cierresHoy = await db.cash_closures.where("fecha").equals(hoy).toArray();
-  const yaExiste = cierresHoy.find((cierre) => cierreDelNegocio(cierre, negocioId));
+  const cierresDelDia = await db.cash_closures.where("fecha").equals(fecha).toArray();
+  const yaExiste = cierresDelDia.find((cierre) => cierreDelNegocio(cierre, negocioId));
   if (yaExiste) {
-    throw new Error("La caja de hoy ya está cerrada. Reabrirla requiere un ajuste manual.");
+    throw new Error("La caja de ese día ya está cerrada. Reabrirla requiere un ajuste manual.");
   }
 
-  const resumen = await obtenerResumenDelDia();
+  const resumen = await obtenerResumenDelDia(fecha);
   const diferencia = input.efectivo_real - resumen.efectivo_sistema;
 
   const cierre: CashClosure = {
     id: crypto.randomUUID(),
     user_id: userId,
-    fecha: hoy,
+    fecha,
     ...(acceso?.negocioId ? { negocio_id: acceso.negocioId } : {}),
     efectivo_sistema: resumen.efectivo_sistema,
     transferencia_sistema: resumen.transferencia_sistema,

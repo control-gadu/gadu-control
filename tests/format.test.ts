@@ -12,6 +12,7 @@ import {
   formatPercent,
   initials,
   parseISODate,
+  rangoDiaLocal,
   toISODate,
   todayISO,
 } from "../src/lib/format.ts";
@@ -90,6 +91,34 @@ test("toISODate y parseISODate trabajan en hora local (sin corrimiento UTC)", ()
 
 test("todayISO coincide con la fecha local de hoy", () => {
   assert.equal(todayISO(), toISODate(new Date()));
+});
+
+test("rangoDiaLocal cubre 21:00–23:59 y corta al cambiar de día", () => {
+  const { inicio, fin } = rangoDiaLocal("2026-12-12");
+
+  assert.equal(toISODate(inicio), "2026-12-12");
+  assert.equal(inicio.getHours(), 0);
+  assert.equal(inicio.getMinutes(), 0);
+  assert.equal(toISODate(fin), "2026-12-13");
+  assert.equal(fin.getHours(), 0);
+  assert.equal(fin.getMinutes(), 0);
+
+  // La franja nocturna local entra completa en el día.
+  for (const hora of [21, 22, 23]) {
+    const pago = new Date(2026, 11, 12, hora, 30);
+    assert.ok(pago >= inicio, `21:00–23:59 debe entrar: ${hora}:30`);
+    assert.ok(pago < fin, `21:00–23:59 debe entrar: ${hora}:30`);
+  }
+
+  // El último instante del día entra; la medianoche siguiente queda afuera.
+  const ultimo = new Date(2026, 11, 12, 23, 59, 59, 999);
+  assert.ok(ultimo >= inicio && ultimo < fin);
+  const siguiente = new Date(2026, 11, 13, 0, 0, 0, 0);
+  assert.equal(siguiente < fin, false);
+
+  // La noche anterior tampoco se cuela.
+  const nocheAnterior = new Date(2026, 11, 11, 23, 59);
+  assert.equal(nocheAnterior >= inicio, false);
 });
 
 test("formatDateShort y formatDateLong en español", () => {
