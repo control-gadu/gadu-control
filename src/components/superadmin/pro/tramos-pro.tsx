@@ -38,6 +38,7 @@ export function TramosPro({
   const { cotizacion, simulado } = useCotizacionPanel();
   const [form, setForm] = useState<Record<number, FormTramo>>({});
   const [guardando, setGuardando] = useState<number | null>(null);
+  const [motivo, setMotivo] = useState("");
 
   useEffect(() => {
     const siguiente: Record<number, FormTramo> = {};
@@ -69,6 +70,16 @@ export function TramosPro({
   const guardar = async (tramo: TramoPro) => {
     const actual = form[tramo.tramo];
     if (!actual) return;
+
+    if (motivo.trim().length < 3) {
+      toast({
+        title: "Motivo obligatorio",
+        description:
+          "Escribí por qué cambiás el precio del tramo. Queda en la auditoría.",
+        tone: "error",
+      });
+      return;
+    }
 
     if (simulado || cotizacion.stale) {
       toast({
@@ -103,6 +114,7 @@ export function TramosPro({
       precioUsd: usd,
       arsPorUsd: tasa,
       etiqueta: actual.etiqueta,
+      motivo: motivo.trim(),
     });
     setGuardando(null);
 
@@ -159,6 +171,27 @@ export function TramosPro({
             Actualizá el blue antes de guardar para evitar una tasa inventada.
           </p>
         ) : null}
+
+        <div className="max-w-xl space-y-1.5">
+          <label
+            htmlFor="tramo-motivo"
+            className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-3"
+          >
+            Motivo del cambio
+          </label>
+          <Input
+            id="tramo-motivo"
+            value={motivo}
+            onChange={(evento) => setMotivo(evento.target.value)}
+            placeholder="Ej. actualización de lista de precios de diciembre"
+            maxLength={200}
+            aria-required="true"
+          />
+          <p className="text-xs text-ink-3">
+            Obligatorio. Queda registrado en la auditoría junto con el precio
+            anterior y el nuevo.
+          </p>
+        </div>
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
