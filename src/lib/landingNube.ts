@@ -7,6 +7,7 @@ import {
   type LandingPublica,
   type ProductoLanding,
 } from "@/lib/landing";
+import { getAccesoActual } from "@/lib/accesoActual";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { getSupabasePublico } from "@/lib/supabase/publico";
 
@@ -208,7 +209,10 @@ export async function consultarLandingPropia(): Promise<ResultadoLandingPropia> 
   if (!cliente) return { ok: false, motivo: "sin_sql", error: "Supabase no configurado." };
 
   try {
-    const { data, error } = await cliente.rpc("mi_landing_propia");
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("mi_landing_propia", { p_negocio_id: negocioId })
+      : await cliente.rpc("mi_landing_propia");
     if (error) {
       return {
         ok: false,
@@ -283,9 +287,13 @@ export async function guardarMiLanding(
 
   for (let intento = 0; intento < 2; intento += 1) {
     try {
-      const { data, error } = await cliente.rpc("guardar_mi_landing", {
-        p_config: pConfig,
-      });
+      const negocioId = getAccesoActual()?.negocioId ?? null;
+      const { data, error } = negocioId
+        ? await cliente.rpc("guardar_mi_landing", {
+            p_config: pConfig,
+            p_negocio_id: negocioId,
+          })
+        : await cliente.rpc("guardar_mi_landing", { p_config: pConfig });
 
       if (error) {
         return {

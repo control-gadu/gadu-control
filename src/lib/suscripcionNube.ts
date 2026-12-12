@@ -1,4 +1,5 @@
 import { db } from "@/db/dexie";
+import { getAccesoActual } from "@/lib/accesoActual";
 import { normalizarModulos, type ModulosNegocio } from "@/lib/modulosNube";
 import {
   diasRestantesHasta,
@@ -366,7 +367,10 @@ export async function consultarMiSuscripcion(): Promise<ResultadoMiSuscripcion> 
 
 async function hacerConsultaMiSuscripcion(cliente: NonNullable<ReturnType<typeof getSupabaseClient>>): Promise<ResultadoMiSuscripcion> {
   try {
-    const { data, error } = await cliente.rpc("mi_suscripcion");
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("mi_suscripcion", { p_negocio_id: negocioId })
+      : await cliente.rpc("mi_suscripcion");
 
     if (error) {
       return {
