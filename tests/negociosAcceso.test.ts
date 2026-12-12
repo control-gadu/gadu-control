@@ -95,7 +95,7 @@ test("la lista no expone email, teléfono ni usuario_id", () => {
   ]);
 });
 
-test("la consulta filtra por usuario y activo, y la UI no cambia negocio", () => {
+test("la consulta filtra por usuario y activo, y la UI no toca IndexedDB directo", () => {
   const nube = leer("src/lib/accesoNube.ts");
   const ui = leer("src/components/auth/negocios-asociados.tsx");
   const provider = leer("src/components/auth/AccesoProvider.tsx");
@@ -106,6 +106,8 @@ test("la consulta filtra por usuario y activo, y la UI no cambia negocio", () =>
   assert.doesNotMatch(nube, /select\([^)]*email|select\([^)]*telefono/);
 
   assert.match(ui, /negocios\.length <= 1/);
-  assert.doesNotMatch(ui, /cambiarNegocio|setAcceso|localStorage/);
+  assert.match(ui, /cambiar\(negocio\.negocioId\)/);
+  assert.match(ui, /cambiarNegocio\(id\)/);
+  assert.doesNotMatch(ui, /localStorage|indexedDB\.deleteDatabase/);
   assert.match(provider, /listarNegociosAcceso\(usuarioId\)/);
 });

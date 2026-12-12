@@ -33,7 +33,13 @@ import type { NegocioAccesoResumen } from "@/lib/negociosAcceso";
 import {
   leerNegocioActivo,
   limpiarNegocioActivo,
+  guardarNegocioActivo,
 } from "@/lib/negocioActivo";
+import { prepararBorradoLocal } from "@/lib/limpiezaLocal";
+import {
+  cambiarNegocioSeguro,
+  type ResultadoCambioNegocio,
+} from "@/lib/cambioNegocio";
 import { reclamarInvitacionPendiente } from "@/lib/negocioNube";
 import { normalizarModoCatalogo, normalizarTemaCatalogo, type ModoCatalogo, type TemaCatalogo } from "@/lib/temaCatalogo";
 import { normalizarMoneda, type Moneda } from "@/lib/monedas";
@@ -70,6 +76,8 @@ export interface AccesoContextValue {
   /** Lista informativa de negocios activos; no cambia el negocio actual. */
   negocios: NegocioAccesoResumen[];
   cargandoNegocios: boolean;
+  /** Cambia de negocio con validación, bloqueo por cola y purga local. */
+  cambiarNegocio: (negocioId: string) => Promise<ResultadoCambioNegocio>;
   /** Identidad del negocio (Fase 5): fuente de cabecera y comprobantes. */
   negocio: NegocioAcceso;
   /** Atajo de `negocio.logoUrl`. */
@@ -160,6 +168,7 @@ function calcularValor(
   reclamandoInvitacion: boolean,
   negocios: NegocioAccesoResumen[],
   cargandoNegocios: boolean,
+  cambiarNegocio: (negocioId: string) => Promise<ResultadoCambioNegocio>,
 ): AccesoContextValue {
   const rol = normalizarRolEfectivo(acceso?.rol ?? null);
   const negocio = negocioDe(acceso);
@@ -174,6 +183,7 @@ function calcularValor(
     refrescar,
     negocios,
     cargandoNegocios,
+    cambiarNegocio,
     negocio,
     logoUrl: negocio.logoUrl,
     habilitado: tieneAcceso(acceso),
@@ -211,6 +221,11 @@ function valorSinProvider(): AccesoContextValue {
     false,
     [],
     false,
+    async () => ({
+      ok: false,
+      motivo: "error",
+      error: "No hay una sesión activa.",
+    }),
   );
 }
 
@@ -423,6 +438,35 @@ export function AccesoProvider({
     };
   }, [estado, acceso?.email, refrescar]);
 
+  const cambiarNegocio = React.useCallback(
+    async (negocioId: string): Promise<ResultadoCambioNegocio> => {
+      const usuarioId = acceso?.userId ?? null;
+      return cambiarNegocioSeguro({
+        usuarioId: usuarioId ?? "",
+        nuevoNegocioId: negocioId,
+        negocioActivo: acceso?.negocioId ?? null,
+        negocios,
+        guardarPreferencia: (id) =>
+          Boolean(usuarioId) && guardarNegocioActivo(usuarioId!, id),
+        limpiarPreferencia: () => {
+          if (usuarioId) limpiarNegocioActivo(usuarioId);
+        },
+        prepararPurga: () =>
+          usuarioId
+            ? prepararBorradoLocal(usuarioId)
+            : Promise.resolve({
+                ok: false,
+                motivo: "invitado",
+                error: "No hay una cuenta activa.",
+              }),
+        recargar: () => {
+          if (typeof window !== "undefined") window.location.reload();
+        },
+      });
+    },
+    [acceso?.userId, acceso?.negocioId, negocios],
+  );
+
   const valor = React.useMemo(
     () =>
       calcularValor(
@@ -434,6 +478,7 @@ export function AccesoProvider({
         reclamandoInvitacion,
         negocios,
         cargandoNegocios,
+        cambiarNegocio,
       ),
     [
       acceso,
@@ -444,6 +489,7 @@ export function AccesoProvider({
       reclamandoInvitacion,
       negocios,
       cargandoNegocios,
+      cambiarNegocio,
     ],
   );
 

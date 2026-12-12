@@ -1,10 +1,13 @@
 "use client";
 
 import { Building2 } from "lucide-react";
+import { useState } from "react";
 
 import { useAcceso } from "@/components/auth/AccesoProvider";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import type { ResultadoCambioNegocio } from "@/lib/cambioNegocio";
 import type { RolNegocio } from "@/types/models";
 
 const ROL_LABEL: Record<RolNegocio, string> = {
@@ -13,16 +16,42 @@ const ROL_LABEL: Record<RolNegocio, string> = {
   revendedor: "Revendedor",
 };
 
+function mensajeCambio(resultado: ResultadoCambioNegocio): string {
+  if (resultado.motivo === "pendientes") {
+    return "Tenés cambios sin sincronizar. Esperá a que termine la sincronización antes de cambiar de negocio.";
+  }
+  if (resultado.motivo === "no-miembro") {
+    return "Ese negocio ya no está entre tus membresías activas.";
+  }
+  if (resultado.motivo === "mismo") {
+    return "Ese ya es tu negocio activo.";
+  }
+  if (resultado.motivo === "storage") {
+    return "No pudimos guardar la preferencia en este dispositivo.";
+  }
+  return resultado.error ?? "No pudimos cambiar de negocio.";
+}
+
 /**
- * Lista informativa, sin switch.
+ * Lista informativa y selector de negocio activo.
  *
- * No cambia el negocio activo, no toca IndexedDB y no expone datos de otras
- * cuentas. Se muestra sólo cuando el correo tiene más de un negocio.
+ * El switch valida la membresía, bloquea si hay cola pendiente y recién
+ * entonces purga la base local y recarga. No expone datos de otras cuentas.
  */
 export function NegociosAsociados() {
-  const { negocios, negocioId, cargandoNegocios } = useAcceso();
+  const { negocios, negocioId, cargandoNegocios, cambiarNegocio } = useAcceso();
+  const [cambiando, setCambiando] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   if (cargandoNegocios || negocios.length <= 1) return null;
+
+  const cambiar = async (id: string) => {
+    setCambiando(id);
+    setError(null);
+    const resultado = await cambiarNegocio(id);
+    setCambiando(null);
+    if (!resultado.ok) setError(mensajeCambio(resultado));
+  };
 
   return (
     <Card>
@@ -34,11 +63,21 @@ export function NegociosAsociados() {
           <div className="min-w-0">
             <h2 className="font-display text-h3 text-ink">Negocios asociados</h2>
             <p className="mt-0.5 text-sm text-ink-3">
-              Tu correo tiene acceso a más de un negocio. El cambio de negocio
-              activo todavía no está disponible desde acá.
+              Tu correo tiene acceso a más de un negocio. Al cambiar se limpia
+              la copia local y se recarga; si hay cambios pendientes, el cambio
+              se bloquea para no perderlos.
             </p>
           </div>
         </div>
+
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-md border border-danger/30 bg-danger-soft/50 px-3 py-2 text-xs text-ink-2"
+          >
+            {error}
+          </p>
+        ) : null}
 
         <ul className="divide-y divide-line rounded-lg border border-line">
           {negocios.map((negocio) => {
@@ -59,6 +98,17 @@ export function NegociosAsociados() {
                 <Badge tone={activo ? "accent" : "neutral"}>
                   {activo ? "Negocio activo" : "Disponible"}
                 </Badge>
+                {!activo ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    loading={cambiando === negocio.negocioId}
+                    disabled={cambiando !== null}
+                    onClick={() => void cambiar(negocio.negocioId)}
+                  >
+                    Cambiar
+                  </Button>
+                ) : null}
               </li>
             );
           })}
