@@ -48,6 +48,16 @@ test("el layout enlaza a Turnos con origen y sin datos de sesión", () => {
   assert.doesNotMatch(layout, /href=\{[^}]*(email|uid|jwt|token|next)/i);
 });
 
+test("la navegación interna preserva origen=turnos en escritorio y móvil", () => {
+  assert.match(layout, /rutaConOrigen\(href, "turnos"\) \?\? href/);
+  assert.match(layout, /const hrefConOrigen = desdeTurnos/);
+  assert.equal(
+    (layout.match(/href=\{hrefConOrigen\}/g) ?? []).length,
+    2,
+    "los dos navs deben usar el href con origen",
+  );
+});
+
 test("el banner de vuelta solo aparece con origen=turnos", () => {
   assert.match(
     layout,

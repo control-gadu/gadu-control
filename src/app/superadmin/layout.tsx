@@ -39,6 +39,7 @@ import { MARCA } from "@/lib/marca";
 import { cerrarSesionCompleta } from "@/lib/sesionSalida";
 import {
   origenDeBusqueda,
+  rutaConOrigen,
   urlConOrigen,
 } from "@/lib/turnosContexto";
 import { cn } from "@/lib/utils";
@@ -124,10 +125,13 @@ function Shell({ children }: { children: React.ReactNode }) {
         <nav aria-label="Panel de superadmin" className="flex-1 space-y-1 px-3">
           {NAV.map(({ href, label, icon: Icon }) => {
             const activo = pathname === href || pathname.startsWith(`${href}/`);
+            const hrefConOrigen = desdeTurnos
+              ? rutaConOrigen(href, "turnos") ?? href
+              : href;
             return (
               <Link
                 key={href}
-                href={href}
+                href={hrefConOrigen}
                 aria-current={activo ? "page" : undefined}
                 className={cn(
                   "flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm transition",
@@ -240,10 +244,13 @@ function Shell({ children }: { children: React.ReactNode }) {
         >
           {NAV.map(({ href, label, icon: Icon }) => {
             const activo = pathname === href || pathname.startsWith(`${href}/`);
+            const hrefConOrigen = desdeTurnos
+              ? rutaConOrigen(href, "turnos") ?? href
+              : href;
             return (
               <Link
                 key={href}
-                href={href}
+                href={hrefConOrigen}
                 aria-current={activo ? "page" : undefined}
                 className={cn(
                   "inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3 text-xs transition",
