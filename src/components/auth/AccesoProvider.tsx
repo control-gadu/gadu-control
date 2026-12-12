@@ -26,8 +26,10 @@ import {
 import {
   consultarAccesoNube,
   leerAccesoCache,
+  listarNegociosAcceso,
   sincronizarAcceso,
 } from "@/lib/accesoNube";
+import type { NegocioAccesoResumen } from "@/lib/negociosAcceso";
 import { reclamarInvitacionPendiente } from "@/lib/negocioNube";
 import { normalizarModoCatalogo, normalizarTemaCatalogo, type ModoCatalogo, type TemaCatalogo } from "@/lib/temaCatalogo";
 import { normalizarMoneda, type Moneda } from "@/lib/monedas";
@@ -61,6 +63,9 @@ export interface AccesoContextValue {
   reclamandoInvitacion: boolean;
   /** Vuelve a consultar la nube a pedido (ej. tras aceptar una invitación). */
   refrescar: () => Promise<void>;
+  /** Lista informativa de negocios activos; no cambia el negocio actual. */
+  negocios: NegocioAccesoResumen[];
+  cargandoNegocios: boolean;
   /** Identidad del negocio (Fase 5): fuente de cabecera y comprobantes. */
   negocio: NegocioAcceso;
   /** Atajo de `negocio.logoUrl`. */
@@ -149,6 +154,8 @@ function calcularValor(
   error: string | null,
   refrescar: () => Promise<void>,
   reclamandoInvitacion: boolean,
+  negocios: NegocioAccesoResumen[],
+  cargandoNegocios: boolean,
 ): AccesoContextValue {
   const rol = normalizarRolEfectivo(acceso?.rol ?? null);
   const negocio = negocioDe(acceso);
@@ -161,6 +168,8 @@ function calcularValor(
     sinMigracion: estado === "sin-migracion",
     reclamandoInvitacion,
     refrescar,
+    negocios,
+    cargandoNegocios,
     negocio,
     logoUrl: negocio.logoUrl,
     habilitado: tieneAcceso(acceso),
@@ -196,6 +205,8 @@ function valorSinProvider(): AccesoContextValue {
     null,
     async () => undefined,
     false,
+    [],
+    false,
   );
 }
 
@@ -212,6 +223,8 @@ export function AccesoProvider({
   const [error, setError] = React.useState<string | null>(null);
   const [reclamandoInvitacion, setReclamandoInvitacion] =
     React.useState(false);
+  const [negocios, setNegocios] = React.useState<NegocioAccesoResumen[]>([]);
+  const [cargandoNegocios, setCargandoNegocios] = React.useState(false);
   const syncDisparado = React.useRef(false);
   /** Emails para los que ya intentamos reclamar una invitación pendiente. */
   const invitacionReclamada = React.useRef<string | null>(null);
@@ -306,6 +319,36 @@ export function AccesoProvider({
   }, [aplicarResultado]);
 
   /**
+   * Lista informativa de negocios. No toca `acceso`, `negocioId`, IndexedDB
+   * ni la selección activa: sólo lee membresías para mostrarlas.
+   */
+  React.useEffect(() => {
+    const usuarioId = acceso?.userId ?? null;
+    if (!usuarioId) {
+      setNegocios([]);
+      setCargandoNegocios(false);
+      return;
+    }
+
+    let cancelado = false;
+    setCargandoNegocios(true);
+    void listarNegociosAcceso(usuarioId)
+      .then((lista) => {
+        if (!cancelado) setNegocios(lista);
+      })
+      .catch(() => {
+        if (!cancelado) setNegocios([]);
+      })
+      .finally(() => {
+        if (!cancelado) setCargandoNegocios(false);
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [acceso?.userId]);
+
+  /**
    * Vinculación automática de invitaciones pendientes (Fase 6).
    *
    * Cuando la cuenta queda "sin-negocio", puede ser porque la invitaron por
@@ -375,6 +418,8 @@ export function AccesoProvider({
         error,
         refrescar,
         reclamandoInvitacion,
+        negocios,
+        cargandoNegocios,
       ),
     [
       acceso,
@@ -383,6 +428,8 @@ export function AccesoProvider({
       error,
       refrescar,
       reclamandoInvitacion,
+      negocios,
+      cargandoNegocios,
     ],
   );
 

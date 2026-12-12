@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/theme-toggle";
 import { useSettings } from "@/hooks/useData";
 import { useAcceso } from "@/components/auth/AccesoProvider";
+import { NegociosAsociados } from "@/components/auth/negocios-asociados";
 import { actualizarNegocio, cambiarMonedaNegocio } from "@/lib/negocioNube";
 import { ENVIOS_TEXTO_DEFAULT } from "@/lib/catalogo";
 import { MONEDAS, etiquetaMonedaConCodigo, type Moneda } from "@/lib/monedas";
@@ -363,6 +364,8 @@ export default function PerfilPage() {
         subtitle="Tus datos personales y la identidad del negocio que se imprime en los comprobantes."
         backHref="/"
       />
+
+      <NegociosAsociados />
 
       <Card>
         <div className="space-y-5 p-4 md:p-5">

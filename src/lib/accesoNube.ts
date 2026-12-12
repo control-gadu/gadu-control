@@ -27,6 +27,10 @@ import {
   ordenarVariantes,
   type VarianteAcceso,
 } from "@/lib/varianteAcceso";
+import {
+  normalizarNegociosAcceso,
+  type NegocioAccesoResumen,
+} from "@/lib/negociosAcceso";
 
 /**
  * Resolución del acceso multi-tenant contra Supabase.
@@ -138,6 +142,47 @@ export async function limpiarAccesoCache(): Promise<void> {
 /* -------------------------------------------------------------------------- */
 /* Lectura de la nube                                                        */
 /* -------------------------------------------------------------------------- */
+
+/**
+ * Lista informativa de los negocios activos de la cuenta.
+ *
+ * No cambia el negocio activo ni escribe cache: sólo lee las membresías del
+ * `auth.uid()` actual. La RLS sigue siendo la frontera real; además filtramos
+ * por `usuario_id` y el parser vuelve a validarlo.
+ */
+export async function listarNegociosAcceso(
+  usuarioId: string,
+): Promise<NegocioAccesoResumen[]> {
+  const cliente = getSupabaseClient();
+  const objetivo = String(usuarioId ?? "").trim();
+  if (!cliente || !objetivo) return [];
+
+  const consultar = (campos: string) =>
+    cliente
+      .from("miembros_negocio")
+      .select(campos)
+      .eq("usuario_id", objetivo)
+      .eq("activo", true)
+      .order("creado_en", { ascending: true });
+
+  try {
+    let respuesta = await consultar(
+      "usuario_id, negocio_id, rol, activo, creado_en, negocios(nombre_negocio, slug)",
+    );
+
+    // Fase 2.1 puede no estar aplicada: sin slug seguimos mostrando la lista.
+    if (respuesta.error?.code === "42703") {
+      respuesta = await consultar(
+        "usuario_id, negocio_id, rol, activo, creado_en, negocios(nombre_negocio)",
+      );
+    }
+
+    if (respuesta.error) return [];
+    return normalizarNegociosAcceso(respuesta.data, objetivo);
+  } catch {
+    return [];
+  }
+}
 
 function negocioDeFila(fila: FilaMembresia): RelacionNegocio | null {
   const relacion = fila.negocios;
