@@ -1,4 +1,5 @@
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { getAccesoActual } from "@/lib/accesoActual";
 
 export interface CuponCreado {
   codigo: string;
@@ -230,9 +231,15 @@ export async function canjearCupon(
   const cliente = getSupabaseClient();
   if (!cliente) return { ok: false, error: "Supabase no configurado." };
   try {
-    const { data, error } = await cliente.rpc("canjear_cupon_prepago", {
-      p_codigo: codigo.trim(),
-    });
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("canjear_cupon_prepago", {
+          p_codigo: codigo.trim(),
+          p_negocio_id: negocioId,
+        })
+      : await cliente.rpc("canjear_cupon_prepago", {
+          p_codigo: codigo.trim(),
+        });
     if (error) return { ok: false, error: error.message };
     if (typeof data !== "object" || data === null) {
       return { ok: false, error: "Respuesta inesperada." };

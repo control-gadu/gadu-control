@@ -1,4 +1,5 @@
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { getAccesoActual } from "@/lib/accesoActual";
 
 /**
  * Productos pausados por el límite del plan (Fase 115).
@@ -143,7 +144,12 @@ export async function consultarProductosPausados(): Promise<ResumenProductosPaus
   }
 
   try {
-    const { data, error } = await cliente.rpc("mis_productos_pausados");
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("mis_productos_pausados", {
+          p_negocio_id: negocioId,
+        })
+      : await cliente.rpc("mis_productos_pausados");
     if (error) {
       return {
         ...vacio,
@@ -201,10 +207,17 @@ export async function reactivarProductoPausado(
   }
 
   try {
-    const { data, error } = await cliente.rpc("reactivar_producto_pausado", {
-      p_producto_id: id,
-      p_pausar: texto(pausarId),
-    });
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("reactivar_producto_pausado", {
+          p_producto_id: id,
+          p_pausar: texto(pausarId),
+          p_negocio_id: negocioId,
+        })
+      : await cliente.rpc("reactivar_producto_pausado", {
+          p_producto_id: id,
+          p_pausar: texto(pausarId),
+        });
     if (error) {
       return {
         ok: false,

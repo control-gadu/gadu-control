@@ -1,4 +1,5 @@
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { getAccesoActual } from "@/lib/accesoActual";
 
 /**
  * Prueba Pro de 15 días (Fase 114).
@@ -87,7 +88,10 @@ async function llamar(
   }
 
   try {
-    const { data, error } = await cliente.rpc(rpc);
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc(rpc, { p_negocio_id: negocioId })
+      : await cliente.rpc(rpc);
     if (error) {
       return {
         ok: false,
