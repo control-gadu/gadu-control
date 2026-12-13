@@ -59,7 +59,7 @@ export function BloquesPro({
               </p>
               <p className="text-xs text-ink-3">
                 {bloque.cuposActivos} activos ·{" "}
-                {formatearArs(bloque.mrrArs)} de cupos
+                {formatearArs(bloque.mrrArs)} MRR Pro de cupos
               </p>
             </div>
           </Card>

@@ -353,7 +353,7 @@ function Contenido({
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-lg border border-paper/10 bg-paper/5 px-3.5 py-3.5">
           <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-paper/60">
-            MRR
+            MRR total
           </dt>
           <dd className="tabular mt-1.5 font-display text-[clamp(1.5rem,3vw,2rem)] font-semibold leading-none text-accent-soft">
             {formatearMoneda(convertirDesdeArs(metricas.mrrUsd, "USD", tasas), "USD")}

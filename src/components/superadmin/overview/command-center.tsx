@@ -80,7 +80,7 @@ function construirAlertas(negocios: readonly NegocioAdmin[]): Alerta[] {
       continue;
     }
 
-    if (sus.estado === "trial") {
+    if (sus.estadoEfectivo === "trial") {
       alertas.push({
         id: `${negocio.id}-trial`,
         tono: "amber",
@@ -462,7 +462,7 @@ export function CommandCenter() {
 
       <section aria-label="Indicadores principales" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Kpi
-          etiqueta="MRR"
+          etiqueta="MRR total"
           valor={formatearMoneda(convertirDesdeArs(mrr, "USD", tasas), "USD")}
           detalle={
             moneda === "USD"
@@ -495,15 +495,15 @@ export function CommandCenter() {
           icono={BadgePercent}
         />
         <Kpi
-          etiqueta="Cobrado del mes"
-          valor={formatearMoneda(convertirDesdeArs(mrr, "USD", tasas), "USD")}
+          etiqueta="ARR estimado"
+          valor={formatearMoneda(convertirDesdeArs(mrr * 12, "USD", tasas), "USD")}
           detalle={
             moneda === "USD"
-              ? "según planes activos (sin Founders)"
+              ? "MRR × 12 · sin Founders"
               : `≈ ${formatearMoneda(
-                  convertirDesdeArs(mrr, moneda, tasas),
+                  convertirDesdeArs(mrr * 12, moneda, tasas),
                   moneda,
-                )} · sin Founders`
+                )} · MRR × 12`
           }
           icono={Banknote}
         />
