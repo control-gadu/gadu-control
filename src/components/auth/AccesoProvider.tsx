@@ -47,6 +47,10 @@ import {
   limpiarPestana,
   registrarPestana,
 } from "@/lib/negocioPestanas";
+import {
+  limpiarNegocioTransferido,
+  negocioPerdido,
+} from "@/lib/transferenciaLocal";
 import { reclamarInvitacionPendiente } from "@/lib/negocioNube";
 import { normalizarModoCatalogo, normalizarTemaCatalogo, type ModoCatalogo, type TemaCatalogo } from "@/lib/temaCatalogo";
 import { normalizarMoneda, type Moneda } from "@/lib/monedas";
@@ -247,6 +251,9 @@ export function AccesoProvider({
   const [estado, setEstado] = React.useState<EstadoAcceso>("cargando");
   const [cargando, setCargando] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [avisoTransferencia, setAvisoTransferencia] = React.useState<
+    string | null
+  >(null);
   const [reclamandoInvitacion, setReclamandoInvitacion] =
     React.useState(false);
   const [negocios, setNegocios] = React.useState<NegocioAccesoResumen[]>([]);
@@ -256,6 +263,11 @@ export function AccesoProvider({
       ? crypto.randomUUID()
       : `tab-${Date.now()}-${Math.random()}`,
   );
+  const negocioAnteriorRef = React.useRef<string | null>(
+    getAccesoActual()?.negocioId ?? null,
+  );
+  const candidatoTransferidoRef = React.useRef<string | null>(null);
+  const limpiandoTransferenciaRef = React.useRef(false);
   const syncDisparado = React.useRef(false);
   /** Emails para los que ya intentamos reclamar una invitación pendiente. */
   const invitacionReclamada = React.useRef<string | null>(null);
@@ -316,7 +328,10 @@ export function AccesoProvider({
         // acceso estuviera listo (y entonces trató al equipo como "legado").
         if (!syncDisparado.current && resultado.acceso) {
           syncDisparado.current = true;
-          void sincronizarUnaVez({ force: true }).catch(() => undefined);
+          // No forzamos: `backgroundSync` comparte la promesa en curso y
+          // respeta el cooldown. Antes `force: true` salteaba ambos y podía
+          // disparar un segundo pull completo apenas terminaba el primero.
+          void sincronizarUnaVez().catch(() => undefined);
         }
       } catch (fallo) {
         if (cancelado) return;
@@ -388,6 +403,68 @@ export function AccesoProvider({
       cancelado = true;
     };
   }, [acceso?.userId]);
+
+  React.useEffect(() => {
+    const actual = acceso?.negocioId ?? null;
+    const anterior = negocioAnteriorRef.current;
+    if (anterior && anterior !== actual) {
+      // El negocio anterior puede haber sido transferido. Se confirma contra
+      // la lista de membresías activas antes de purgar.
+      candidatoTransferidoRef.current = anterior;
+    }
+    negocioAnteriorRef.current = actual;
+  }, [acceso?.negocioId]);
+
+  /**
+   * Si la lista confirma que el negocio activo ya no es una membresía activa
+   * (típicamente porque fue transferido), limpia solo esa sesión local.
+   */
+  React.useEffect(() => {
+    const usuarioId = acceso?.userId ?? null;
+    if (!usuarioId || cargandoNegocios || limpiandoTransferenciaRef.current) {
+      return;
+    }
+
+    const candidato =
+      candidatoTransferidoRef.current ?? acceso?.negocioId ?? null;
+    if (!candidato) return;
+
+    const listaConfirmada =
+      negocios.length > 0 || estado === "sin-negocio";
+    if (!negocioPerdido(candidato, negocios, listaConfirmada)) return;
+
+    limpiandoTransferenciaRef.current = true;
+    void limpiarNegocioTransferido({
+      usuarioId,
+      negocioTransferido: candidato,
+      negociosRestantes: negocios,
+      otrasPestanas: hayOtraPestanaActiva(usuarioId, tabId.current),
+      conBloqueo: conBloqueoCambioNegocio,
+      guardarPreferencia: (id) => guardarNegocioActivo(usuarioId, id),
+      limpiarPreferencia: () => limpiarNegocioActivo(usuarioId),
+      prepararPurga: () => prepararBorradoLocal(usuarioId),
+      recargar: () => {
+        if (typeof window !== "undefined") window.location.reload();
+      },
+    })
+      .then((resultado) => {
+        if (resultado.ok) {
+          candidatoTransferidoRef.current = null;
+          setAvisoTransferencia(null);
+          return;
+        }
+        const mensaje =
+          resultado.motivo === "pendientes"
+            ? `El negocio fue transferido, pero hay ${resultado.pendientes ?? 0} cambios sin sincronizar. Sincronizá antes de limpiar esta sesión.`
+            : resultado.error ??
+              "No pudimos limpiar la sesión local del negocio transferido.";
+        setError(mensaje);
+        setAvisoTransferencia(mensaje);
+      })
+      .finally(() => {
+        limpiandoTransferenciaRef.current = false;
+      });
+  }, [acceso?.userId, acceso?.negocioId, negocios, cargandoNegocios, estado]);
 
   /**
    * Heartbeat de pestaña. Si otra pestaña del mismo usuario sigue viva, el
@@ -534,7 +611,17 @@ export function AccesoProvider({
   );
 
   return (
-    <AccesoContext.Provider value={valor}>{children}</AccesoContext.Provider>
+    <AccesoContext.Provider value={valor}>
+      {avisoTransferencia ? (
+        <div
+          role="alert"
+          className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-xl rounded-md border border-amber/40 bg-amber-soft px-4 py-3 text-sm text-ink shadow-paper"
+        >
+          {avisoTransferencia}
+        </div>
+      ) : null}
+      {children}
+    </AccesoContext.Provider>
   );
 }
 

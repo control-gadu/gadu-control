@@ -367,6 +367,25 @@ export default function PerfilPage() {
 
       <NegociosAsociados />
 
+      <Card tone="flat">
+        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div>
+            <p className="eyebrow">Titularidad</p>
+            <p className="mt-1 font-semibold text-ink">Transferir negocio</p>
+            <p className="mt-1 text-sm text-ink-2">
+              Solo para negocios con plan Pro o Premium. La oferta no cambia la
+              titularidad hasta que el comprador acepte.
+            </p>
+          </div>
+          <Link
+            href="/perfil/transferencia"
+            className="focus-ring inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-md border border-line-strong px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-2"
+          >
+            Ver elegibilidad
+          </Link>
+        </div>
+      </Card>
+
       <Card>
         <div className="space-y-5 p-4 md:p-5">
           {/* Foto (sólo la dueña: la identidad pública es del negocio) */}
