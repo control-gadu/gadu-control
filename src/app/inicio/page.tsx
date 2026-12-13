@@ -24,6 +24,7 @@ import {
 import { LogoGadu } from "@/components/layout/logo-gadu";
 import { InicioAcceso } from "@/components/landing/inicio-acceso";
 import { PlanesLanding } from "@/components/landing/planes-landing";
+import { SolicitudCatalogoModal } from "@/components/landing/solicitud-catalogo-modal";
 import { VideoYouTubeTabs } from "@/components/contenido/video-youtube-tabs";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -1259,6 +1260,33 @@ export default async function InicioPage({
                   </p>
                 </details>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* CARGA DE CATÁLOGO --------------------------------------------- */}
+        <section
+          id="carga-catalogo"
+          aria-labelledby="carga-catalogo-titulo"
+          className="mt-12 border-t border-line pt-8 sm:mt-16 lg:mt-24 lg:pt-14"
+        >
+          <div className="flex flex-col gap-5 rounded-lg border border-accent/25 bg-accent-soft/25 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="max-w-xl">
+              <p className="eyebrow">Servicio de carga</p>
+              <h2
+                id="carga-catalogo-titulo"
+                className="mt-2 font-display text-title text-ink"
+              >
+                ¿Preferís que lo carguemos nosotros?
+              </h2>
+              <p className="mt-2 text-sm text-ink-2">
+                Enviá tus fotos o tu planilla, o pedí una visita al local.
+                Revisamos cantidad y modalidad, y te pasamos una cotización
+                manual. Sin precio fijo en la app.
+              </p>
+            </div>
+            <div className="shrink-0">
+              <SolicitudCatalogoModal />
             </div>
           </div>
         </section>
