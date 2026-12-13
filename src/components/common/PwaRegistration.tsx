@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { registrarBackgroundSync } from "@/lib/backgroundSync";
 
@@ -11,6 +11,7 @@ import { registrarBackgroundSync } from "@/lib/backgroundSync";
  */
 export function PwaRegistration() {
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
+  const actualizandoRef = useRef(false);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") return;
@@ -26,7 +27,9 @@ export function PwaRegistration() {
     let ultimoChequeo = 0;
 
     const onControllerChange = () => {
-      if (refreshing) return;
+      // Sólo recargamos después de que la persona pidió actualizar. Un
+      // controllerchange automático no debe abortar una navegación en curso.
+      if (!actualizandoRef.current || refreshing) return;
       refreshing = true;
       window.location.reload();
     };
@@ -104,6 +107,7 @@ export function PwaRegistration() {
         <button
           type="button"
           onClick={() => {
+            actualizandoRef.current = true;
             waiting.postMessage({ type: "SKIP_WAITING" });
             setWaiting(null);
           }}

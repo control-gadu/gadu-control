@@ -106,6 +106,14 @@ test("P1: PwaRegistration no tiene timer horario y limpia sus listeners", () => 
   assert.match(pwa, /removeEventListener\("statechange"/);
 });
 
+test("P1: el SW no se activa solo y la pestaña no recarga sin confirmar", () => {
+  assert.doesNotMatch(sw, /await self\.skipWaiting\(\);/);
+  assert.match(sw, /event\.data\.type === "SKIP_WAITING"/);
+  assert.match(pwa, /actualizandoRef/);
+  assert.match(pwa, /if \(!actualizandoRef\.current \|\| refreshing\) return/);
+  assert.match(pwa, /actualizandoRef\.current = true/);
+});
+
 test("P1: EventoCompletoModal deja un solo intervalo (contador)", () => {
   assert.equal((evento.match(/setInterval\(/g) ?? []).length, 1);
   assert.match(evento, /setTimeout\(\(\) => setCopiado\(null\)/);

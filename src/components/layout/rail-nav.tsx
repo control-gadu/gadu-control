@@ -32,13 +32,15 @@ export function RailNav({ overdueCount }: RailNavProps) {
   const overdue = overdueCount ?? liveOverdue;
   const { cargando, rol, negocio } = useAcceso();
   const nombreNegocio = negocio.nombre;
-  // Si ya hay rol (por ejemplo del cache offline) manda ese; si todavía no,
-  // mostramos la nav de admin para no dejar la barra vacía.
-  const items = navItemsVisibles(rol ?? (cargando ? "admin" : null)).filter(
-    (item) => item.href !== "/productos" || negocio.modulos.catalogo,
-  );
+  // Sin rol resuelto no inventamos la nav de admin: esqueleto fijo, sin links.
+  const esperandoRol = cargando && !rol;
+  const items = rol
+    ? navItemsVisibles(rol).filter(
+        (item) => item.href !== "/productos" || negocio.modulos.catalogo,
+      )
+    : [];
   const inicio = rutaInicioPara(rol);
-  const puedeCrearVenta = rol !== "superadmin";
+  const puedeCrearVenta = !esperandoRol && rol !== "superadmin";
 
   const subtitulo =
     rol === "superadmin" ? "Panel de soporte" : "Libreta de cobros";
@@ -62,7 +64,12 @@ export function RailNav({ overdueCount }: RailNavProps) {
         </span>
       </Link>
 
-      {puedeCrearVenta ? (
+      {esperandoRol ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none mt-6 h-11 w-full animate-pulse rounded-md bg-surface-2"
+        />
+      ) : puedeCrearVenta ? (
         <Link
           href="/ventas/nueva"
           data-soporte-accion=""
@@ -78,9 +85,21 @@ export function RailNav({ overdueCount }: RailNavProps) {
 
       <nav
         aria-label="Navegación principal"
+        aria-busy={esperandoRol || undefined}
         className="mt-6 flex flex-col gap-0.5"
       >
-        {items.map((item) => {
+        {esperandoRol
+          ? Array.from({ length: 6 }, (_, indice) => (
+              <div
+                key={`rail-skeleton-${indice}`}
+                aria-hidden="true"
+                className="pointer-events-none flex min-h-[44px] items-center gap-3 rounded-md px-3"
+              >
+                <span className="h-[18px] w-[18px] animate-pulse rounded-sm bg-surface-2" />
+                <span className="h-3 w-24 animate-pulse rounded-full bg-surface-2" />
+              </div>
+            ))
+          : items.map((item) => {
           const active = isNavActive(pathname, item.href);
           const Icon = item.icon;
           const showBadge = item.href === "/" && overdue > 0;

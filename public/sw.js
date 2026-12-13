@@ -39,7 +39,9 @@ self.addEventListener("install", (event) => {
           cache.add(new Request(url, { cache: "reload" })).catch(() => undefined)
         )
       );
-      await self.skipWaiting();
+      // No activar solo: si se actualiza en medio de una navegación, el reload
+      // automático puede comerse el clic. La pestaña avisa cuando la persona
+      // toca "Actualizar" y recién ahí se activa.
     })()
   );
 });
