@@ -10,6 +10,8 @@
  * Decisión del Paso 1:
  * - La prueba Pro de 15 días cruza como `plan: "pro"`, `trial: true`,
  *   `source: "trial"` y `valid_until` exacto (`pro_trial_hasta`).
+ * - Para planes pagos, Control entrega el corte real (`fecha_vencimiento`),
+ *   que incluye los 10 días de gracia; no usa el fin visible de 30 días.
  * - No se envían cupos, precios, CBU, pagos ni datos de clientes.
  */
 

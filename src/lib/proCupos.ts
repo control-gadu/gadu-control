@@ -174,6 +174,8 @@ export function mensajeErrorPro(motivo: string | null | undefined): string {
       return "El período debe estar entre 1 y 730 días.";
     case "es_founder":
       return "Es un negocio Founder: no se le cobra ni se le cambia el plan.";
+    case "no_downgrade":
+      return "Ese negocio ya tiene Premium: no se puede bajar a Pro desde un cobro.";
     case "sin_suscripcion":
       return "El negocio no tiene una suscripción para operar.";
     case "fuera_de_garantia":
