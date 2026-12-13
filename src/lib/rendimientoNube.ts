@@ -1,4 +1,16 @@
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { getAccesoActual } from "@/lib/accesoActual";
+
+function negocioActivoId(): string | null {
+  return getAccesoActual()?.negocioId ?? null;
+}
+
+function argsConNegocio<T extends Record<string, unknown>>(
+  args: T,
+): T & { p_negocio_id?: string } {
+  const negocioId = negocioActivoId();
+  return negocioId ? { ...args, p_negocio_id: negocioId } : args;
+}
 
 export interface RendimientoRevendedora {
   revendedoraId: string;
@@ -71,9 +83,10 @@ export async function obtenerMiRendimiento(
   const cliente = getSupabaseClient();
   if (!cliente) return { ok: false, error: "Supabase no configurado." };
   try {
-    const { data, error } = await cliente.rpc("calcular_rendimiento_revendedora", {
-      p_revendedora_id: revendedoraId,
-    });
+    const { data, error } = await cliente.rpc(
+      "calcular_rendimiento_revendedora",
+      argsConNegocio({ p_revendedora_id: revendedoraId }),
+    );
     if (error) {
       return {
         ok: false,
@@ -103,7 +116,12 @@ export async function listarRendimientoRevendedoras(): Promise<{
   const cliente = getSupabaseClient();
   if (!cliente) return { ok: false, revendedoras: [], error: "Supabase no configurado." };
   try {
-    const { data, error } = await cliente.rpc("rendimiento_revendedoras");
+    const negocioId = negocioActivoId();
+    const { data, error } = negocioId
+      ? await cliente.rpc("rendimiento_revendedoras", {
+          p_negocio_id: negocioId,
+        })
+      : await cliente.rpc("rendimiento_revendedoras");
     if (error) return { ok: false, revendedoras: [], error: error.message };
     const fila = objeto(data);
     const lista = Array.isArray(fila?.revendedoras) ? fila.revendedoras : [];
@@ -132,11 +150,11 @@ export async function registrarLiquidacion(
   try {
     const { data, error } = await cliente.rpc(
       "registrar_liquidacion_revendedora",
-      {
+      argsConNegocio({
         p_revendedora_id: revendedoraId,
         p_monto: monto,
         p_notas: notas?.trim() || null,
-      },
+      }),
     );
     if (error) return { ok: false, error: error.message };
     const fila = objeto(data);
@@ -159,7 +177,10 @@ export async function listarComisionesEquipo(): Promise<{
   const cliente = getSupabaseClient();
   if (!cliente) return { ok: false, comisiones: new Map(), error: "Supabase no configurado." };
   try {
-    const { data, error } = await cliente.rpc("comisiones_equipo");
+    const negocioId = negocioActivoId();
+    const { data, error } = negocioId
+      ? await cliente.rpc("comisiones_equipo", { p_negocio_id: negocioId })
+      : await cliente.rpc("comisiones_equipo");
     if (error) return { ok: false, comisiones: new Map(), error: error.message };
     const fila = objeto(data);
     const lista = Array.isArray(fila?.comisiones) ? fila.comisiones : [];
@@ -186,10 +207,13 @@ export async function actualizarComision(
   const cliente = getSupabaseClient();
   if (!cliente) return { ok: false, error: "Supabase no configurado." };
   try {
-    const { data, error } = await cliente.rpc("actualizar_comision_revendedora", {
-      p_usuario_id: usuarioId,
-      p_porcentaje: porcentaje,
-    });
+    const { data, error } = await cliente.rpc(
+      "actualizar_comision_revendedora",
+      argsConNegocio({
+        p_usuario_id: usuarioId,
+        p_porcentaje: porcentaje,
+      }),
+    );
     if (error) return { ok: false, error: error.message };
     const fila = objeto(data);
     return fila?.ok === false
@@ -211,7 +235,12 @@ export async function listarMisLiquidaciones(): Promise<{
   const cliente = getSupabaseClient();
   if (!cliente) return { ok: false, liquidaciones: [], error: "Supabase no configurado." };
   try {
-    const { data, error } = await cliente.rpc("mis_liquidaciones_revendedora");
+    const negocioId = negocioActivoId();
+    const { data, error } = negocioId
+      ? await cliente.rpc("mis_liquidaciones_revendedora", {
+          p_negocio_id: negocioId,
+        })
+      : await cliente.rpc("mis_liquidaciones_revendedora");
     if (error) return { ok: false, liquidaciones: [], error: error.message };
     const fila = objeto(data);
     const lista = Array.isArray(fila?.liquidaciones) ? fila.liquidaciones : [];
