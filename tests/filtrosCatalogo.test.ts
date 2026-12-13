@@ -72,7 +72,7 @@ test("los chips cuentan cada etiqueta comercial", () => {
   );
 
   assert.equal(porEtiqueta["Todas"], 6);
-  assert.equal(porEtiqueta["Novedades"], 2);
+  assert.equal(porEtiqueta["Novedades"], 3);
   assert.equal(porEtiqueta["Ofertas"], 2);
   assert.equal(porEtiqueta["Nueva temporada"], 1);
   assert.equal(porEtiqueta["Más vendidos"], 1);

@@ -43,7 +43,7 @@ test("los filtros rápidos incluyen todas las etiquetas promocionales", () => {
   );
   assert.deepEqual(
     filtrarPorPromocion(productos, "novedades").map((item) => item.id),
-    ["nuevo"],
+    ["nuevo", "temporada"],
   );
   assert.deepEqual(
     filtrarPorPromocion(productos, "temporada").map((item) => item.id),

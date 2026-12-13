@@ -114,7 +114,7 @@ export function textoVacioFiltro(
   if (filtro === "novedades") {
     return {
       titulo: "Todavía no hay novedades",
-      detalle: `Acá aparecen los productos marcados con la etiqueta «${etiqueta}» desde el panel de productos.`,
+      detalle: `Acá aparecen los productos marcados con «${etiqueta}» o «Nueva temporada» desde el panel de productos.`,
     };
   }
   if (filtro === "vendidos") {

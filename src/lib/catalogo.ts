@@ -931,7 +931,10 @@ export function filtrarPorPromocion(
       etiqueta.toLowerCase(),
     );
     if (filtro === "novedades") {
-      return etiquetas.some((etiqueta) => etiqueta.includes("nuevo"));
+      return etiquetas.some(
+        (etiqueta) =>
+          etiqueta.includes("nuevo") || etiqueta.includes("temporada"),
+      );
     }
     if (filtro === "temporada") {
       return etiquetas.some((etiqueta) => etiqueta.includes("temporada"));
