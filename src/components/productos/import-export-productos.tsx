@@ -7,7 +7,6 @@ import {
   useState,
   type ChangeEvent,
 } from "react";
-import Papa from "papaparse";
 import { FileDown, FileUp, LoaderCircle, ShieldAlert, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -198,7 +197,15 @@ function filasDesdeMatriz(matriz: readonly unknown[][]): ArchivoImportado {
   return { filas, columnas };
 }
 
-function leerCsv(archivo: File): Promise<ArchivoImportado> {
+async function leerCsv(archivo: File): Promise<ArchivoImportado> {
+  // Import dinámico: Papa Parse sólo se descarga si el archivo es CSV.
+  const modulo = await import("papaparse").catch(() => {
+    throw new Error(
+      "No pudimos cargar el lector de CSV. Revisá tu conexión e intentá de nuevo.",
+    );
+  });
+  const Papa = modulo.default ?? modulo;
+
   return new Promise((resolve, reject) => {
     Papa.parse<string[]>(archivo, {
       header: false,

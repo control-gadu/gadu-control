@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 
 import { db, openDatabase, type LocalUserProfile } from "@/db/dexie";
@@ -68,7 +68,7 @@ import {
 } from "@/lib/supabase/client";
 import type { CuotaCalculada } from "@/lib/cuotasCalculator";
 import { codigoAutomatico, codigoEnUso, normalizarCodigo } from "@/lib/producto";
-import { esUuid } from "@/lib/catalogo";
+import { esUuid, normalizarEtiquetas } from "@/lib/catalogo";
 import { aplicarReprogramacion, sanitizarNotaPromesa } from "@/lib/reprogramacion";
 import type {
   Cliente,
@@ -442,7 +442,7 @@ export function useClientes(filtro: FiltroClientes = "todas"): {
 } {
   const dbStatus = useDbStatus();
   const { acceso } = useAcceso();
-  const { data: datos, isLoading, error } = useDexieLiveQueryWithTimeout<
+  const { data: datosBase, isLoading, error } = useDexieLiveQueryWithTimeout<
     ClienteConDeudaDetallado[]
   >(
     async () => {
@@ -486,7 +486,7 @@ export function useClientes(filtro: FiltroClientes = "todas"): {
         acumulados.set(venta.cliente_id, acumulado);
       }
 
-      let lista: ClienteConDeudaDetallado[] = visibles.map((cliente) => {
+      const lista: ClienteConDeudaDetallado[] = visibles.map((cliente) => {
         const acumulado = acumulados.get(cliente.id);
         return {
           ...cliente,
@@ -497,12 +497,6 @@ export function useClientes(filtro: FiltroClientes = "todas"): {
         };
       });
 
-      if (filtro === "con-deuda") {
-        lista = lista.filter((cliente) => (cliente.total_deuda ?? 0) > TOLERANCIA_MONTO);
-      } else if (filtro === "vencidas") {
-        lista = lista.filter((cliente) => (cliente.cuotas_atrasadas ?? 0) > 0);
-      }
-
       return lista.sort(
         (a, b) =>
           (b.cuotas_atrasadas ?? 0) - (a.cuotas_atrasadas ?? 0) ||
@@ -511,7 +505,6 @@ export function useClientes(filtro: FiltroClientes = "todas"): {
       );
     },
     [
-      filtro,
       acceso?.userId ?? null,
       acceso?.rol ?? null,
       acceso?.negocioId ?? null,
@@ -523,8 +516,24 @@ export function useClientes(filtro: FiltroClientes = "todas"): {
     }
   );
 
+  // El filtro es una vista sobre la misma lectura base. Antes estaba en las
+  // dependencias del live query y cada cambio de pestaña volvía a leer clientes,
+  // ventas y cuotas completas.
+  const clientes = useMemo(() => {
+    const base = datosBase ?? [];
+    if (filtro === "con-deuda") {
+      return base.filter(
+        (cliente) => (cliente.total_deuda ?? 0) > TOLERANCIA_MONTO,
+      );
+    }
+    if (filtro === "vencidas") {
+      return base.filter((cliente) => (cliente.cuotas_atrasadas ?? 0) > 0);
+    }
+    return base;
+  }, [datosBase, filtro]);
+
   return {
-    clientes: datos ?? [],
+    clientes,
     isLoading: isLoading,
     error: error?.message ?? dbStatus.error,
   };
@@ -1325,6 +1334,38 @@ export async function actualizarProductoLocal(
     productoId,
     productoSinCostoParaCola(actualizado),
   );
+    intentarSincronizarEnSegundoPlano();
+    return actualizado;
+  });
+}
+
+/**
+ * Actualiza sólo las etiquetas comerciales de un producto.
+ *
+ * Se usa en el selector de "Nuevos" de la dueña. No toca stock, precios, costo,
+ * fotos ni ventas; conserva el resto de las etiquetas (oferta, más vendido,
+ * etiquetas libres) y encola un UPDATE normal.
+ */
+export async function actualizarEtiquetasProductoLocal(
+  productoId: string,
+  etiquetas: readonly string[],
+) {
+  return db.transaction("rw", [db.productos, db.sync_queue], async () => {
+    const actual = await db.productos.get(productoId);
+    if (!actual) throw new Error("Producto no encontrado.");
+
+    const actualizado: Producto = {
+      ...actual,
+      etiquetas: normalizarEtiquetas(etiquetas),
+      updated_at: new Date().toISOString(),
+    };
+    await db.productos.put(actualizado);
+    await encolarOperacion(
+      "productos",
+      "UPDATE",
+      productoId,
+      productoSinCostoParaCola(actualizado),
+    );
     intentarSincronizarEnSegundoPlano();
     return actualizado;
   });
