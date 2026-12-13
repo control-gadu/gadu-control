@@ -82,6 +82,7 @@ import {
   marcarAvisoTurnosVisto,
 } from "@/lib/puenteTurnos";
 import { MARCA, urlLandingComercio } from "@/lib/marca";
+import { urlTurnosDesdeControl } from "@/lib/turnosContexto";
 import {
   DISENOS_LANDING,
   OPCIONES_DISENO_LANDING,
@@ -109,27 +110,44 @@ import { cn } from "@/lib/utils";
  * Pro; el servidor vuelve a validarlo en `guardar_mi_landing`.
  */
 export default function MiPaginaPage() {
-  const { esAdmin, negocio, slug, planPro, planCodigo: planCodigoAcceso, telefono } =
-    useAcceso();
-  const { suscripcion } = useSuscripcion();
+  const {
+    esAdmin,
+    negocio,
+    slug,
+    planPro,
+    planCodigo: planCodigoAcceso,
+    telefono,
+    cargando: cargandoAcceso,
+  } = useAcceso();
+  const { suscripcion, cargando: cargandoSuscripcion } = useSuscripcion();
   const { productos, isLoading: cargandoProductos } = useProductos();
   const { toast } = useToast();
 
   const plan = suscripcion?.plan ?? null;
   const esFounder =
     suscripcion?.esLifetime === true || suscripcion?.limitesIlimitados === true;
+  const esPruebaPro = suscripcion?.esPruebaPro === true;
   const planCodigo =
     esFounder
       ? "premium"
-      : plan?.codigo === "premium"
-        ? "premium"
-        : plan?.codigo === "pro"
-          ? "pro"
-          : planPro
+      : esPruebaPro
+        ? "pro"
+        : plan?.codigo === "premium"
+          ? "premium"
+          : plan?.codigo === "pro"
             ? "pro"
-            : "freemium";
-  const nombrePlan = esFounder ? "Founder" : plan?.nombre ?? (planPro ? "Pro" : "Freemium");
-  const liberaLanding = esFounder || (plan ? plan.liberaLanding === true : planPro);
+            : planPro
+              ? "pro"
+              : "freemium";
+  const nombrePlan = esFounder
+    ? "Founder"
+    : esPruebaPro
+      ? "Pro (prueba)"
+      : plan?.nombre ?? (planPro ? "Pro" : "Freemium");
+  const liberaLanding = esFounder
+    || esPruebaPro
+    || plan?.liberaLanding === true
+    || (!suscripcion && planPro);
   const temasFallback =
     planCodigoAcceso === "premium"
       ? TEMAS_LANDING
@@ -181,12 +199,19 @@ export default function MiPaginaPage() {
     config.urlTurnos.trim() && !urlTurnosValido
       ? "El link tiene que empezar con https:// y ser una dirección pública válida."
       : undefined;
+  const urlVolverTurnos = urlTurnosDesdeControl(
+    urlTurnosValido || MARCA.turnosUrl,
+  );
   const [publicada, setPublicada] = useState(false);
-  const mostrarAvisoNoPublicada = debeMostrarAvisoNoPublicada({
-    liberaLanding,
-    publicada,
-  });
   const [cargando, setCargando] = useState(true);
+  const cargandoEstado =
+    cargando || cargandoAcceso || cargandoSuscripcion;
+  const mostrarAvisoNoPublicada =
+    !cargandoEstado &&
+    debeMostrarAvisoNoPublicada({
+      liberaLanding,
+      publicada,
+    });
   const [guardando, setGuardando] = useState(false);
   const [publicando, setPublicando] = useState(false);
   const [sinSql, setSinSql] = useState(false);
@@ -196,6 +221,8 @@ export default function MiPaginaPage() {
   const [copiado, setCopiado] = useState(false);
   /** Fase 109: aviso "viniste de GADU Turnos" (una vez por sesión). */
   const [avisoTurnos, setAvisoTurnos] = useState(false);
+  /** `?origen=turnos` aunque no haya puente de prellenado. */
+  const [origenTurnos, setOrigenTurnos] = useState(false);
   /** Configuración original cargada del servidor para detectar cambios. */
   const [configOriginal, setConfigOriginal] = useState<LandingConfig | null>(null);
   const portadasPendientes = useRef<string[]>([]);
@@ -278,6 +305,16 @@ export default function MiPaginaPage() {
     marcarAvisoTurnosVisto();
     setAvisoTurnos(true);
   }, [cargando, esAdmin, config.urlTurnos]);
+
+  useEffect(() => {
+    try {
+      setOrigenTurnos(
+        new URLSearchParams(window.location.search).get("origen") === "turnos",
+      );
+    } catch {
+      /* query inválido: sin contexto */
+    }
+  }, []);
 
   useEffect(() => {
     const termino = config.direccion.trim();
@@ -759,7 +796,15 @@ export default function MiPaginaPage() {
   /** Fase 109: descarta el recordatorio y el puente de GADU Turnos. */
   const descartarAvisoTurnos = () => {
     setAvisoTurnos(false);
+    setOrigenTurnos(false);
     limpiarPuenteTodo();
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("origen");
+      window.history.replaceState({}, "", url.toString());
+    } catch {
+      /* query inválido */
+    }
   };
 
   if (!esAdmin) {
@@ -794,10 +839,21 @@ export default function MiPaginaPage() {
         subtitle="Editá portada, descripción, horarios, contacto y productos destacados. La vista previa se actualiza en vivo."
         action={
           <div className="flex flex-wrap gap-2">
+            <Link
+              href="/mi-pagina/nuevos"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "gap-1.5",
+              )}
+            >
+              <Sparkles aria-hidden="true" className="h-4 w-4" />
+              Elegir Nuevos
+            </Link>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setVerPreview(true)}
+              disabled={cargandoEstado}
               iconLeft={<Eye className="h-4 w-4" />}
             >
               Vista previa
@@ -807,13 +863,14 @@ export default function MiPaginaPage() {
               onClick={() => void guardar(false)}
               loading={guardando}
               iconLeft={<Save className="h-4 w-4" />}
-              disabled={cargando || sinSql || !hayCambios}
+              disabled={cargandoEstado || sinSql || !hayCambios}
             >
               {hayCambios ? "Guardar cambios" : "Sin cambios"}
             </Button>
             <Button
               onClick={alPublicar}
               loading={publicando}
+              disabled={cargandoEstado || sinSql}
               iconLeft={
                 liberaLanding ? (
                   <Rocket className="h-4 w-4" />
@@ -845,7 +902,7 @@ export default function MiPaginaPage() {
         </p>
       ) : null}
 
-      {avisoTurnos ? (
+      {avisoTurnos || origenTurnos ? (
         <Card tone="accent">
           <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3">
@@ -855,20 +912,36 @@ export default function MiPaginaPage() {
               <div className="min-w-0">
                 <p className="font-semibold text-ink">Viniste de GADU Turnos</p>
                 <p className="mt-0.5 text-sm text-ink-2">
-                  Pegá el link de tu agenda en “Reservas de GADU Turnos” (abajo)
-                  para que tus clientas lo vean como botón “Reservar turno” en tu
-                  página.
+                  {config.urlTurnos.trim()
+                    ? "Tu agenda ya está vinculada. Podés volver cuando quieras."
+                    : "Pegá el link de tu agenda en “Reservas de GADU Turnos” (abajo) para que tus clientas lo vean como botón “Reservar turno” en tu página."}
                 </p>
               </div>
             </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={descartarAvisoTurnos}
-            >
-              Descartar
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {urlVolverTurnos ? (
+                <a
+                  href={urlVolverTurnos}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "gap-1.5",
+                  )}
+                >
+                  Volver a GADU Turnos
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              ) : null}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={descartarAvisoTurnos}
+              >
+                Descartar
+              </Button>
+            </div>
           </div>
         </Card>
       ) : null}
@@ -887,6 +960,11 @@ export default function MiPaginaPage() {
             >
               {publicada ? (
                 <Globe2 className="h-5 w-5" aria-hidden="true" />
+              ) : cargandoEstado ? (
+                <LoaderCircle
+                  className="h-5 w-5 animate-spin"
+                  aria-hidden="true"
+                />
               ) : (
                 <Lock className="h-5 w-5" aria-hidden="true" />
               )}
@@ -894,23 +972,29 @@ export default function MiPaginaPage() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-h2 text-ink">
-                  {publicada ? "Página publicada" : "Publicación bloqueada"}
+                  {cargandoEstado
+                    ? "Cargando estado…"
+                    : publicada
+                      ? "Página publicada"
+                      : "Publicación bloqueada"}
                 </h2>
                 <Badge tone={liberaLanding ? "accent" : "neutral"}>
-                  Plan {nombrePlan}
+                  {cargandoEstado ? "Cargando" : `Plan ${nombrePlan}`}
                 </Badge>
               </div>
               <p className="mt-1 text-sm text-ink-2">
-                {publicada
-                  ? "Tu página está online y lista para compartir."
-                  : liberaLanding
-                    ? "Guardá los cambios y tocá “Publicar” para dejar tu página online."
-                    : "En Freemium podés editar y ver la vista previa. Para publicar tu página oficial pasá a Pro o Premium."}
+                {cargandoEstado
+                  ? "Estamos leyendo tu plan y el estado de tu página."
+                  : publicada
+                    ? "Tu página está online y lista para compartir."
+                    : liberaLanding
+                      ? "Guardá los cambios y tocá “Publicar” para dejar tu página online."
+                      : "En Freemium podés editar y ver la vista previa. Para publicar tu página oficial pasá a Pro o Premium."}
               </p>
             </div>
           </div>
 
-          {publicada && urlPublica ? (
+          {!cargandoEstado && publicada && urlPublica ? (
             <div className="w-full space-y-2 md:max-w-md">
               <div className="flex items-center gap-2 rounded-md border border-line bg-surface-2/60 px-3 py-2">
                 <Globe2 className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />

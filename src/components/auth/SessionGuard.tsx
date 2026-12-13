@@ -124,6 +124,13 @@ export function SessionGuard() {
 
       if (activo !== uid) {
         const veniaDelModoInvitado = activo === GUEST_USER_ID;
+        // Cambio entre dos cuentas reales en la misma pestaña: el prellenado
+        // de Turnos pertenece a la cuenta anterior y no debe heredarse.
+        // El primer alta (invitado → cuenta) sí conserva el puente.
+        if (activo && activo !== GUEST_USER_ID) {
+          limpiarPuenteTodo();
+          limpiarAvisoTurnos();
+        }
 
         try {
           if (veniaDelModoInvitado && !getGuestClaimedBy()) {
