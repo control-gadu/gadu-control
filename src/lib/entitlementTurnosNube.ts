@@ -1,6 +1,7 @@
 "use client";
 
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { getAccesoActual } from "@/lib/accesoActual";
 import {
   parseEntitlementTurnos,
   type EntitlementTurnos,
@@ -43,7 +44,12 @@ export async function consultarEntitlementTurnos(): Promise<EntitlementTurnos> {
   }
 
   try {
-    const { data, error } = await cliente.rpc("mi_entitlement_turnos");
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("mi_entitlement_turnos", {
+          p_negocio_id: negocioId,
+        })
+      : await cliente.rpc("mi_entitlement_turnos");
 
     if (error) {
       return {
