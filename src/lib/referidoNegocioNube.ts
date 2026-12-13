@@ -18,6 +18,7 @@ export interface ResumenReferido {
   consolidados: number;
   convertidos: number;
   beneficios: number;
+  proCreditoHasta: string | null;
   faltanParaProximoBloque: number;
 }
 
@@ -118,6 +119,7 @@ export async function consultarReferidoResumen(): Promise<ResumenReferidoResulta
         consolidados: numero(cuerpo.consolidados),
         convertidos: numero(cuerpo.convertidos),
         beneficios: numero(cuerpo.beneficios),
+        proCreditoHasta: texto(cuerpo.pro_credito_hasta),
         faltanParaProximoBloque: numero(cuerpo.faltan_para_proximo_bloque),
       },
     };

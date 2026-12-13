@@ -120,8 +120,17 @@ export function TarjetaReferidos() {
 
         <p className="text-xs text-ink-3">
           Sumamos al contador cuando el negocio referido paga Pro. La garantía de 20 días
-          protege el premio ante un reembolso; todavía no se otorga el crédito de 3 meses.
+          protege el premio ante un reembolso; cada bloque de 10 acredita 3 meses de Pro.
         </p>
+
+        {resumen.beneficios > 0 ? (
+          <p className="text-xs font-medium text-accent">
+            {resumen.beneficios} beneficio{resumen.beneficios === 1 ? "" : "s"} de Pro
+            {resumen.proCreditoHasta
+              ? ` · activo hasta ${new Date(resumen.proCreditoHasta).toLocaleDateString("es-AR")}`
+              : ""}
+          </p>
+        ) : null}
       </div>
     </Card>
   );
