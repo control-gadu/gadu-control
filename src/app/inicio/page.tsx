@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 
 import { LogoGadu } from "@/components/layout/logo-gadu";
+import { InicioAcceso } from "@/components/landing/inicio-acceso";
 import { PlanesLanding } from "@/components/landing/planes-landing";
 import { VideoYouTubeTabs } from "@/components/contenido/video-youtube-tabs";
 import { Badge } from "@/components/ui/badge";
@@ -274,6 +275,16 @@ const FAQ: ReadonlyArray<{ pregunta: string; respuesta: string }> = [
     respuesta:
       "Solo tu cuenta. Cada negocio queda aislado por RLS; el soporte entra únicamente con tu aprobación y queda registrado en tu perfil.",
   },
+  {
+    pregunta: "¿Pueden cargarme el catálogo?",
+    respuesta:
+      "Sí. Podés enviar fotos, Excel o CSV, o pedir una visita al local. Nos contás cuántos productos estimás y qué modalidad preferís; el equipo revisa el material y te cotiza a mano según cantidad y alcance. No hay un precio fijo en la app.",
+  },
+  {
+    pregunta: "¿Cómo pido soporte o reporto una falla?",
+    respuesta:
+      "Desde la sección de soporte de tu cuenta podés abrir un ticket por una duda, una falla, un tema de plan/pago o una carga de catálogo. Queda el hilo dentro de la app, con estado y respuesta, sin depender de WhatsApp.",
+  },
 ] as const;
 
 /* -------------------------------------------------------------------------- */
@@ -422,6 +433,7 @@ export default async function InicioPage({
   const registroHref = hrefConOrigen("/registro");
   const demoHref = hrefConOrigen("/demo");
   const suscripcionHref = hrefConOrigen("/suscripcion#codigo-prepago");
+  const suscripcionPanelHref = hrefConOrigen("/suscripcion");
   const [planesNube, videos, contador] = await Promise.all([
     cargarPlanesLanding(),
     cargarVideosLanding(),
@@ -471,18 +483,11 @@ export default async function InicioPage({
             >
               Precios
             </a>
-            <Link
-              href={loginHref}
-              className="focus-ring inline-flex min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-ink-2 hover:text-ink"
-            >
-              Iniciar sesión
-            </Link>
-            <Link
-              href={registroHref}
-              className="focus-ring hidden min-h-[44px] items-center rounded-md bg-accent px-3 text-sm font-semibold text-surface hover:bg-accent-ink sm:inline-flex"
-            >
-              Empezar gratis
-            </Link>
+            <InicioAcceso
+              loginHref={loginHref}
+              registroHref={registroHref}
+              suscripcionHref={suscripcionPanelHref}
+            />
           </nav>
         </header>
 

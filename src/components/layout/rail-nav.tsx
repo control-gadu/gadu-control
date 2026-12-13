@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Plus } from "lucide-react";
+import { Globe2, Plus } from "lucide-react";
 import { useAcceso } from "@/components/auth/AccesoProvider";
 import { buttonVariants } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -150,6 +150,17 @@ export function RailNav({ overdueCount }: RailNavProps) {
       </nav>
 
       <div className="mt-auto space-y-3 border-t border-line pt-4">
+        <Link
+          href="/inicio"
+          className="focus-ring flex min-h-[44px] items-center gap-2 rounded-md px-3 text-sm font-medium text-ink-2 transition-colors hover:bg-surface-2/70 hover:text-ink"
+        >
+          <Globe2
+            aria-hidden="true"
+            className="h-[18px] w-[18px] shrink-0"
+            strokeWidth={1.75}
+          />
+          Ver landing y videos
+        </Link>
         <RailProfileLink />
         <RailLogoutButton />
 

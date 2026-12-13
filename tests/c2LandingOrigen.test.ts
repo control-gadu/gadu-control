@@ -22,8 +22,8 @@ test("/inicio conserva el origen en login y registro", () => {
   assert.match(inicio, /rutaConOrigen\(ruta, origen\)/);
   assert.match(inicio, /const loginHref = hrefConOrigen\("\/login"\)/);
   assert.match(inicio, /const registroHref = hrefConOrigen\("\/registro"\)/);
-  assert.match(inicio, /href=\{loginHref\}/);
-  assert.match(inicio, /href=\{registroHref\}/);
+  assert.match(inicio, /<InicioAcceso[\s\S]*loginHref=\{loginHref\}/);
+  assert.match(inicio, /<InicioAcceso[\s\S]*registroHref=\{registroHref\}/);
   assert.doesNotMatch(inicio, /href="\/login"/);
   assert.doesNotMatch(inicio, /href="\/registro"/);
 });
