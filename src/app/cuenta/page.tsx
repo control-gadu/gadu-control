@@ -29,6 +29,7 @@ import { useAcceso } from "@/components/auth/AccesoProvider";
 import { useSuscripcion } from "@/components/auth/SuscripcionProvider";
 import { tonoEstadoSuscripcion } from "@/components/suscripcion/helpers";
 import { CatalogoPublicoCard } from "@/components/cuenta/CatalogoPublicoCard";
+import { TarjetaReferidos } from "@/components/cuenta/tarjeta-referidos";
 import {
   ThemeColorPicker,
   useTheme,
@@ -355,6 +356,8 @@ export default function CuentaPage() {
           </Link>
         </div>
       </Card>
+
+      {esAdmin ? <TarjetaReferidos /> : null}
 
       {esAdmin ? (
         <Card>

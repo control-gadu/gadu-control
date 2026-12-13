@@ -25,6 +25,7 @@ import {
   type TrabajoSolicitud,
 } from "@/lib/solicitudAcceso";
 import { registrarSolicitudNube } from "@/lib/solicitudAccesoNube";
+import { guardarCodigoReferidoNegocio } from "@/lib/referidoNegocio";
 import {
   getSupabaseSession,
   iniciarSesionConGoogle,
@@ -76,6 +77,13 @@ export function SolicitudAccesoForm() {
       });
     }
     setHidratado(true);
+  }, []);
+
+  // Atribución de referido de negocio: primer toque, 60 días.
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const ref = new URLSearchParams(window.location.search).get("ref");
+    guardarCodigoReferidoNegocio(ref);
   }, []);
 
   // 2. Persistir el borrador mientras se completa.

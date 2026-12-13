@@ -14,6 +14,12 @@ import {
 } from "@/lib/supabase/client";
 import { getAccesoActual } from "@/lib/accesoActual";
 import { aplicarFounderPendiente } from "@/lib/founderInvitacionesNube";
+import {
+  leerCodigoReferidoNegocio,
+  limpiarCodigoReferidoNegocio,
+  normalizarCodigoReferidoNegocio,
+} from "@/lib/referidoNegocio";
+import { registrarReferidoNegocio } from "@/lib/referidoNegocioNube";
 
 /**
  * Acciones de la Fase 3 contra Supabase: crear el negocio (onboarding) y
@@ -183,6 +189,8 @@ export async function crearMiNegocio(input: {
   nombre: string;
   telefono?: string;
   slug?: string;
+  /** Código G-... capturado en /registro (primer toque, 60 días). */
+  codigoReferido?: string | null;
 }): Promise<ResultadoCrearNegocio> {
   const cliente = getSupabaseClient();
   if (!cliente) {
@@ -200,6 +208,20 @@ export async function crearMiNegocio(input: {
       motivo: "sin_sesion",
       error: "Se venció la sesión: volvé a iniciar sesión.",
     };
+  }
+
+  const codigoReferido = normalizarCodigoReferidoNegocio(
+    input.codigoReferido ?? leerCodigoReferidoNegocio(),
+  );
+
+  async function registrarReferidoSiHay(negocioId: string | undefined) {
+    if (!negocioId || !codigoReferido) return;
+    try {
+      const resultado = await registrarReferidoNegocio(negocioId, codigoReferido);
+      if (resultado.ok) limpiarCodigoReferidoNegocio();
+    } catch {
+      /* best-effort: el alta no se bloquea por una RPC ausente */
+    }
   }
 
   const nombre = input.nombre.trim();
@@ -252,9 +274,13 @@ export async function crearMiNegocio(input: {
       /* best-effort: el onboarding no se bloquea por una RPC ausente */
     }
 
+    const negocioId =
+      texto((sinCatalogo.data as Record<string, unknown>)?.id) ?? undefined;
+    await registrarReferidoSiHay(negocioId);
+
     return {
       ok: true,
-      negocioId: texto((sinCatalogo.data as Record<string, unknown>)?.id) ?? undefined,
+      negocioId,
       slug: null,
       sinCatalogo: true,
     };
@@ -288,9 +314,12 @@ export async function crearMiNegocio(input: {
     /* best-effort: el onboarding no se bloquea por una RPC ausente */
   }
 
+  const negocioId = texto(fila.id) ?? undefined;
+  await registrarReferidoSiHay(negocioId);
+
   return {
     ok: true,
-    negocioId: texto(fila.id) ?? undefined,
+    negocioId,
     slug: texto(fila.slug),
     sinCatalogo: false,
   };
