@@ -56,6 +56,40 @@ export interface MiTicketDetalle {
   error?: string;
 }
 
+export interface AdminTicket {
+  id: string;
+  negocioId: string | null;
+  negocioNombre: string | null;
+  tipo: string;
+  asunto: string;
+  estado: string;
+  contactoNombre: string | null;
+  contactoEmail: string | null;
+  contactoWhatsapp: string | null;
+  telefonoNegocio: string | null;
+  origen: string;
+  creadoEn: string | null;
+  actualizadoEn: string | null;
+}
+
+export interface AdminTicketsResultado {
+  ok: boolean;
+  tickets: AdminTicket[];
+  motivo?: string;
+  error?: string;
+}
+
+export interface AdminTicketDetalle {
+  ok: boolean;
+  ticket?: AdminTicket & {
+    descripcion: string;
+    metadata: Record<string, unknown>;
+  };
+  mensajes: TicketMensaje[];
+  motivo?: string;
+  error?: string;
+}
+
 function objeto(valor: unknown): Record<string, unknown> {
   return valor && typeof valor === "object"
     ? (valor as Record<string, unknown>)
@@ -320,29 +354,126 @@ export async function cerrarTicket(
   }
 }
 
+function parseAdminTicket(valor: unknown): AdminTicket | null {
+  const f = objeto(valor);
+  const id = texto(f.id);
+  if (!id) return null;
+  return {
+    id,
+    negocioId: texto(f.negocio_id),
+    negocioNombre: texto(f.negocio_nombre),
+    tipo: texto(f.tipo) ?? "duda",
+    asunto: texto(f.asunto) ?? "Ticket",
+    estado: texto(f.estado) ?? "abierto",
+    contactoNombre: texto(f.contacto_nombre),
+    contactoEmail: texto(f.contacto_email),
+    contactoWhatsapp: texto(f.contacto_whatsapp),
+    telefonoNegocio: texto(f.telefono_negocio),
+    origen: texto(f.origen) ?? "app",
+    creadoEn: texto(f.creado_en),
+    actualizadoEn: texto(f.actualizado_en),
+  };
+}
+
+function parseMensajes(valor: unknown): TicketMensaje[] {
+  const filas = Array.isArray(valor) ? valor : [];
+  return filas
+    .map((fila) => {
+      const m = objeto(fila);
+      const autor =
+        m.autor_tipo === "superadmin" || m.autor_tipo === "sistema"
+          ? m.autor_tipo
+          : "negocio";
+      return {
+        id: texto(m.id) ?? "",
+        autorTipo: autor,
+        mensaje: texto(m.mensaje) ?? "",
+        creadoEn: texto(m.creado_en),
+      } as TicketMensaje;
+    })
+    .filter((m) => m.id && m.mensaje);
+}
+
 export async function consultarTicketsAdmin(
   estado?: string | null,
-): Promise<Record<string, unknown>> {
+): Promise<AdminTicketsResultado> {
   const cliente = getSupabaseClient();
-  if (!cliente) return { ok: false, motivo: "sin_sql", tickets: [] };
+  if (!cliente) return { ok: false, tickets: [], motivo: "sin_sql" };
 
-  const { data, error } = await cliente.rpc("admin_tickets", {
-    p_estado: estado ?? null,
-    p_limit: 100,
-  });
-  if (error) return { ok: false, motivo: "error", error: error.message, tickets: [] };
-  return objeto(data);
+  try {
+    const { data, error } = await cliente.rpc("admin_tickets", {
+      p_estado: estado ?? null,
+      p_limit: 200,
+    });
+    if (error) {
+      return { ok: false, tickets: [], motivo: "error", error: error.message };
+    }
+    const cuerpo = objeto(data);
+    if (cuerpo.ok !== true) {
+      return {
+        ok: false,
+        tickets: [],
+        motivo: texto(cuerpo.motivo) ?? "error",
+      };
+    }
+    const filas = Array.isArray(cuerpo.tickets) ? cuerpo.tickets : [];
+    return {
+      ok: true,
+      tickets: filas
+        .map((fila) => parseAdminTicket(fila))
+        .filter((fila): fila is AdminTicket => fila !== null),
+    };
+  } catch (fallo) {
+    return {
+      ok: false,
+      tickets: [],
+      motivo: "error",
+      error: fallo instanceof Error ? fallo.message : undefined,
+    };
+  }
 }
 
 export async function consultarTicketAdmin(
   id: string,
-): Promise<Record<string, unknown>> {
+): Promise<AdminTicketDetalle> {
   const cliente = getSupabaseClient();
-  if (!cliente) return { ok: false, motivo: "sin_sql" };
+  if (!cliente) return { ok: false, mensajes: [], motivo: "sin_sql" };
 
-  const { data, error } = await cliente.rpc("admin_ticket", { p_id: id });
-  if (error) return { ok: false, motivo: "error", error: error.message };
-  return objeto(data);
+  try {
+    const { data, error } = await cliente.rpc("admin_ticket", { p_id: id });
+    if (error) {
+      return { ok: false, mensajes: [], motivo: "error", error: error.message };
+    }
+    const cuerpo = objeto(data);
+    if (cuerpo.ok !== true) {
+      return {
+        ok: false,
+        mensajes: [],
+        motivo: texto(cuerpo.motivo) ?? "error",
+      };
+    }
+    const t = objeto(cuerpo.ticket);
+    const base = parseAdminTicket(t);
+    if (!base) {
+      return { ok: false, mensajes: [], motivo: "error" };
+    }
+    return {
+      ok: true,
+      ticket: {
+        ...base,
+        descripcion: texto(t.descripcion) ?? "",
+        metadata: objeto(t.metadata),
+      },
+      mensajes: parseMensajes(cuerpo.mensajes),
+    };
+  } catch (fallo) {
+    return {
+      ok: false,
+      mensajes: [],
+      motivo: "error",
+      error: fallo instanceof Error ? fallo.message : undefined,
+    };
+  }
 }
 
 export async function responderTicketAdmin(

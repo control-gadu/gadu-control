@@ -172,6 +172,8 @@ export function mensajeErrorTicket(motivo: string | null | undefined): string {
       return "No pudimos validar la solicitud. Intentá de nuevo.";
     case "sin_sql":
       return "Estamos terminando de habilitar las solicitudes. Probá en unos minutos.";
+    case "no_superadmin":
+      return "Solo el SuperAdmin con MFA puede ver los tickets.";
     case "sin_negocio":
       return "Sólo la dueña o una persona admin del negocio puede abrir tickets.";
     case "limite_tickets":
