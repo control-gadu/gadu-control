@@ -415,9 +415,13 @@ export default async function InicioPage({
   const consulta = (await searchParams) ?? {};
   const origen = normalizarOrigenGadu(consulta.origen);
   // Conserva el origen en los accesos internos, sin agregar datos del negocio.
-  const loginHref = (origen && rutaConOrigen("/login", origen)) || "/login";
-  const registroHref =
-    (origen && rutaConOrigen("/registro", origen)) || "/registro";
+  const hrefConOrigen = (ruta: string) =>
+    (origen && rutaConOrigen(ruta, origen)) || ruta;
+  const inicioHref = hrefConOrigen("/inicio");
+  const loginHref = hrefConOrigen("/login");
+  const registroHref = hrefConOrigen("/registro");
+  const demoHref = hrefConOrigen("/demo");
+  const suscripcionHref = hrefConOrigen("/suscripcion#codigo-prepago");
   const [planesNube, videos, contador] = await Promise.all([
     cargarPlanesLanding(),
     cargarVideosLanding(),
@@ -436,7 +440,7 @@ export default async function InicioPage({
       <div className="relative">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
           <Link
-            href="/"
+            href={inicioHref}
             className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-md px-1"
           >
             <LogoGadu alt="" className="h-7 w-auto shrink-0" />
@@ -446,7 +450,7 @@ export default async function InicioPage({
           </Link>
 
           <Link
-            href="/"
+            href={inicioHref}
             className="focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-2 hover:text-ink"
             aria-label="Volver al inicio"
           >
@@ -525,7 +529,7 @@ export default async function InicioPage({
                 Empezar gratis
               </BotonPrincipal>
               <Link
-                href="/demo"
+                href={demoHref}
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
                   "w-full gap-2 sm:w-auto",
@@ -1187,12 +1191,13 @@ export default async function InicioPage({
             planes={planes}
             capacidades={CAPACIDADES_INCLUIDAS}
             contador={contador}
+            origen={origen}
           />
 
           <p className="mt-3 text-sm text-ink-2">
             ¿Ya tenés un código prepago?{" "}
             <Link
-              href="/suscripcion#codigo-prepago"
+              href={suscripcionHref}
               className="font-semibold text-accent underline-offset-4 hover:underline"
             >
               Canjealo en Mi suscripción
@@ -1316,7 +1321,7 @@ export default async function InicioPage({
               </p>
             </div>
             <Link
-              href="/demo"
+              href={demoHref}
               className={cn(
                 buttonVariants({ variant: "secondary", size: "lg" }),
                 "w-full shrink-0 gap-2 bg-surface text-accent hover:bg-surface-2 sm:w-auto",
@@ -1345,25 +1350,25 @@ export default async function InicioPage({
               className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
             >
               <Link
-                href="/terminos"
+                href={hrefConOrigen("/terminos")}
                 className="focus-ring inline-flex min-h-[44px] items-center rounded-md text-ink-2 hover:text-ink"
               >
                 Términos
               </Link>
               <Link
-                href="/privacidad"
+                href={hrefConOrigen("/privacidad")}
                 className="focus-ring inline-flex min-h-[44px] items-center rounded-md text-ink-2 hover:text-ink"
               >
                 Privacidad
               </Link>
               <Link
-                href="/cookies"
+                href={hrefConOrigen("/cookies")}
                 className="focus-ring inline-flex min-h-[44px] items-center rounded-md text-ink-2 hover:text-ink"
               >
                 Cookies
               </Link>
               <Link
-                href="/aviso-legal"
+                href={hrefConOrigen("/aviso-legal")}
                 className="focus-ring inline-flex min-h-[44px] items-center rounded-md text-ink-2 hover:text-ink"
               >
                 Aviso legal

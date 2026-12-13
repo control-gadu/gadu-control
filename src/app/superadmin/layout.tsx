@@ -73,9 +73,15 @@ function Shell({ children }: { children: React.ReactNode }) {
   const [desdeTurnos, setDesdeTurnos] = useState(false);
 
   // El layout es cliente: leemos el query después de montar para no romper la
-  // prerenderización ni mostrar el banner en el HTML inicial.
+  // prerenderización ni mostrar el banner en el HTML inicial. `popstate`
+  // cubre el atrás/adelante cuando cambia solo el query y `pathname` no cambia.
   useEffect(() => {
-    setDesdeTurnos(origenDeBusqueda(window.location.search) === "turnos");
+    const actualizar = () => {
+      setDesdeTurnos(origenDeBusqueda(window.location.search) === "turnos");
+    };
+    actualizar();
+    window.addEventListener("popstate", actualizar);
+    return () => window.removeEventListener("popstate", actualizar);
   }, [pathname]);
 
   // Salto Control → Turnos: solo origen, sin identidad ni tokens.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
@@ -40,6 +40,15 @@ import { usePlanPro } from "@/hooks/usePlanPro";
 import { canjearCupon, mensajeCanjeCupon } from "@/lib/cuponesNube";
 import { formatDateShort } from "@/lib/format";
 import { linkCobroPro } from "@/lib/mensajeCobro";
+import { MARCA } from "@/lib/marca";
+import { leerPuente } from "@/lib/puenteTurnos";
+import {
+  etiquetaOrigen,
+  origenDeBusqueda,
+  rutaConOrigen,
+  urlTurnosDesdeControl,
+  type OrigenGadu,
+} from "@/lib/turnosContexto";
 import {
   iniciarPruebaPro,
   mensajeErrorPrueba,
@@ -133,8 +142,28 @@ export default function SuscripcionPage() {
   const [codigoPrepago, setCodigoPrepago] = useState(
     () => searchParams.get("codigo")?.trim().toUpperCase() ?? "",
   );
+  const origenQuery = origenDeBusqueda(searchParams);
+  const [origenActivo, setOrigenActivo] = useState<OrigenGadu | null>(
+    origenQuery,
+  );
   const [canjeando, setCanjeando] = useState(false);
   const [iniciandoPrueba, setIniciandoPrueba] = useState(false);
+
+  useEffect(() => {
+    if (origenQuery) {
+      setOrigenActivo(origenQuery);
+      return;
+    }
+
+    // Si no vino en la URL, un puente activo de Turnos sigue siendo contexto
+    // válido. No copiamos negocio/tel/email: solo el origen.
+    const puente = leerPuente();
+    setOrigenActivo(puente?.origen === "turnos" ? "turnos" : null);
+  }, [origenQuery]);
+
+  const hrefConOrigen = (ruta: string) =>
+    (origenActivo && rutaConOrigen(ruta, origenActivo)) || ruta;
+  const urlVolverTurnos = urlTurnosDesdeControl(MARCA.turnosUrl);
 
   async function iniciarPrueba() {
     setIniciandoPrueba(true);
@@ -276,7 +305,7 @@ export default function SuscripcionPage() {
 
   const header = (
     <PageHeader
-      backHref="/"
+      backHref={hrefConOrigen("/inicio")}
       eyebrow="Suscripción"
       title="Mi suscripción"
       subtitle={
@@ -316,6 +345,25 @@ export default function SuscripcionPage() {
   return (
     <div className="space-y-5 pb-8">
       {header}
+
+      {origenActivo === "turnos" ? (
+        <p
+          role="status"
+          className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-accent/30 bg-accent-soft/40 px-3 py-2 text-sm text-accent"
+        >
+          <span>{etiquetaOrigen("turnos")}.</span>
+          {urlVolverTurnos ? (
+            <a
+              href={urlVolverTurnos}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold underline underline-offset-4"
+            >
+              Volver a GADU Turnos
+            </a>
+          ) : null}
+        </p>
+      ) : null}
 
       {avisarCiclo ? (
         <Card tone="amber">
@@ -370,6 +418,7 @@ export default function SuscripcionPage() {
             !planPro.datos?.canceladoEn
           }
           precioUsdPro={contadorPublico.contador?.precioUsd ?? null}
+          origen={origenActivo}
         />
       </div>
 

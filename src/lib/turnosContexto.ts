@@ -58,13 +58,15 @@ export function urlConOrigen(
   utmSource: string | null = "gadu-control",
 ): string | null {
   const limpia = String(url ?? "").trim();
-  if (!limpia) return null;
+  if (!limpia || !ORIGENES.includes(origen)) return null;
 
   try {
     const destino = new URL(limpia);
     if (destino.protocol !== "https:" && destino.protocol !== "http:") {
       return null;
     }
+    // Nunca propagamos credenciales embebidas a un salto entre apps.
+    if (destino.username || destino.password) return null;
     destino.searchParams.set("origen", origen);
     if (utmSource) {
       destino.searchParams.set("utm_source", utmSource);
@@ -105,9 +107,10 @@ export function rutaConOrigen(
 /**
  * Destino interno después del login cuando la persona llegó desde GADU Turnos.
  *
- * Conserva `origen=turnos` **solo en `/mi-pagina`**, que es donde el contexto
- * aporta (editor de la landing). En el resto de las rutas no agrega query: no
- * hay banner ahí y no queremos ensuciar la URL ni arrastrar datos del puente.
+ * Conserva `origen=turnos` en `/mi-pagina` (editor de landing) y en
+ * `/superadmin` (banner y navegación del panel), que son las rutas donde el
+ * contexto aporta. En el resto no agrega query: no hay banner y no queremos
+ * ensuciar la URL ni arrastrar datos del puente.
  * El helper no acepta URLs absolutas ni agrega PII: solo reutiliza
  * `rutaConOrigen`, que valida paths internos.
  */
@@ -122,9 +125,13 @@ export function destinoConOrigenTurnos(
   if (!ruta.startsWith("/") || ruta.startsWith("//")) return "/";
 
   const path = ruta.split("?")[0]?.split("#")[0] ?? "";
-  if (path !== "/mi-pagina" && !path.startsWith("/mi-pagina/")) {
-    return destino;
-  }
+  const conservaContexto =
+    path === "/mi-pagina" ||
+    path.startsWith("/mi-pagina/") ||
+    path === "/superadmin" ||
+    path.startsWith("/superadmin/");
+
+  if (!conservaContexto) return destino;
 
   return rutaConOrigen(ruta, "turnos") ?? "/";
 }

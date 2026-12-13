@@ -49,6 +49,8 @@ test("rechaza protocolos y URLs inválidas al salir a Turnos", () => {
   assert.equal(urlConOrigen("javascript:alert(1)", "control"), null);
   assert.equal(urlConOrigen("data:text/html,x", "control"), null);
   assert.equal(urlConOrigen("", "control"), null);
+  assert.equal(urlConOrigen("https://user:pass@turnos.test/", "control"), null);
+  assert.equal(urlConOrigen("https://turnos.test/", "otro" as never), null);
   assert.equal(urlTurnosDesdeControl("no-es-url"), null);
 });
 
@@ -83,7 +85,11 @@ test("el destino post-login conserva origen solo en la landing", () => {
   assert.equal(destinoConOrigenTurnos("/", "turnos"), "/");
   assert.equal(
     destinoConOrigenTurnos("/superadmin", "turnos"),
-    "/superadmin",
+    "/superadmin?origen=turnos",
+  );
+  assert.equal(
+    destinoConOrigenTurnos("/superadmin/overview?tab=1", "turnos"),
+    "/superadmin/overview?tab=1&origen=turnos",
   );
   // Sin origen, o con origen control, no agrega nada.
   assert.equal(destinoConOrigenTurnos("/mi-pagina", null), "/mi-pagina");

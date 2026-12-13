@@ -24,6 +24,7 @@ import {
 } from "@/lib/monedas";
 import { useCotizacionBlue } from "@/components/cotizacion/use-cotizacion-blue";
 import { EstadoTasas } from "@/components/cotizacion/estado-tasas";
+import { normalizarOrigenGadu, rutaConOrigen, type OrigenGadu } from "@/lib/turnosContexto";
 import { cn } from "@/lib/utils";
 
 /**
@@ -37,12 +38,18 @@ export function PlanesLanding({
   planes,
   capacidades,
   contador = null,
+  origen = null,
 }: {
   planes: readonly PlanComercial[];
   capacidades: readonly string[];
   /** Contador público de cupos; `null` = se muestra el tarifario de lista. */
   contador?: ContadorPro | null;
+  /** Origen de Turnos ya validado por la página. */
+  origen?: OrigenGadu | null;
 }) {
+  const origenSeguro = normalizarOrigenGadu(origen);
+  const hrefConOrigen = (ruta: string) =>
+    (origenSeguro && rutaConOrigen(ruta, origenSeguro)) || ruta;
   const plazos =
     planes[0]?.periodos.map((periodo) => periodo.dias) ?? [...DURACIONES_PLAN];
   const [duracion, setDuracion] = useState<number>(plazos[0] ?? 30);
@@ -268,10 +275,12 @@ export function PlanesLanding({
                 <Link
                   href={
                     esGratis
-                      ? "/registro"
-                      : `/suscripcion?plan=${encodeURIComponent(
-                          plan.id,
-                        )}&dias=${duracion}`
+                      ? hrefConOrigen("/registro")
+                      : hrefConOrigen(
+                          `/suscripcion?plan=${encodeURIComponent(
+                            plan.id,
+                          )}&dias=${duracion}`,
+                        )
                   }
                   className={cn(
                     buttonVariants({
@@ -290,7 +299,7 @@ export function PlanesLanding({
                 </Link>
                 {!esGratis ? (
                   <Link
-                    href="/registro"
+                    href={hrefConOrigen("/registro")}
                     className="focus-ring inline-flex min-h-[40px] w-full items-center justify-center rounded-md text-xs font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline"
                   >
                     Empezar con Freemium

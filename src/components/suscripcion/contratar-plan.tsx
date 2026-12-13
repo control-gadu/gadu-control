@@ -21,6 +21,7 @@ import { leerPlanesPublicosCliente } from "@/lib/planesPublicosCliente";
 import { precioTramoPeriodo } from "@/lib/contadorPro";
 import { linkCobroPro } from "@/lib/mensajeCobro";
 import { textoDatosCobro, type DatosCobro } from "@/lib/pagosInfo";
+import { rutaConOrigen, type OrigenGadu } from "@/lib/turnosContexto";
 import { cn } from "@/lib/utils";
 
 /**
@@ -42,6 +43,7 @@ export function ContratarPlan({
   tramoPro = null,
   cupoEsEstimado = false,
   precioUsdPro = null,
+  origen = null,
 }: {
   negocioNombre: string | null;
   cobro: DatosCobro;
@@ -55,6 +57,8 @@ export function ContratarPlan({
   cupoEsEstimado?: boolean;
   /** Referencia USD del precio Pro, si está configurada. */
   precioUsdPro?: number | null;
+  /** Origen validado para conservar contexto en enlaces internos. */
+  origen?: OrigenGadu | null;
 }) {
   const [planes, setPlanes] = useState<PlanComercial[]>(
     combinarPlanes(null),
@@ -86,6 +90,9 @@ export function ContratarPlan({
     () => planes.find((item) => item.id === planId) ?? null,
     [planes, planId],
   );
+
+  const hrefInicioPrecios =
+    (origen && rutaConOrigen("/inicio#precios", origen)) || "/inicio#precios";
 
   if (!plan || plan.precioArs === 0) return null;
 
@@ -229,7 +236,7 @@ export function ContratarPlan({
             Ya tengo un código
           </a>
           <Link
-            href="/inicio#precios"
+            href={hrefInicioPrecios}
             className={cn(
               buttonVariants({ variant: "ghost", size: "md" }),
               "gap-2",

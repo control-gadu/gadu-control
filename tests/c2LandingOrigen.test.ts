@@ -18,12 +18,29 @@ const landingView = leer("src/components/landing/landing-publica-view.tsx");
 const landingNav = leer("src/components/landing/landing-nav.tsx");
 
 test("/inicio conserva el origen en login y registro", () => {
-  assert.match(inicio, /rutaConOrigen\("\/login", origen\)/);
-  assert.match(inicio, /rutaConOrigen\("\/registro", origen\)/);
+  assert.match(inicio, /const hrefConOrigen = \(ruta: string\) =>/);
+  assert.match(inicio, /rutaConOrigen\(ruta, origen\)/);
+  assert.match(inicio, /const loginHref = hrefConOrigen\("\/login"\)/);
+  assert.match(inicio, /const registroHref = hrefConOrigen\("\/registro"\)/);
   assert.match(inicio, /href=\{loginHref\}/);
   assert.match(inicio, /href=\{registroHref\}/);
   assert.doesNotMatch(inicio, /href="\/login"/);
   assert.doesNotMatch(inicio, /href="\/registro"/);
+});
+
+test("/inicio conserva el origen en demo, suscripción y legales", () => {
+  assert.match(inicio, /const demoHref = hrefConOrigen\("\/demo"\)/);
+  assert.match(inicio, /const suscripcionHref = hrefConOrigen\("\/suscripcion#codigo-prepago"\)/);
+  assert.match(inicio, /href=\{demoHref\}/);
+  assert.match(inicio, /href=\{suscripcionHref\}/);
+  assert.match(inicio, /hrefConOrigen\("\/terminos"\)/);
+  assert.match(inicio, /hrefConOrigen\("\/privacidad"\)/);
+  assert.match(inicio, /hrefConOrigen\("\/cookies"\)/);
+  assert.match(inicio, /hrefConOrigen\("\/aviso-legal"\)/);
+});
+
+test("/inicio pasa el origen al tarifario de planes", () => {
+  assert.match(inicio, /<PlanesLanding[\s\S]*origen=\{origen\}/);
 });
 
 test("/inicio muestra el ecosistema solo si hay URL de Turnos", () => {
