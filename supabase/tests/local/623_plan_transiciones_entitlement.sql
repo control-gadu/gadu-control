@@ -6,7 +6,9 @@
 --   * `admin_marcar_plan` pausa excedentes al bajar Premium → Pro;
 --   * el entitlement usa `fecha_vencimiento` (corte real) y no la fecha visible.
 --
--- Requiere 110–118 + 142. Corre en transacción y hace ROLLBACK.
+-- Requiere F129 + F133 + F134 + 142.
+-- No requiere F117/F118: esas firmas fueron reemplazadas por F133/F134.
+-- Corre en transacción y hace ROLLBACK.
 -- ============================================================================
 
 begin;

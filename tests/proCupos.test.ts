@@ -155,5 +155,7 @@ test("traduce motivos de error a mensajes limpios", () => {
   assert.match(mensajeErrorPro("fuera_de_garantia"), /20 días/);
   assert.match(mensajeErrorPro("ya_reembolsado"), /ya fue reembolsado/);
   assert.match(mensajeErrorPro("es_founder"), /Founder/);
+  assert.match(mensajeErrorPro("no_downgrade"), /Premium/);
+  assert.match(mensajeErrorPro("no_downgrade"), /Pro/);
   assert.match(mensajeErrorPro("otro"), /Probá de nuevo/);
 });
