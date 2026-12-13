@@ -100,7 +100,10 @@ export async function POST(req: Request) {
     return json(respuestaRechazo("cuerpo_invalido", cuerpo.detalle), 400);
   }
 
-  const entitlement = await consultarEntitlementPorEmail(cuerpo.cuerpo.email);
+  const entitlement = await consultarEntitlementPorEmail(
+    cuerpo.cuerpo.email,
+    cuerpo.cuerpo.controlNegocioId,
+  );
 
   if (!entitlement.ok) {
     // Control sin SQL listo no es "sin beneficio": que el llamador reintente

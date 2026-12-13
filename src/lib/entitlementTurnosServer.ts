@@ -139,6 +139,7 @@ export function normalizarEmail(valor: unknown): string | null {
 export interface CuerpoEntitlement {
   email: string;
   salonId: string | null;
+  controlNegocioId: string | null;
 }
 
 export type ResultadoCuerpo =
@@ -175,7 +176,23 @@ export function parsearCuerpo(texto: string): ResultadoCuerpo {
       ? salonCrudo.trim().toLowerCase()
       : null;
 
-  return { ok: true, cuerpo: { email, salonId } };
+  const negocioCrudo =
+    fila.control_negocio_id ??
+    fila.controlNegocioId ??
+    fila.negocio_id ??
+    fila.negocioId;
+  let controlNegocioId: string | null = null;
+  if (negocioCrudo !== undefined && negocioCrudo !== null) {
+    const negocio = String(negocioCrudo).trim();
+    if (negocio !== "") {
+      if (!UUID.test(negocio)) {
+        return { ok: false, detalle: "negocio_id inválido." };
+      }
+      controlNegocioId = negocio.toLowerCase();
+    }
+  }
+
+  return { ok: true, cuerpo: { email, salonId, controlNegocioId } };
 }
 
 /** Respuesta de error del endpoint. */
@@ -254,6 +271,7 @@ function configuracionServicio(): { url: string; llave: string } | null {
  */
 export async function consultarEntitlementPorEmail(
   email: string,
+  negocioId: string | null = null,
 ): Promise<EntitlementTurnos> {
   const configuracion = configuracionServicio();
   if (!configuracion) {
@@ -269,9 +287,14 @@ export async function consultarEntitlementPorEmail(
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const { data, error } = await cliente.rpc("entitlement_turnos_por_email", {
-      p_email: email,
-    });
+    const { data, error } = negocioId
+      ? await cliente.rpc("entitlement_turnos_por_email", {
+          p_email: email,
+          p_negocio_id: negocioId,
+        })
+      : await cliente.rpc("entitlement_turnos_por_email", {
+          p_email: email,
+        });
 
     if (error) {
       return {
