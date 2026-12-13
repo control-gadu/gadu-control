@@ -125,7 +125,7 @@ export function SuscripcionProvider({
   const [suscripcion, setSuscripcion] = React.useState<Suscripcion | null>(
     () => getSuscripcionActual(),
   );
-  const [cargando, setCargando] = React.useState(false);
+  const [cargando, setCargando] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [sinSql, setSinSql] = React.useState(false);
   const [avisoAbierto, setAvisoAbierto] = React.useState(false);

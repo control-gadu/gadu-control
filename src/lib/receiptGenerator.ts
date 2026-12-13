@@ -20,6 +20,7 @@ import {
   inicialesNegocio as inicialesDe,
 } from "@/lib/identidadNegocio";
 import { MARCA_AGUA } from "@/lib/marcaAgua";
+import { escalaParaCaptura } from "@/lib/receiptEscala";
 
 /** Identidad del negocio activo (Fase 5), si hay sesión resuelta. */
 function identidadDelNegocio() {
@@ -242,19 +243,12 @@ function leerPaletaRecibo(): PaletaRecibo {
 }
 
 const ANCHO = 500;
-const ESCALA_MINIMA = 3;
-const ESCALA_MAXIMA = 4;
 const RECEIPT_ID = "pm-receipt";
 
 /**
- * Escala de captura. Garantiza al menos 3x (1500 px de ancho) y sube a 4x en
- * pantallas de alta densidad, sin pasar de 4x para no disparar la memoria.
+ * Escala de captura: 2× en móvil para que el preview aparezca rápido, 3–4× en
+ * escritorio. La lógica vive en `receiptEscala.ts` para poder testearla.
  */
-function escalaParaCaptura(): number {
-  const dpr =
-    typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
-  return Math.min(ESCALA_MAXIMA, Math.max(ESCALA_MINIMA, Math.ceil(dpr)));
-}
 
 /** id del nodo raíz que html2canvas debe capturar. */
 export const RECEIPT_ELEMENT_ID = RECEIPT_ID;
@@ -660,6 +654,64 @@ async function cargarHtml2Canvas(): Promise<Html2CanvasFn> {
 }
 
 /**
+ * Espera las fuentes con un techo. `document.fonts.ready` puede quedarse
+ * pendiente si una fuente remota nunca carga; el comprobante se puede generar
+ * igual con la fuente de respaldo.
+ */
+async function esperarFuentes(ms = 1_200): Promise<void> {
+  if (typeof document === "undefined" || !document.fonts?.ready) return;
+  await Promise.race([
+    document.fonts.ready.catch(() => undefined),
+    new Promise<void>((resolve) => setTimeout(resolve, ms)),
+  ]);
+}
+
+/** Espera una imagen remota sin bloquear la generación para siempre. */
+function esperarImagen(src: string, ms = 2_500): Promise<void> {
+  return new Promise<void>((resolve) => {
+    if (typeof Image === "undefined") {
+      resolve();
+      return;
+    }
+
+    const imagen = new Image();
+    let terminado = false;
+    const terminar = () => {
+      if (terminado) return;
+      terminado = true;
+      clearTimeout(timer);
+      imagen.onload = null;
+      imagen.onerror = null;
+      resolve();
+    };
+    const timer = setTimeout(terminar, ms);
+
+    if (/^https?:\/\//i.test(src)) imagen.crossOrigin = "anonymous";
+    imagen.onload = terminar;
+    imagen.onerror = terminar;
+    imagen.src = src;
+    if (imagen.complete) terminar();
+  });
+}
+
+/** Espera las <img> internas con un techo chico; si falla, se captura igual. */
+async function esperarImagenesDelNodo(nodo: HTMLElement, ms = 2_000): Promise<void> {
+  await Promise.race([
+    Promise.all(
+      Array.from(nodo.querySelectorAll("img")).map((img) =>
+        img.complete
+          ? img.decode().catch(() => undefined)
+          : new Promise<void>((resolve) => {
+              img.onload = () => resolve();
+              img.onerror = () => resolve();
+            }),
+      ),
+    ),
+    new Promise<void>((resolve) => setTimeout(resolve, ms)),
+  ]);
+}
+
+/**
  * Genera la imagen PNG del comprobante.
  *
  * Estrategia a prueba de fallos:
@@ -682,14 +734,9 @@ export async function generarImagenRecibo(
   // sale con el papel, la tinta y el acento del tema activo.
   const paleta = leerPaletaRecibo();
 
-  // Aseguramos que las fuentes del sistema estén resueltas.
-  if (document.fonts?.ready) {
-    try {
-      await document.fonts.ready;
-    } catch {
-      /* seguimos con la fuente de reserva */
-    }
-  }
+  // Aseguramos que las fuentes del sistema estén resueltas, pero con techo:
+  // una fuente remota colgada no debe bloquear el comprobante.
+  await esperarFuentes(1_200);
 
   // Contenedor fuera del flujo y del viewport, pero con ancho definido.
   const contenedor = document.createElement("div");
@@ -712,41 +759,26 @@ export async function generarImagenRecibo(
       throw new Error("No se pudo construir el comprobante (nodo raíz ausente).");
     }
 
-    // La foto de perfil se usa como background-image: hay que decodificarla
-    // antes de capturar o html2canvas puede dibujar el círculo vacío.
+    // La foto de perfil se usa como background-image: hay que intentar
+    // decodificarla antes de capturar, pero sin esperar indefinidamente.
     if (
       data.negocioFoto &&
       /^(data:image\/|https?:\/\/)/i.test(data.negocioFoto)
     ) {
-      await new Promise<void>((resolve) => {
-        const imagen = new Image();
-        if (/^https?:\/\//i.test(data.negocioFoto as string)) {
-          imagen.crossOrigin = "anonymous";
-        }
-        imagen.onload = () => resolve();
-        imagen.onerror = () => resolve();
-        imagen.src = data.negocioFoto as string;
-        if (imagen.complete) resolve();
-      });
+      await esperarImagen(data.negocioFoto, 2_500);
     }
 
-    // Cualquier otra <img> del comprobante también debe estar lista.
-    await Promise.all(
-      Array.from(nodo.querySelectorAll("img")).map((img) =>
-        img.complete
-          ? img.decode().catch(() => undefined)
-          : new Promise<void>((resolve) => {
-              img.onload = () => resolve();
-              img.onerror = () => resolve();
-            }),
-      ),
-    );
+    // Cualquier otra <img> del comprobante también debe estar lista, con techo.
+    await esperarImagenesDelNodo(nodo, 2_000);
 
     // Fuerza layout sincrónico antes de medir.
     const ancho = Math.max(nodo.scrollWidth, ANCHO);
     const alto = Math.max(nodo.scrollHeight, 1);
     nodo.style.width = `${ANCHO}px`;
-    const escala = escalaParaCaptura();
+    const escala = escalaParaCaptura(
+      typeof window !== "undefined" ? window.innerWidth : 1024,
+      typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
+    );
 
     const html2canvas = await cargarHtml2Canvas();
     const canvas = await html2canvas(nodo, {
@@ -755,7 +787,7 @@ export async function generarImagenRecibo(
       allowTaint: true,
       logging: false,
       backgroundColor: paleta.fondo,
-      imageTimeout: 15000,
+      imageTimeout: 4_000,
       width: ancho,
       height: alto,
       windowWidth: ancho,

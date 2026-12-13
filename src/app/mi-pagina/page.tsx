@@ -82,7 +82,7 @@ import {
   marcarAvisoTurnosVisto,
 } from "@/lib/puenteTurnos";
 import { MARCA, urlLandingComercio } from "@/lib/marca";
-import { urlTurnosDesdeControl } from "@/lib/turnosContexto";
+import { normalizarOrigenGadu, urlTurnosDesdeControl } from "@/lib/turnosContexto";
 import {
   DISENOS_LANDING,
   OPCIONES_DISENO_LANDING,
@@ -309,7 +309,9 @@ export default function MiPaginaPage() {
   useEffect(() => {
     try {
       setOrigenTurnos(
-        new URLSearchParams(window.location.search).get("origen") === "turnos",
+        normalizarOrigenGadu(
+          new URLSearchParams(window.location.search).get("origen"),
+        ) === "turnos",
       );
     } catch {
       /* query inválido: sin contexto */
@@ -839,6 +841,20 @@ export default function MiPaginaPage() {
         subtitle="Editá portada, descripción, horarios, contacto y productos destacados. La vista previa se actualiza en vivo."
         action={
           <div className="flex flex-wrap gap-2">
+            {urlVolverTurnos ? (
+              <a
+                href={urlVolverTurnos}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "gap-1.5",
+                )}
+              >
+                Volver a GADU Turnos
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            ) : null}
             <Link
               href="/mi-pagina/nuevos"
               className={cn(

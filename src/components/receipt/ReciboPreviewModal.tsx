@@ -15,6 +15,7 @@ import {
 } from "@/lib/receiptGenerator";
 import { useToast } from "@/components/ui/toast";
 import { Segmented } from "@/components/ui/segmented";
+import { formatMoney } from "@/lib/format";
 import {
   TEMAS_COLOR,
   ThemeColorPicker,
@@ -63,9 +64,15 @@ export function ReciboPreviewModal({
   const [metodoPago, setMetodoPago] = useState("efectivo");
   // Descarta resultados viejos si el tema cambia mientras se genera.
   const solicitudRef = useRef(0);
+  /** Evita que un re-render de `useSettings` genere la misma imagen dos veces. */
+  const generacionRef = useRef<string | null>(null);
 
   const temaActual =
     TEMAS_COLOR.find((tema) => tema.id === colorTheme) ?? TEMAS_COLOR[0];
+  const totalResumen = Math.max(
+    0,
+    Number(recibo?.totalVenta ?? recibo?.montoPagado ?? 0) || 0,
+  );
 
   // Sincroniza el formulario con el comprobante entrante.
   useEffect(() => {
@@ -145,6 +152,14 @@ export function ReciboPreviewModal({
   useEffect(() => {
     const actual = reciboRef.current;
     if (!open || !actual || cargandoPerfil) return;
+
+    // `useSettings` puede pasar de cargando a listo y disparar este efecto más
+    // de una vez con el mismo comprobante. Una clave estable evita regenerar
+    // la misma imagen (y volver a esperar fuentes/logo/html2canvas).
+    const clave = `${actual.comprobanteId}|${colorTheme}|${resolvedTheme}`;
+    if (generacionRef.current === clave) return;
+    generacionRef.current = clave;
+
     setBlob(null);
     setError(null);
     void generarCon(actual);
@@ -157,6 +172,10 @@ export function ReciboPreviewModal({
     resolvedTheme,
     generarCon,
   ]);
+
+  useEffect(() => {
+    if (!open) generacionRef.current = null;
+  }, [open]);
 
   const aplicarCambios = async () => {
     setEditando(false);
@@ -245,6 +264,26 @@ export function ReciboPreviewModal({
               <ThemeColorPicker />
             </div>
           </details>
+        </div>
+
+        {/* Datos inmediatos: se ven aunque el PNG todavía se esté generando. */}
+        <div className="rounded-lg border border-line bg-surface-2/60 p-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="min-w-0 break-words font-semibold text-ink">
+              {clienteNombre.trim() || recibo.clienteNombre || "Cliente"}
+            </p>
+            <p className="font-display text-h2 tabular text-ink">
+              {formatMoney(totalResumen)}
+            </p>
+          </div>
+          <p className="mt-0.5 font-mono text-[11px] text-ink-3">
+            {recibo.comprobanteId}
+          </p>
+          {recibo.producto ? (
+            <p className="mt-1 line-clamp-2 text-xs text-ink-2">
+              {recibo.producto}
+            </p>
+          ) : null}
         </div>
 
         {/* Vista previa */}

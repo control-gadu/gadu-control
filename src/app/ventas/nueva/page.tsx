@@ -801,7 +801,7 @@ export default function NuevaVentaPage() {
   }
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="min-w-0 space-y-6 overflow-x-clip pb-8">
       <PageHeader
         backHref="/ventas"
         eyebrow="Operaciones"
@@ -879,8 +879,8 @@ export default function NuevaVentaPage() {
         })}
       </ol>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-        <div className="space-y-4">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <div className="min-w-0 space-y-4">
           {/* PASO 1 — CLIENTE */}
           {paso === 1 ? (
             <Card>
@@ -1157,14 +1157,14 @@ export default function NuevaVentaPage() {
                       arma con el total.
                     </p>
                   ) : (
-                    <ul className="divide-y divide-line rounded-md border border-line">
+                    <ul className="min-w-0 divide-y divide-line overflow-hidden rounded-md border border-line">
                       {items.map((item) => {
                         const producto = productoPorId.get(item.productoId);
                         const maximo = producto?.stock_actual ?? item.cantidad;
                         return (
                           <li
                             key={item.productoId}
-                            className="flex flex-wrap items-center gap-3 px-3 py-3"
+                            className="flex min-w-0 flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center"
                           >
                             <div className="min-w-0 flex-1">
                               <p className="truncate font-semibold text-ink">
@@ -1198,39 +1198,41 @@ export default function NuevaVentaPage() {
                                 </div>
                               ) : null}
                             </div>
-                            <div className="flex items-center gap-1">
-                              <Button
-                                size="icon"
-                                variant="outline"
-                                onClick={() => cambiarCantidad(item.productoId, -1)}
-                                aria-label={`Quitar una unidad de ${item.nombre}`}
-                              >
-                                <Minus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                              </Button>
-                              <span className="w-8 text-center font-semibold text-ink tabular">
-                                {item.cantidad}
+                            <div className="flex w-full min-w-0 shrink-0 items-center justify-between gap-2 sm:w-auto sm:justify-end">
+                              <div className="flex shrink-0 items-center gap-1">
+                                <Button
+                                  size="icon"
+                                  variant="outline"
+                                  onClick={() => cambiarCantidad(item.productoId, -1)}
+                                  aria-label={`Quitar una unidad de ${item.nombre}`}
+                                >
+                                  <Minus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                                </Button>
+                                <span className="w-8 text-center font-semibold text-ink tabular">
+                                  {item.cantidad}
+                                </span>
+                                <Button
+                                  size="icon"
+                                  variant="outline"
+                                  onClick={() => cambiarCantidad(item.productoId, 1)}
+                                  disabled={item.cantidad >= maximo}
+                                  aria-label={`Agregar una unidad de ${item.nombre}`}
+                                >
+                                  <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                                </Button>
+                              </div>
+                              <span className="w-20 shrink-0 text-right font-semibold text-ink tabular sm:w-24">
+                                {formatMoney(item.precioUnitario * item.cantidad)}
                               </span>
                               <Button
                                 size="icon"
-                                variant="outline"
-                                onClick={() => cambiarCantidad(item.productoId, 1)}
-                                disabled={item.cantidad >= maximo}
-                                aria-label={`Agregar una unidad de ${item.nombre}`}
+                                variant="ghost"
+                                onClick={() => quitarProducto(item.productoId)}
+                                aria-label={`Quitar ${item.nombre} de la venta`}
                               >
-                                <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                                <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                               </Button>
                             </div>
-                            <span className="w-24 text-right font-semibold text-ink tabular">
-                              {formatMoney(item.precioUnitario * item.cantidad)}
-                            </span>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => quitarProducto(item.productoId)}
-                              aria-label={`Quitar ${item.nombre} de la venta`}
-                            >
-                              <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                            </Button>
                           </li>
                         );
                       })}
