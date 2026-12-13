@@ -90,6 +90,8 @@ export interface VidrieraCatalogoProps {
   comboInicial?: string | null;
   /** Fase 73: link "Ver todos" de una ocasión (`?ocasion=<id>`). */
   ocasionInicial?: string | null;
+  /** Vista dedicada de novedades (`?nuevos=1`); filtra por `nuevo` o `temporada`. */
+  nuevosInicial?: boolean;
   /** F3b: sondeo de demanda activo (opcional). */
   sondeo?: SondeoPublico | null;
   /** Fase 69: testeo orgánico activo (opcional). */
@@ -121,6 +123,7 @@ export function VidrieraCatalogo({
   favoritosTop = [],
   comboInicial,
   ocasionInicial = null,
+  nuevosInicial = false,
   sondeo,
   testeo,
   promo,
@@ -143,8 +146,26 @@ export function VidrieraCatalogo({
   }, [productos, promosActuales]);
   const categorias = useMemo(() => categoriasCatalogo(visibles), [visibles]);
   const [categoria, setCategoria] = useState<string | null>(null);
-  const [filtroRapido, setFiltroRapido] = useState<FiltroPromocion | null>(null);
+  const [filtroRapido, setFiltroRapido] = useState<FiltroPromocion | null>(
+    nuevosInicial ? "novedades" : null,
+  );
   const promoVisible = promosActuales.length > 0;
+
+  // `?nuevos=1` es una vista compartible. Se actualiza con replaceState para
+  // no pedir de nuevo el catálogo ni los RPC auxiliares.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (filtroRapido === "novedades") {
+      url.searchParams.set("nuevos", "1");
+      url.hash = "productos";
+    } else {
+      url.searchParams.delete("nuevos");
+    }
+    if (url.toString() !== window.location.href) {
+      window.history.replaceState(null, "", url.toString());
+    }
+  }, [filtroRapido]);
 
   useEffect(() => {
     setPromosActuales(promos.length > 0 ? promos : promo ? [promo] : []);
@@ -412,6 +433,8 @@ export function VidrieraCatalogo({
   // Fase 50: cuántos productos hay detrás de cada chip, para no mostrar botones
   // que llevan a una grilla vacía sin explicación.
   const conteos = useMemo(() => conteosPorFiltro(visibles), [visibles]);
+  const nuevosCount =
+    conteos.find((filtro) => filtro.valor === "novedades")?.cantidad ?? 0;
   const filtrosDisponibles = useMemo(
     () => filtrosVisibles(conteos, filtroRapido),
     [conteos, filtroRapido],
@@ -459,6 +482,19 @@ export function VidrieraCatalogo({
     setPalabrasClaveInteres([]);
     setEtiquetaInteres(null);
     setIntencionesInteres([]);
+  };
+
+  const verNuevos = () => {
+    limpiarFiltros();
+    setOcasionFiltro(null);
+    setFiltroRapido("novedades");
+    irASeccion(SECCIONES_CATALOGO.productos);
+  };
+
+  const volverDeNuevos = () => {
+    limpiarFiltros();
+    setOcasionFiltro(null);
+    irASeccion(SECCIONES_CATALOGO.productos);
   };
 
   /** Buscar o elegir categoría invalida atajos que podían dejar la grilla vacía. */
@@ -647,6 +683,25 @@ export function VidrieraCatalogo({
             Ir a Combos
             <span className="tabular rounded-full bg-surface-2 px-1.5 text-[11px] font-semibold">
               {combos.length}
+            </span>
+          </button>
+        ) : null}
+
+        {nuevosCount > 0 ? (
+          <button
+            type="button"
+            onClick={verNuevos}
+            aria-pressed={filtroRapido === "novedades"}
+            className={
+              filtroRapido === "novedades"
+                ? "focus-ring inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-accent bg-accent px-2.5 text-xs font-semibold text-surface"
+                : "focus-ring inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-accent/40 bg-surface px-2.5 text-xs font-semibold text-accent transition hover:bg-accent-soft/50"
+            }
+          >
+            <Sparkles aria-hidden="true" className="h-4 w-4" />
+            Nuevos
+            <span className="tabular rounded-full bg-surface/20 px-1.5 text-[10px] font-semibold">
+              {nuevosCount}
             </span>
           </button>
         ) : null}
@@ -1024,12 +1079,36 @@ export function VidrieraCatalogo({
           ) : null}
         </div>
       ) : (
-        <ul
-          id={SECCIONES_CATALOGO.productos}
-          className="mt-3 grid scroll-mt-24 grid-cols-2 gap-x-2.5 gap-y-4 md:grid-cols-3 md:gap-x-3 md:gap-y-5 xl:grid-cols-4"
-        >
-          {filtrados.map((producto) => tarjetaProducto(producto))}
-        </ul>
+        <>
+          {filtroRapido === "novedades" ? (
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-3 rounded-xl border border-accent/25 bg-accent-soft/25 px-3 py-3">
+              <div className="min-w-0">
+                <p className="eyebrow text-[9px]">Nuevos</p>
+                <h2 className="mt-0.5 font-display text-lg font-semibold text-ink">
+                  Lo último y nueva temporada
+                </h2>
+                <p className="mt-0.5 text-xs text-ink-2">
+                  {filtrados.length === 1
+                    ? "1 producto elegido por la tienda."
+                    : `${filtrados.length} productos elegidos por la tienda.`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={volverDeNuevos}
+                className="focus-ring inline-flex min-h-[40px] items-center gap-1 rounded-full border border-line bg-surface px-3 text-xs font-semibold text-ink-2 hover:border-line-strong hover:text-ink"
+              >
+                Ver todo el catálogo
+              </button>
+            </div>
+          ) : null}
+          <ul
+            id={SECCIONES_CATALOGO.productos}
+            className="mt-3 grid scroll-mt-24 grid-cols-2 gap-x-2.5 gap-y-4 md:grid-cols-3 md:gap-x-3 md:gap-y-5 xl:grid-cols-4"
+          >
+            {filtrados.map((producto) => tarjetaProducto(producto))}
+          </ul>
+        </>
       )}
 
       {ocasionSeleccionada && !mostrarGrupoOcasion ? (
