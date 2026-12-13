@@ -87,6 +87,41 @@ test("si no puede guardar la preferencia, no toca IndexedDB", async () => {
   assert.deepEqual(llamadas, []);
 });
 
+test("si hay otra pestaña activa, bloquea antes de tocar preferencia o IndexedDB", async () => {
+  const { base, llamadas } = deps({ otrasPestanas: true });
+  const r = await cambiarNegocioSeguro(base);
+
+  assert.equal(r.ok, false);
+  assert.equal(r.motivo, "otras-pestanas");
+  assert.deepEqual(llamadas, []);
+});
+
+test("si hay otra pestaña activa y no hay lock, no purga", async () => {
+  const { base, llamadas } = deps({
+    otrasPestanas: true,
+    conBloqueo: async (tarea) => {
+      llamadas.push("lock");
+      return tarea();
+    },
+  });
+  const r = await cambiarNegocioSeguro(base);
+  assert.equal(r.ok, false);
+  assert.equal(r.motivo, "otras-pestanas");
+  assert.deepEqual(llamadas, []);
+});
+
+test("el lock envuelve el rechequeo/purga", async () => {
+  const { base, llamadas } = deps({
+    conBloqueo: async (tarea) => {
+      llamadas.push("lock");
+      return tarea();
+    },
+  });
+  const r = await cambiarNegocioSeguro(base);
+  assert.equal(r.ok, true);
+  assert.deepEqual(llamadas, ["guardar:" + B, "lock", "purga", "recargar"]);
+});
+
 test("si la purga falla por error, restaura y devuelve error", async () => {
   const { base, llamadas } = deps({}, { ok: false, motivo: "error", error: "boom" });
   const r = await cambiarNegocioSeguro(base);

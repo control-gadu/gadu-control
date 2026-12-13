@@ -40,6 +40,13 @@ import {
   cambiarNegocioSeguro,
   type ResultadoCambioNegocio,
 } from "@/lib/cambioNegocio";
+import {
+  conBloqueoCambioNegocio,
+  hayOtraPestanaActiva,
+  LATIDO_MS,
+  limpiarPestana,
+  registrarPestana,
+} from "@/lib/negocioPestanas";
 import { reclamarInvitacionPendiente } from "@/lib/negocioNube";
 import { normalizarModoCatalogo, normalizarTemaCatalogo, type ModoCatalogo, type TemaCatalogo } from "@/lib/temaCatalogo";
 import { normalizarMoneda, type Moneda } from "@/lib/monedas";
@@ -244,6 +251,11 @@ export function AccesoProvider({
     React.useState(false);
   const [negocios, setNegocios] = React.useState<NegocioAccesoResumen[]>([]);
   const [cargandoNegocios, setCargandoNegocios] = React.useState(false);
+  const tabId = React.useRef<string>(
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `tab-${Date.now()}-${Math.random()}`,
+  );
   const syncDisparado = React.useRef(false);
   /** Emails para los que ya intentamos reclamar una invitación pendiente. */
   const invitacionReclamada = React.useRef<string | null>(null);
@@ -378,6 +390,30 @@ export function AccesoProvider({
   }, [acceso?.userId]);
 
   /**
+   * Heartbeat de pestaña. Si otra pestaña del mismo usuario sigue viva, el
+   * switch se bloquea para no borrar IndexedDB con una conexión abierta ni
+   * dejar una pestaña operando con el negocio anterior.
+   */
+  React.useEffect(() => {
+    const usuarioId = acceso?.userId ?? null;
+    if (!usuarioId || typeof window === "undefined") return;
+
+    const tab = tabId.current;
+    const actualizar = () => registrarPestana(usuarioId, tab);
+    const limpiar = () => limpiarPestana(usuarioId, tab);
+
+    actualizar();
+    const intervalo = window.setInterval(actualizar, LATIDO_MS);
+    window.addEventListener("beforeunload", limpiar);
+
+    return () => {
+      window.clearInterval(intervalo);
+      window.removeEventListener("beforeunload", limpiar);
+      limpiar();
+    };
+  }, [acceso?.userId]);
+
+  /**
    * Vinculación automática de invitaciones pendientes (Fase 6).
    *
    * Cuando la cuenta queda "sin-negocio", puede ser porque la invitaron por
@@ -451,6 +487,10 @@ export function AccesoProvider({
         limpiarPreferencia: () => {
           if (usuarioId) limpiarNegocioActivo(usuarioId);
         },
+        otrasPestanas: usuarioId
+          ? hayOtraPestanaActiva(usuarioId, tabId.current)
+          : false,
+        conBloqueo: conBloqueoCambioNegocio,
         prepararPurga: () =>
           usuarioId
             ? prepararBorradoLocal(usuarioId)

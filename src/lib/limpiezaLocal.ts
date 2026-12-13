@@ -40,6 +40,14 @@ export async function prepararBorradoLocal(
       return { ok: false, motivo: "pendientes", pendientes };
     }
 
+    // Rechequeo final inmediatamente antes de cerrar: otra operación pudo
+    // encolarse mientras se verificaba la primera vez.
+    const colaFinal = await db.sync_queue.toArray();
+    const pendientesFinal = contarPendientesDeCola(colaFinal);
+    if (pendientesFinal > 0) {
+      return { ok: false, motivo: "pendientes", pendientes: pendientesFinal };
+    }
+
     const nombreEsperado = getDbNameForUser(usuarioId);
     if (db.name !== nombreEsperado) {
       return {

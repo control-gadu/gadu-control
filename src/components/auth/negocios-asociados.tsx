@@ -26,6 +26,9 @@ function mensajeCambio(resultado: ResultadoCambioNegocio): string {
   if (resultado.motivo === "mismo") {
     return "Ese ya es tu negocio activo.";
   }
+  if (resultado.motivo === "otras-pestanas") {
+    return "Hay otra pestaña abierta con este negocio. Cerrala antes de cambiar para no perder datos.";
+  }
   if (resultado.motivo === "storage") {
     return "No pudimos guardar la preferencia en este dispositivo.";
   }

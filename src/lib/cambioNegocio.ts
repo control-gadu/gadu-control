@@ -11,6 +11,7 @@
 export type MotivoCambioNegocio =
   | "no-miembro"
   | "mismo"
+  | "otras-pestanas"
   | "pendientes"
   | "storage"
   | "error";
@@ -42,6 +43,10 @@ export interface CambioNegocioDeps {
   limpiarPreferencia: () => void;
   prepararPurga: () => Promise<PurgaLocalResultado>;
   recargar: () => void;
+  /** Si otra pestaña del mismo usuario sigue viva, no se toca IndexedDB. */
+  otrasPestanas?: boolean;
+  /** Web Lock / lock equivalente para serializar rechequeo + purga. */
+  conBloqueo?: <T>(tarea: () => Promise<T>) => Promise<T>;
 }
 
 const UUID =
@@ -80,6 +85,15 @@ export async function cambiarNegocioSeguro(
     return { ok: false, motivo: "mismo", error: "Ese ya es tu negocio activo." };
   }
 
+  if (deps.otrasPestanas) {
+    return {
+      ok: false,
+      motivo: "otras-pestanas",
+      error:
+        "Hay otra pestaña abierta con este negocio. Cerrala antes de cambiar.",
+    };
+  }
+
   const anterior = deps.negocioActivo;
   if (!deps.guardarPreferencia(destino.negocioId)) {
     return {
@@ -91,7 +105,10 @@ export async function cambiarNegocioSeguro(
 
   let purga: PurgaLocalResultado;
   try {
-    purga = await deps.prepararPurga();
+    const tarea = deps.prepararPurga;
+    purga = deps.conBloqueo
+      ? await deps.conBloqueo(tarea)
+      : await tarea();
   } catch (fallo) {
     purga = {
       ok: false,
