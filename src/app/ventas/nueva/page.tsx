@@ -137,7 +137,11 @@ export default function NuevaVentaPage() {
   const { suscripcion } = useSuscripcion();
   const esFounder =
     suscripcion?.esLifetime === true || suscripcion?.limitesIlimitados === true;
-  const limiteFallback = limiteProductosFallback(planCodigo, planPro);
+  const limiteFallback = limiteProductosFallback(
+    planCodigo,
+    planPro,
+    suscripcion?.esPruebaPro === true,
+  );
   const limiteProductos = suscripcion
     ? limiteProductosDeSuscripcion(suscripcion)
     : limiteFallback;

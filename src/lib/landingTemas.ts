@@ -19,8 +19,8 @@ import {
  *
  * Regla comercial:
  *  - Freemium: 1 tema base y 1 diseño base (solo vista previa).
- *  - Pro: subconjunto limitado (3 temas × 2 diseños).
- *  - Premium: catálogo completo (12 temas × 6 diseños).
+ *  - Pro: subconjunto limitado (3 temas × 3 diseños).
+ *  - Premium: catálogo completo (12 temas × 8 diseños).
  *
  * Módulo puro para poder usarlo en Server Components, en el backoffice y en
  * `node --test`.

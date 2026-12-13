@@ -111,6 +111,7 @@ async function copiarTexto(texto: string): Promise<boolean> {
 export default function SuscripcionPage() {
   const {
     acceso,
+    esAdmin,
     negocioId,
     nombreNegocio,
     slug,
@@ -395,6 +396,8 @@ export default function SuscripcionPage() {
           suscripcion={suscripcion}
           iniciando={iniciandoPrueba}
           onIniciar={() => void iniciarPrueba()}
+          esAdmin={esAdmin}
+          origen={origenActivo}
         />
       ) : null}
 
@@ -419,6 +422,7 @@ export default function SuscripcionPage() {
           }
           precioUsdPro={contadorPublico.contador?.precioUsd ?? null}
           origen={origenActivo}
+          esFounder={esFounder}
         />
       </div>
 

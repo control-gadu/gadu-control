@@ -44,6 +44,7 @@ export function ContratarPlan({
   cupoEsEstimado = false,
   precioUsdPro = null,
   origen = null,
+  esFounder = false,
 }: {
   negocioNombre: string | null;
   cobro: DatosCobro;
@@ -59,6 +60,8 @@ export function ContratarPlan({
   precioUsdPro?: number | null;
   /** Origen validado para conservar contexto en enlaces internos. */
   origen?: OrigenGadu | null;
+  /** Founder/Lifetime no contrata ni paga planes. */
+  esFounder?: boolean;
 }) {
   const [planes, setPlanes] = useState<PlanComercial[]>(
     combinarPlanes(null),
@@ -94,10 +97,12 @@ export function ContratarPlan({
   const hrefInicioPrecios =
     (origen && rutaConOrigen("/inicio#precios", origen)) || "/inicio#precios";
 
+  if (esFounder) return null;
   if (!plan || plan.precioArs === 0) return null;
 
+  const esPlanPro = plan.id === "pro";
   const precio =
-    plan.id === "pro" && precioPro && precioPro > 0
+    esPlanPro && precioPro && precioPro > 0
       ? precioTramoPeriodo(precioPro, dias, plan.descuentos)
       : precioPeriodo(plan, dias);
   const whatsapp = cobro.whatsapp?.trim()
@@ -109,8 +114,8 @@ export function ContratarPlan({
         monto: precio,
         alias: cobro.alias,
         cbu: cobro.cbu,
-        referencia: plan.id === "pro" && slug ? `PRO-${slug}` : null,
-        garantia: true,
+        referencia: esPlanPro && slug ? `PRO-${slug}` : null,
+        garantia: esPlanPro,
         sinPermanencia: true,
       })
     : null;
@@ -179,10 +184,12 @@ export function ContratarPlan({
               Referencia: USD {precioUsdPro.toLocaleString("es-AR")}/mes
             </p>
           ) : null}
-          <p className="mt-2 border-t border-accent/20 pt-2 text-xs text-ink-2">
-            Garantía de 20 días: si cancelás dentro de los primeros 20 días, te
-            devolvemos un mes prorrateado.
-          </p>
+          {esPlanPro ? (
+            <p className="mt-2 border-t border-accent/20 pt-2 text-xs text-ink-2">
+              Garantía de 20 días: si cancelás dentro de los primeros 20 días,
+              te devolvemos un mes prorrateado.
+            </p>
+          ) : null}
           <p className="mt-1 text-xs text-ink-2">
             Sin permanencia forzosa: podés cancelar cuando quieras; no se
             renueva automáticamente.

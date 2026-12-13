@@ -7,6 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { formatDateShort } from "@/lib/format";
 import type { Suscripcion } from "@/lib/suscripcion";
+import { rutaConOrigen, type OrigenGadu } from "@/lib/turnosContexto";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,18 +22,34 @@ export function TrialProCard({
   suscripcion,
   iniciando,
   onIniciar,
+  esAdmin,
+  origen = null,
 }: {
   suscripcion: Suscripcion;
   iniciando: boolean;
   onIniciar: () => void;
+  /** La prueba solo la puede iniciar la dueña/admin. */
+  esAdmin: boolean;
+  /** Conserva el contexto de Turnos en el CTA. */
+  origen?: OrigenGadu | null;
 }) {
   const esPrueba = suscripcion.esPruebaPro === true;
   const usada = suscripcion.proTrialUsado === true;
   const esFreemium =
     suscripcion.plan.codigo === "freemium" ||
     suscripcion.esGratis === true;
+  const hrefPlan =
+    (origen &&
+      rutaConOrigen(
+        "/suscripcion?plan=pro&dias=30#contratar-plan",
+        origen,
+      )) ||
+    "/suscripcion?plan=pro&dias=30#contratar-plan";
 
-  if (suscripcion.esLifetime) return null;
+  if (!esAdmin) return null;
+  if (suscripcion.esLifetime || suscripcion.limitesIlimitados === true) {
+    return null;
+  }
   // Solo Freemium o una prueba activa: un Pro/Premium pago no muestra la tarjeta.
   if (!esPrueba && !esFreemium) return null;
 
@@ -75,7 +92,7 @@ export function TrialProCard({
           </div>
 
           <a
-            href="#contratar-plan"
+            href={hrefPlan}
             className={cn(
               buttonVariants({ variant: "primary", size: "sm" }),
               "w-fit gap-2",
@@ -100,7 +117,7 @@ export function TrialProCard({
             </p>
           </div>
           <a
-            href="#contratar-plan"
+            href={hrefPlan}
             className={cn(
               buttonVariants({ variant: "outline", size: "sm" }),
               "gap-2",

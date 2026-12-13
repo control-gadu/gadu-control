@@ -71,7 +71,7 @@ export const BENEFICIOS_PRO: readonly BeneficioUpgrade[] = [
   {
     titulo: "Landing publicada + QR",
     detalle:
-      "Tu página web oficial con 3 temas y 2 diseños, lista para compartir y con QR descargable.",
+      "Tu página web oficial con 3 temas y 3 diseños, lista para compartir y con QR descargable.",
   },
 ];
 
@@ -87,7 +87,7 @@ export const BENEFICIOS_PREMIUM: readonly BeneficioUpgrade[] = [
   {
     titulo: "Landing con catálogo completo de temas y diseños",
     detalle:
-      "12 temas y 4 diseños para que tu página no se parezca a las demás, más QR descargable.",
+      "12 temas y 8 diseños para que tu página no se parezca a las demás, más QR descargable.",
   },
 ];
 
@@ -104,17 +104,19 @@ export function limiteProductosDe(
 /**
  * Tope conservador para cuando `useSuscripcion()` todavía no cargó.
  *
- * `accesoNube` marca `planPro: true` también durante la Prueba Pro (overlay).
- * Si usáramos 100 para cualquier `planPro`, la prueba tendría un instante de
- * 100 cuando su tope real es 50. Se usa 50 para Pro/prueba y 30 para Freemium;
- * al llegar la suscripción, el tope real manda.
+ * `planCodigo`/`planPro` no distinguen por sí solos una prueba Pro de un Pro
+ * pago: durante la prueba el plan real sigue siendo Freemium, pero el acceso
+ * marca `planPro`. Por eso el llamador debe pasar `esPruebaPro` cuando lo sepa.
+ * Sin ese dato, Pro pago usa 100 y la prueba usa 50.
  */
 export function limiteProductosFallback(
   planCodigo?: string | null,
   planPro?: boolean,
+  esPruebaPro?: boolean,
 ): number {
   if (planCodigo === "premium") return 1_000;
-  if (planPro) return 50;
+  if (esPruebaPro === true) return 50;
+  if (planPro || planCodigo === "pro") return 100;
   return LIMITE_PRODUCTOS_FREEMIUM;
 }
 
