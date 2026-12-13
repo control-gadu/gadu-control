@@ -121,11 +121,19 @@ test("el superadmin solo entra a su panel; el resto no entra al panel", () => {
   assert.equal(rutaPermitida("superadmin", "/clientes"), false);
   assert.equal(rutaPermitida("superadmin", "/ventas/nueva"), false);
   assert.equal(rutaPermitida("superadmin", "/admin"), false);
+  assert.equal(rutaPermitida("superadmin", "/soporte"), false);
 
   for (const rol of ["admin", "empleado", "revendedor"] as const) {
     assert.equal(rutaPermitida(rol, RUTA_SUPERADMIN), false, rol);
     assert.equal(rutaPermitida(rol, `${RUTA_SUPERADMIN}/x`), false, rol);
   }
+});
+
+test("/soporte es sólo para dueña/admin", () => {
+  assert.equal(rutaPermitida("admin", "/soporte"), true);
+  assert.equal(rutaPermitida("empleado", "/soporte"), false);
+  assert.equal(rutaPermitida("revendedor", "/soporte"), false);
+  assert.equal(rutaPermitida(null, "/soporte"), false);
 });
 
 test("perfil y legales están siempre permitidos", () => {

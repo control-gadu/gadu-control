@@ -83,6 +83,7 @@ const SEGMENTOS_RESERVADOS = new Set([
   "fonts",
   "sql",
   "offline.html",
+  "soporte",
 ]);
 
 /**
@@ -103,6 +104,7 @@ const PREFIJOS_RESERVADOS: readonly string[] = [
   "superadmin",
   "login",
   "registro",
+  "soporte",
   "mi-pagina",
   "terminos",
   "aviso-legal",

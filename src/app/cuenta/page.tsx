@@ -10,6 +10,7 @@ import {
   Globe2,
   HardDrive,
   Layers,
+  LifeBuoy,
   LogOut,
   Mail,
   Palette,
@@ -358,6 +359,35 @@ export default function CuentaPage() {
       </Card>
 
       {esAdmin ? <TarjetaReferidos /> : null}
+
+      {esAdmin ? (
+        <Card>
+          <div className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between md:p-5">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                <LifeBuoy className="h-5 w-5" aria-hidden="true" strokeWidth={1.75} />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-h2 text-ink">Soporte y consultas</h2>
+                <p className="mt-1 text-sm text-ink-2">
+                  Abrí un ticket por una duda, una falla, un tema de plan/pago
+                  o una carga de catálogo. Seguí la respuesta en la app.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/soporte"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "shrink-0 gap-1.5",
+              )}
+            >
+              Abrir soporte
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </Card>
+      ) : null}
 
       {esAdmin ? (
         <Card>

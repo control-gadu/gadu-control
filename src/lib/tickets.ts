@@ -172,6 +172,22 @@ export function mensajeErrorTicket(motivo: string | null | undefined): string {
       return "No pudimos validar la solicitud. Intentá de nuevo.";
     case "sin_sql":
       return "Estamos terminando de habilitar las solicitudes. Probá en unos minutos.";
+    case "sin_negocio":
+      return "Sólo la dueña o una persona admin del negocio puede abrir tickets.";
+    case "limite_tickets":
+      return "Tenés demasiados tickets abiertos. Cerrá uno antes de abrir otro.";
+    case "no_existe":
+      return "No encontramos ese ticket.";
+    case "cerrado":
+      return "Ese ticket ya está cerrado.";
+    case "tipo_invalido":
+      return "Elegí un tipo de ticket válido.";
+    case "asunto_invalido":
+      return "El asunto debe tener entre 3 y 120 caracteres.";
+    case "descripcion_invalida":
+      return "La descripción debe tener entre 3 y 4.000 caracteres.";
+    case "mensaje_invalido":
+      return "Escribí un mensaje antes de enviar.";
     default:
       return "No pudimos enviar la solicitud. Probá de nuevo en unos minutos.";
   }

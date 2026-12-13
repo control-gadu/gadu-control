@@ -33,6 +33,29 @@ export interface MisTicketsResultado {
   error?: string;
 }
 
+export interface TicketMensaje {
+  id: string;
+  autorTipo: "negocio" | "superadmin" | "sistema";
+  mensaje: string;
+  creadoEn: string | null;
+}
+
+export interface MiTicketDetalle {
+  ok: boolean;
+  ticket?: {
+    id: string;
+    tipo: string;
+    asunto: string;
+    descripcion: string;
+    estado: string;
+    metadata: Record<string, unknown>;
+    creadoEn: string | null;
+  };
+  mensajes: TicketMensaje[];
+  motivo?: string;
+  error?: string;
+}
+
 function objeto(valor: unknown): Record<string, unknown> {
   return valor && typeof valor === "object"
     ? (valor as Record<string, unknown>)
@@ -177,6 +200,68 @@ export async function consultarMisTickets(): Promise<MisTicketsResultado> {
     return {
       ok: false,
       tickets: [],
+      motivo: "error",
+      error: fallo instanceof Error ? fallo.message : undefined,
+    };
+  }
+}
+
+export async function consultarMiTicket(
+  id: string,
+): Promise<MiTicketDetalle> {
+  const cliente = getSupabaseClient();
+  if (!cliente) {
+    return { ok: false, mensajes: [], motivo: "sin_sql" };
+  }
+
+  try {
+    const { data, error } = await cliente.rpc("mi_ticket", { p_id: id });
+    if (error) {
+      return { ok: false, mensajes: [], motivo: "error", error: error.message };
+    }
+
+    const cuerpo = objeto(data);
+    if (cuerpo.ok !== true) {
+      return {
+        ok: false,
+        mensajes: [],
+        motivo: texto(cuerpo.motivo) ?? "error",
+      };
+    }
+
+    const t = objeto(cuerpo.ticket);
+    const filas = Array.isArray(cuerpo.mensajes) ? cuerpo.mensajes : [];
+    return {
+      ok: true,
+      ticket: {
+        id: texto(t.id) ?? id,
+        tipo: texto(t.tipo) ?? "duda",
+        asunto: texto(t.asunto) ?? "Ticket",
+        descripcion: texto(t.descripcion) ?? "",
+        estado: texto(t.estado) ?? "abierto",
+        metadata: objeto(t.metadata),
+        creadoEn: texto(t.creado_en),
+      },
+      mensajes: filas
+        .map((fila) => {
+          const m = objeto(fila);
+          const autor =
+            m.autor_tipo === "superadmin" || m.autor_tipo === "sistema"
+              ? m.autor_tipo
+              : "negocio";
+          return {
+            id: texto(m.id) ?? "",
+            autorTipo: autor,
+            mensaje: texto(m.mensaje) ?? "",
+            creadoEn: texto(m.creado_en),
+          } as TicketMensaje;
+        })
+        .filter((m) => m.id && m.mensaje),
+    };
+  } catch (fallo) {
+    return {
+      ok: false,
+      mensajes: [],
       motivo: "error",
       error: fallo instanceof Error ? fallo.message : undefined,
     };

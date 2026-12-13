@@ -123,6 +123,7 @@ export function rutaPermitida(
 
   if (esRutaUniversal(ruta)) return true;
   if (!rol) return false;
+  if (ruta === "/soporte") return rol === "admin";
 
   if (rol === "superadmin") return esRutaSuperadmin(ruta);
 

@@ -75,6 +75,7 @@ test("las pantallas de la libreta exigen sesión", () => {
     "/admin",
     "/superadmin",
     "/cuenta",
+    "/soporte",
   ]) {
     assert.equal(esRutaPublica(ruta), false, `esperaba privada: ${ruta}`);
   }
