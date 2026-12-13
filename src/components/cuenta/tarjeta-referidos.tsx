@@ -72,7 +72,11 @@ export function TarjetaReferidos() {
               </p>
             </div>
           </div>
-          <Badge tone="outline">Referidos</Badge>
+          {resumen.proCreditoHasta ? (
+            <Badge tone="accent">Pro por referidos</Badge>
+          ) : (
+            <Badge tone="outline">Referidos</Badge>
+          )}
         </div>
 
         <div className="rounded-lg border border-line bg-surface-2/60 p-3">
