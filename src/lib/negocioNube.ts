@@ -13,6 +13,7 @@ import {
   getSupabaseSessionConTiempo,
 } from "@/lib/supabase/client";
 import { getAccesoActual } from "@/lib/accesoActual";
+import { aplicarFounderPendiente } from "@/lib/founderInvitacionesNube";
 
 /**
  * Acciones de la Fase 3 contra Supabase: crear el negocio (onboarding) y
@@ -245,6 +246,12 @@ export async function crearMiNegocio(input: {
       };
     }
 
+    try {
+      await aplicarFounderPendiente();
+    } catch {
+      /* best-effort: el onboarding no se bloquea por una RPC ausente */
+    }
+
     return {
       ok: true,
       negocioId: texto((sinCatalogo.data as Record<string, unknown>)?.id) ?? undefined,
@@ -274,6 +281,12 @@ export async function crearMiNegocio(input: {
   }
 
   const fila = (alta.data ?? {}) as Record<string, unknown>;
+
+  try {
+    await aplicarFounderPendiente();
+  } catch {
+    /* best-effort: el onboarding no se bloquea por una RPC ausente */
+  }
 
   return {
     ok: true,

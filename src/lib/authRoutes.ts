@@ -25,6 +25,8 @@ export const RUTAS_PUBLICAS: readonly string[] = [
   "/catalogo",
   // Invitación por link: la persona que la recibe puede no tener sesión todavía.
   "/invitacion",
+  // Invitación Founder: se abre antes de iniciar sesión.
+  "/founder",
   // Landing comercial y demo pública (Fase 12).
   "/inicio",
   "/demo",
@@ -39,6 +41,7 @@ const PREFIJOS_PUBLICOS: readonly string[] = [
   "/icons/",
   "/catalogo/",
   "/invitacion/",
+  "/founder/",
   // API pública de eventos del catálogo; el route solo lee eventos activos.
   "/api/catalogo/eventos/",
 ];
@@ -73,6 +76,7 @@ const SEGMENTOS_RESERVADOS = new Set([
   "mi-pagina",
   "auth",
   "invitacion",
+  "founder",
   "api",
   "_next",
   "icons",
@@ -89,6 +93,7 @@ const SEGMENTOS_RESERVADOS = new Set([
 const PREFIJOS_RESERVADOS: readonly string[] = [
   "catalogo",
   "invitacion",
+  "founder",
   "inicio",
   "demo",
   "admin",

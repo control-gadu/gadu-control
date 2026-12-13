@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   CreditCard,
+  Crown,
   ExternalLink,
   Inbox,
   LayoutDashboard,
@@ -53,6 +54,7 @@ const NAV = [
     label: "Cobros Pro",
     icon: CreditCard,
   },
+  { href: "/superadmin/founders", label: "Founders", icon: Crown },
   { href: "/superadmin/cuentas", label: "Cuentas", icon: Users },
   { href: "/superadmin/solicitudes", label: "Solicitudes", icon: Inbox },
   { href: "/superadmin/auditoria", label: "Auditoría", icon: ScrollText },
