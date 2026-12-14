@@ -4,11 +4,16 @@ import * as React from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { WifiOff } from "lucide-react";
 import { db } from "@/db/dexie";
+import { useAcceso } from "@/components/auth/AccesoProvider";
 import {
+  EVENTO_SYNC_RESULTADO,
   escucharBackgroundSync,
+  getUltimoResultadoSync,
   sincronizarUnaVez,
 } from "@/lib/backgroundSync";
 import { useSyncAutomatico } from "@/hooks/useSyncAutomatico";
+import { debeSincronizarAlVolver } from "@/lib/syncAlVolver";
+import { esResultadoSyncConError } from "@/lib/syncFeedback";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -23,10 +28,14 @@ export interface SyncBadgeProps {
  * - Automática en curso: "Subiendo cambios...".
  * - Sin confirmación en 15 s: "Sincronización demorada".
  * - Fallidos / pendientes: cuenta explícita.
- * - Al día: punto de acento.
+ * - Error de push o pull: no muestra "al día".
+ * - Al día: solo significa "sin cambios pendientes en este dispositivo".
  */
 export function SyncBadge({ className }: SyncBadgeProps) {
   const [online, setOnline] = React.useState(true);
+  const { acceso } = useAcceso();
+  const userId = acceso?.userId;
+  const [errorSincronizacion, setErrorSincronizacion] = React.useState(false);
   const autoSync = useSyncAutomatico();
   const configured = React.useMemo(() => isSupabaseConfigured(), []);
 
@@ -68,6 +77,46 @@ export function SyncBadge({ className }: SyncBadgeProps) {
     };
   }, []);
 
+  // El resultado del último sync completo decide si el badge puede decir
+  // "al día". Un cooldown omitido no es error y no limpia un error previo.
+  React.useEffect(() => {
+    // Leer después de montar evita diferencias de hidratación: el módulo pudo
+    // recibir un resultado mientras el HTML se estaba pre-renderizando.
+    const ultimo = getUltimoResultadoSync();
+    if (ultimo) setErrorSincronizacion(esResultadoSyncConError(ultimo));
+
+    const alResultado = (evento: Event) => {
+      const resultado = (evento as CustomEvent).detail;
+      setErrorSincronizacion(esResultadoSyncConError(resultado));
+    };
+    window.addEventListener(EVENTO_SYNC_RESULTADO, alResultado);
+    return () => window.removeEventListener(EVENTO_SYNC_RESULTADO, alResultado);
+  }, []);
+
+  // Al volver a la pestaña/PWA: solo con sesión activa, visible y online.
+  // Sin `force`: si el cooldown está vigente, `sincronizarUnaVez` lo omite y
+  // no se muestra un falso éxito.
+  React.useEffect(() => {
+    if (!configured || !userId) return;
+
+    const alVolver = () => {
+      const debe = debeSincronizarAlVolver({
+        visible: document.visibilityState === "visible",
+        sesionActiva: Boolean(userId),
+        online: typeof navigator === "undefined" ? false : navigator.onLine,
+      });
+      if (!debe) return;
+      void sincronizarUnaVez().catch(() => undefined);
+    };
+
+    document.addEventListener("visibilitychange", alVolver);
+    window.addEventListener("focus", alVolver);
+    return () => {
+      document.removeEventListener("visibilitychange", alVolver);
+      window.removeEventListener("focus", alVolver);
+    };
+  }, [configured, userId]);
+
   const pendientes = cola?.pendientes ?? 0;
   const fallidos = cola?.fallidos ?? 0;
   const loading = cola === undefined;
@@ -77,41 +126,45 @@ export function SyncBadge({ className }: SyncBadgeProps) {
     ? "Sin conexión"
     : !configured
       ? "Local"
-      : autoSync === "subiendo"
-        ? "Subiendo cambios..."
-        : autoSync === "ok"
-          ? "Sincronizado"
-          : fallidos > 0
-            ? `${fallidos} con error`
-            : demorado
-              ? "Sincronización demorada"
-              : loading
-                ? "En línea"
-                : pendientes > 0
-                  ? `${pendientes} por enviar`
-                  : "Al día";
+      : fallidos > 0
+        ? `${fallidos} con error`
+        : autoSync === "subiendo"
+          ? "Subiendo cambios..."
+          : errorSincronizacion
+            ? "Error al actualizar"
+            : autoSync === "ok"
+              ? "Sincronizado"
+              : demorado
+                ? "Sincronización demorada"
+                : loading
+                  ? "En línea"
+                  : pendientes > 0
+                    ? `${pendientes} por enviar`
+                    : "Al día aquí";
 
   const title = !online
     ? "Trabajando sin conexión: los cobros se guardan y se envían al reconectar."
     : !configured
       ? "Modo local: los datos viven en este dispositivo. Configurá Supabase en Acceso para sincronizar."
-      : autoSync === "subiendo"
-        ? "Estamos subiendo tus cambios a la nube."
-        : autoSync === "ok"
-          ? "Cambios sincronizados."
-          : fallidos > 0
-            ? `${fallidos} cambio(s) con error. Revisá la cola o probá Sincronizar.`
-            : demorado
-              ? "La sincronización no confirmó en 15 segundos. Revisá la conexión o probá Sincronizar."
-              : pendientes > 0
-                ? `${pendientes} operación(es) esperando sincronización.`
-                : "Todo sincronizado";
+      : fallidos > 0
+        ? `${fallidos} cambio(s) con error. Revisá la cola o probá Sincronizar.`
+        : autoSync === "subiendo"
+          ? "Estamos subiendo tus cambios a la nube."
+          : errorSincronizacion
+            ? "El último intento no pudo actualizar la nube. Probá Sincronizar."
+            : autoSync === "ok"
+              ? "Cambios sincronizados."
+              : demorado
+                ? "La sincronización no confirmó en 15 segundos. Revisá la conexión o probá Sincronizar."
+                : pendientes > 0
+                  ? `${pendientes} operación(es) esperando sincronización.`
+                  : "Sin cambios pendientes en este dispositivo.";
 
   const color = !online
     ? "text-amber"
     : demorado
       ? "text-amber"
-      : fallidos > 0
+      : fallidos > 0 || errorSincronizacion
         ? "text-danger"
         : "text-ink-2";
 
@@ -132,7 +185,7 @@ export function SyncBadge({ className }: SyncBadgeProps) {
             "h-1.5 w-1.5 shrink-0 rounded-full",
             !configured
               ? "bg-ink-3"
-              : fallidos > 0
+              : fallidos > 0 || errorSincronizacion
                 ? "bg-danger"
                 : autoSync === "subiendo" || demorado
                   ? "bg-amber"

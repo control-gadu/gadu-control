@@ -70,6 +70,15 @@ const COOLDOWN_MS = 4_000;
 
 let syncEnCurso: Promise<ResultadoSincronizacionCompleta> | null = null;
 let ultimaFinalizacion = 0;
+let ultimoResultadoSync: ResultadoSincronizacionCompleta | null = null;
+
+/** Evento para que el badge/feedback conozca el resultado del último intento. */
+export const EVENTO_SYNC_RESULTADO = "pm:sync-resultado";
+
+/** Último sync completado; sirve para inicializar el badge al montar. */
+export function getUltimoResultadoSync(): ResultadoSincronizacionCompleta | null {
+  return ultimoResultadoSync;
+}
 
 export interface OpcionesSincronizarUnaVez {
   force?: boolean;
@@ -81,19 +90,32 @@ export function sincronizarUnaVez(
   const ahora = Date.now();
 
   if (!opciones.force && ahora - ultimaFinalizacion < COOLDOWN_MS) {
+    // No ejecutamos push ni pull. No devolvemos un pullOk exitoso porque la
+    // UI podría mostrar un falso "al día" sin haber consultado la nube.
     return Promise.resolve({
       successCount: 0,
       failedCount: 0,
-      pullOk: true,
+      pullOk: false,
+      skipped: true,
     });
   }
 
   if (syncEnCurso) return syncEnCurso;
 
-  syncEnCurso = sincronizarAhora().finally(() => {
-    syncEnCurso = null;
-    ultimaFinalizacion = Date.now();
-  });
+  syncEnCurso = sincronizarAhora()
+    .then((resultado) => {
+      ultimoResultadoSync = resultado;
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent(EVENTO_SYNC_RESULTADO, { detail: resultado }),
+        );
+      }
+      return resultado;
+    })
+    .finally(() => {
+      syncEnCurso = null;
+      ultimaFinalizacion = Date.now();
+    });
 
   return syncEnCurso;
 }

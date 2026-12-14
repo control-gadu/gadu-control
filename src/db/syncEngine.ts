@@ -123,6 +123,8 @@ export interface SyncState {
 
 export interface ResultadoSincronizacionCompleta extends ResultadoSincronizacion {
   pullOk: boolean;
+  /** true cuando el cooldown evitó ejecutar la sincronización. */
+  skipped?: boolean;
 }
 
 function esOnline(): boolean {
@@ -776,8 +778,15 @@ async function ejecutarSincronizacion(): Promise<ResultadoSincronizacion> {
         // `cash_closures` es contabilidad: RLS solo deja subirlos a la dueña.
         // `cerrarCajaLocal` ya los bloquea para los demás roles; si quedó
         // alguno encolado antes, va a quedar `failed` con el error de RLS.
-        const { error } = await cliente.from(item.table).upsert(registro);
-        if (error) throw new Error(error.message);
+        //
+        // Fase 150: `productos` no puede usar upsert porque `authenticated`
+        // ya no tiene SELECT de tabla (solo por columna, sin `precio_costo`).
+        if (item.table === "productos") {
+          await guardarProductoEnNube(cliente, registro, item.recordId);
+        } else {
+          const { error } = await cliente.from(item.table).upsert(registro);
+          if (error) throw new Error(error.message);
+        }
       }
 
       // Éxito: se marca synced y la limpieza de filas viejas se hace al final.
@@ -826,6 +835,55 @@ async function ejecutarSincronizacion(): Promise<ResultadoSincronizacion> {
   }
 
   return { successCount, failedCount, deferredCount, lastError };
+}
+
+type ClienteSupabase = NonNullable<ReturnType<typeof getSupabaseClient>>;
+
+/**
+ * Guarda un producto sin `upsert`.
+ *
+ * Fase 150 revocó el SELECT de tabla de `productos` para `authenticated` y
+ * dejó grants por columna (sin `precio_costo`). PostgreSQL exige SELECT de
+ * tabla para `INSERT ... ON CONFLICT DO UPDATE`; el upsert fallaba con
+ * "permission denied for table productos". Acá usamos UPDATE + INSERT:
+ *
+ * - UPDATE primero: si la fila ya existe, no necesita el SELECT de tabla.
+ * - Si el UPDATE afecta 0 filas (fila ausente), INSERT.
+ * - Si el INSERT choca con una clave duplicada (reintento de una subida que
+ *   sí llegó), se reintenta el UPDATE una vez.
+ *
+ * El costo sigue protegido: no se agrega ningún permiso SELECT sobre la tabla.
+ */
+async function guardarProductoEnNube(
+  cliente: ClienteSupabase,
+  registro: Record<string, unknown>,
+  recordId: string,
+): Promise<void> {
+  const { data, error } = await cliente
+    .from("productos")
+    .update(registro)
+    .eq("id", recordId)
+    .select("id");
+
+  if (error) throw new Error(error.message);
+  if (Array.isArray(data) && data.length > 0) return;
+
+  const { error: errorInsercion } = await cliente
+    .from("productos")
+    .insert(registro);
+  if (!errorInsercion) return;
+
+  // Reintento idempotente: la fila pudo aparecer por una subida parcial previa.
+  if (errorInsercion.code === "23505") {
+    const { error: errorReintento } = await cliente
+      .from("productos")
+      .update(registro)
+      .eq("id", recordId);
+    if (!errorReintento) return;
+    throw new Error(errorReintento.message);
+  }
+
+  throw new Error(errorInsercion.message);
 }
 
 /** Reinicia los fallidos definitivos y vuelve a intentar. Devuelve cuántos. */
@@ -1072,13 +1130,15 @@ export async function pullDataFromSupabase(): Promise<boolean> {
   );
 
   const datos = new Map<SyncTable, unknown[]>();
+  let productosLecturaOk = true;
   for (const [indice, resultado] of resultados.entries()) {
     const tabla = TABLAS_SYNC[indice];
     if (resultado.error) {
-      // Si la Fase 150 todavía no está aplicada, no rompemos el resto del
-      // pull: los productos se quedan con lo local y el costo se limpia
-      // igual para roles no-admin.
+      // Si la Fase 150 todavía no está aplicada, seguimos mezclando las demás
+      // tablas, pero el pull NO puede declararse exitoso: los productos
+      // quedarían con datos viejos y la UI mostraría un falso "al día".
       if (tabla === "productos" && esRelacionInexistente(resultado.error)) {
+        productosLecturaOk = false;
         datos.set(tabla, []);
         continue;
       }
@@ -1143,6 +1203,8 @@ export async function pullDataFromSupabase(): Promise<boolean> {
   // haber guardado el costo en IndexedDB. Para roles no-admin lo quitamos del
   // dispositivo y se recupera recién si la cuenta pasa a admin/dueña.
   await limpiarCostoLocalNoAdmin();
+
+  if (!productosLecturaOk) return false;
 
   await guardarUltimaSincronizacion(new Date().toISOString());
   return true;

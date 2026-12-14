@@ -33,6 +33,14 @@ export function BotonSincronizar({ className }: { className?: string }) {
     setSincronizando(true);
     try {
       const resultado = await sincronizarUnaVez({ force: true });
+      if (resultado.skipped) {
+        toast({
+          title: "Sincronización en curso",
+          description: "Ya había una sincronización ejecutándose o recién terminada.",
+          tone: "info",
+        });
+        return;
+      }
       if (resultado.failedCount > 0 || !resultado.pullOk) {
         toast({
           title: "Error al sincronizar",
@@ -47,11 +55,14 @@ export function BotonSincronizar({ className }: { className?: string }) {
         return;
       }
       toast({
-        title: "Catálogo actualizado en la nube",
+        title:
+          resultado.successCount > 0
+            ? "Cambios sincronizados"
+            : "Sin cambios para subir",
         description:
           resultado.successCount > 0
-            ? `${resultado.successCount} cambio(s) sincronizado(s).`
-            : "Todo estaba al día.",
+            ? `${resultado.successCount} cambio(s) subido(s) a la nube.`
+            : "Este dispositivo no tenía cambios pendientes. No se modificó la nube.",
         tone: "success",
       });
     } catch (error) {
