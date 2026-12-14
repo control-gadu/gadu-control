@@ -834,24 +834,41 @@ export function useProductos(): {
  * propia pantalla. Devuelve [] para empleadas/revendedoras para no exponer
  * productos ni costos de la papelera.
  */
-export function useProductosPapelera(): Producto[] {
+export function useProductosPapelera(): {
+  productos: Producto[];
+  isLoading: boolean;
+  error: string | null;
+} {
   const { esAdmin: esAdminActual, negocioId } = useAcceso();
+  const dbStatus = useDbStatus();
 
-  const filas = useLiveQuery(async () => {
-    if (!esAdminActual) return [];
-    const productos = await db.productos.toArray();
-    const delNegocio = productos.filter(
-      (producto) =>
-        !negocioId ||
-        !producto.negocio_id ||
-        producto.negocio_id === negocioId,
-    );
-    return filtrarProductosPapelera(delNegocio).sort((a, b) =>
-      a.nombre.localeCompare(b.nombre, "es"),
-    );
-  }, [esAdminActual, negocioId]);
+  const { data, isLoading, error } = useDexieLiveQueryWithTimeout<Producto[]>(
+    async () => {
+      if (!esAdminActual) return [];
+      const productos = await db.productos.toArray();
+      const delNegocio = productos.filter(
+        (producto) =>
+          !negocioId ||
+          !producto.negocio_id ||
+          producto.negocio_id === negocioId,
+      );
+      return filtrarProductosPapelera(delNegocio).sort((a, b) =>
+        a.nombre.localeCompare(b.nombre, "es"),
+      );
+    },
+    [esAdminActual, negocioId],
+    {
+      timeoutMs: 10_000,
+      maxRetries: 2,
+      retryDelayMs: 1_000,
+    },
+  );
 
-  return filas ?? [];
+  return {
+    productos: data ?? [],
+    isLoading,
+    error: error?.message ?? dbStatus.error,
+  };
 }
 
 /** Historial completo de ventas con cliente, cuotas e ítems resueltos. */
@@ -2031,10 +2048,36 @@ export async function eliminarProductosLocal(
   });
 }
 
-export async function eliminarProductoLocal(productoId: string) {
+export async function eliminarProductoLocal(productoId: string): Promise<Producto> {
+  const acceso = getAccesoActual();
+  if (!acceso || !esAdmin(normalizarRolEfectivo(acceso.rol))) {
+    throw new Error(
+      "Solo la dueña o un admin puede dar de baja productos.",
+    );
+  }
+
   return db.transaction("rw", [db.productos, db.sync_queue], async () => {
-    await db.productos.update(productoId, { activo: false });
-    await encolarOperacion("productos", "UPDATE", productoId, { activo: false });
+    const actual = await db.productos.get(productoId);
+    if (!actual) throw new Error("Producto no encontrado.");
+    if (actual.activo === false || actual.pausado_por_plan === true) {
+      throw new Error("El producto no está disponible para dar de baja.");
+    }
+
+    const actualizado: Producto = {
+      ...actual,
+      activo: false,
+      updated_at: new Date().toISOString(),
+    };
+
+    await db.productos.put(actualizado);
+    await encolarOperacion(
+      "productos",
+      "UPDATE",
+      productoId,
+      productoSinCostoParaCola(actualizado),
+    );
+    intentarSincronizarEnSegundoPlano();
+    return actualizado;
   });
 }
 

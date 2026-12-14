@@ -48,6 +48,7 @@ import { useSuscripcion } from "@/components/auth/SuscripcionProvider";
 import { usePerfilCompleto } from "@/hooks/usePerfilCompleto";
 import {
   limiteProductosDeSuscripcion,
+  limiteProductosFallback,
   puedeAgregarProducto,
   textoUsoProductos,
 } from "@/lib/planPro";
@@ -135,8 +136,11 @@ export default function ProductosPage() {
   const planActual = suscripcion?.plan ?? null;
   const esFounder =
     suscripcion?.esLifetime === true || suscripcion?.limitesIlimitados === true;
-  const limiteFallback =
-    planCodigo === "premium" ? 1_000 : planCodigo === "pro" || planPro ? 100 : 30;
+  const limiteFallback = limiteProductosFallback(
+    planCodigo,
+    planPro,
+    suscripcion?.esPruebaPro === true,
+  );
   const limiteProductos = suscripcion
     ? limiteProductosDeSuscripcion(suscripcion)
     : limiteFallback;
@@ -196,7 +200,10 @@ export default function ProductosPage() {
   const [restaurandoId, setRestaurandoId] = useState<string | null>(null);
   const [vaciarPapeleraAbierto, setVaciarPapeleraAbierto] = useState(false);
   const [vaciandoPapelera, setVaciandoPapelera] = useState(false);
-  const productosPapelera = useProductosPapelera();
+  const {
+    productos: productosPapelera,
+    isLoading: cargandoPapelera,
+  } = useProductosPapelera();
 
   const categorias = useMemo(() => {
     return construirCategorias(
@@ -318,6 +325,7 @@ export default function ProductosPage() {
 
   // 3.4: avisar si el producto pertenece a combos antes de darlo de baja.
   const pedirEliminar = async (producto: Producto) => {
+    if (!esAdmin) return;
     setAEliminar(producto);
     setCombosDelProducto([]);
     const combos = await combosConProducto(producto.id).catch(() => []);
@@ -594,7 +602,7 @@ export default function ProductosPage() {
   };
 
   const confirmarEliminacion = async () => {
-    if (!aEliminar) return;
+    if (!aEliminar || !esAdmin) return;
     setEliminando(true);
     try {
       await eliminarProductoLocal(aEliminar.id);
@@ -768,7 +776,9 @@ export default function ProductosPage() {
           }
         />
 
-        {productosPapelera.length === 0 ? (
+        {cargandoPapelera ? (
+          <ListSkeleton rows={4} />
+        ) : productosPapelera.length === 0 ? (
           <EmptyState
             icon={Package}
             title="La papelera está vacía"
@@ -1635,18 +1645,20 @@ export default function ProductosPage() {
                                 aria-hidden="true"
                               />
                             </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => void pedirEliminar(producto)}
-                              aria-label={`Dar de baja ${producto.nombre}`}
-                            >
-                              <Trash2
-                                className="h-4 w-4"
-                                strokeWidth={1.75}
-                                aria-hidden="true"
-                              />
-                            </Button>
+                            {esAdmin ? (
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => void pedirEliminar(producto)}
+                                aria-label={`Dar de baja ${producto.nombre}`}
+                              >
+                                <Trash2
+                                  className="h-4 w-4"
+                                  strokeWidth={1.75}
+                                  aria-hidden="true"
+                                />
+                              </Button>
+                            ) : null}
                           </>
                         ) : null}
                       </div>
