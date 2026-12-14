@@ -1706,12 +1706,9 @@ export async function registrarPagoCuotaLocal(params: {
         await db.cuotas.update(aplicacion.cuotaId, cambios);
         const actualizada: Cuota = { ...original, ...cambios };
         cuotasActualizadas.push(actualizada);
-        await encolarOperacion(
-          "cuotas",
-          "UPDATE",
-          aplicacion.cuotaId,
-          actualizada,
-        );
+        // La cuota no se encola: el trigger `f15_pagos_after` de Supabase la
+        // recalcula a partir del pago. Encolarla antes del pago la haría
+        // rebotar contra la protección financiera no-admin.
 
         const pago: Pago = {
           id: crypto.randomUUID(),
@@ -2102,7 +2099,9 @@ export async function anularPagoLocal({ pagoId }: { pagoId: string }) {
         updated_at: ahoraISO(),
       };
       await db.cuotas.put(actualizada);
-      await encolarOperacion("cuotas", "UPDATE", cuota.id, actualizada);
+      // Igual que al registrar: el trigger del pago recalcula la cuota.
+      // No se encola una actualización directa que el trigger financiero
+      // rechazaría para empleada/revendedora.
 
       // Si la venta estaba completada y ahora debe plata, vuelve a activa.
       const venta = await db.ventas.get(cuota.venta_id);

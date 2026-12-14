@@ -51,6 +51,22 @@ function texto(valor: unknown): string {
   return typeof valor === "string" ? valor.trim() : "";
 }
 
+/** Extrae `session_id` del JWT ya validado por `auth.getUser()`. */
+function sessionIdDelJwt(jwt: string): string | null {
+  try {
+    const parte = jwt.split(".")[1];
+    if (!parte) return null;
+    const base64 = parte.replace(/-/g, "+").replace(/_/g, "/");
+    const relleno = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(relleno)) as { session_id?: unknown };
+    return typeof payload.session_id === "string" && payload.session_id.trim()
+      ? payload.session_id.trim()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 Deno.serve(async (req: Request): Promise<Response> => {
   // El preflight NUNCA debe pasar por la validación de sesión.
   if (req.method === "OPTIONS") {
@@ -180,6 +196,59 @@ Deno.serve(async (req: Request): Promise<Response> => {
     });
 
     return json({ ok: true, finalizada_por: cerroTarget ? "target" : "superadmin" });
+  }
+
+  // Vincular la sesión de Supabase recién creada con la impersonación.
+  // Se llama desde el navegador inmediatamente después de verifyOtp/setSession.
+  // Sin este vínculo, el middleware no puede distinguir la sesión asistida de
+  // las sesiones normales del dueño.
+  if (accion === "vincular_sesion") {
+    const impersonacionId = texto(cuerpo.impersonacion_id);
+    if (!impersonacionId) return json({ error: "Falta impersonacion_id" }, 400);
+
+    const sessionId = sessionIdDelJwt(jwt);
+    if (!sessionId) {
+      return json(
+        { error: "La sesión de soporte no trae un session_id válido" },
+        400,
+      );
+    }
+
+    const { data: fila, error: filaError } = await admin
+      .from("impersonaciones")
+      .select("id, target_user_id, estado, expira_en, session_id")
+      .eq("id", impersonacionId)
+      .maybeSingle();
+
+    if (filaError) return json({ error: filaError.message }, 500);
+    if (!fila) return json({ error: "No encontramos esa impersonación" }, 404);
+    if (fila.target_user_id !== actor.id) {
+      return json({ error: "Esa impersonación no es tuya" }, 403);
+    }
+    if (
+      fila.estado !== "activa" ||
+      !fila.expira_en ||
+      new Date(fila.expira_en).getTime() <= Date.now()
+    ) {
+      return json({ error: "La sesión de soporte ya venció" }, 410);
+    }
+    if (fila.session_id && fila.session_id !== sessionId) {
+      return json(
+        { error: "La impersonación ya está vinculada a otra sesión" },
+        409,
+      );
+    }
+
+    if (!fila.session_id) {
+      const { error: updateError } = await admin
+        .from("impersonaciones")
+        .update({ session_id: sessionId })
+        .eq("id", impersonacionId)
+        .is("session_id", null);
+      if (updateError) return json({ error: updateError.message }, 500);
+    }
+
+    return json({ ok: true });
   }
 
   const { data: perfil, error: perfilError } = await admin

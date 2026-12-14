@@ -196,6 +196,78 @@ export async function finalizarSesionSoporte(): Promise<ResultadoFinalizacion> {
   }
 }
 
+export interface ResultadoVinculacion {
+  ok: boolean;
+  error?: string;
+}
+
+/**
+ * Vincula la sesión target recién creada por el magic link con su fila de
+ * impersonación. Es lo que permite que el middleware/RPC reconozcan una
+ * sesión asistida y la expiren a los 15 minutos.
+ */
+export async function vincularSesionSoporte(): Promise<ResultadoVinculacion> {
+  const sesion = leerSesionSoporte();
+  if (!sesion?.impersonacionId) {
+    return { ok: false, error: "No hay una impersonación de soporte para vincular." };
+  }
+
+  const cliente = getSupabaseClient();
+  if (!cliente) return { ok: false, error: "Supabase no está configurado." };
+
+  try {
+    const { data: sesionActual, error: sesionError } =
+      await cliente.auth.getSession();
+    if (sesionError || !sesionActual.session) {
+      return { ok: false, error: "La sesión de soporte no está activa." };
+    }
+
+    const { data, error } = await cliente.functions.invoke("impersonar", {
+      body: {
+        accion: "vincular_sesion",
+        impersonacion_id: sesion.impersonacionId,
+      },
+    });
+
+    if (error) {
+      let detalle: string | undefined;
+      try {
+        const contexto = (error as { context?: { json?: () => Promise<unknown> } })
+          .context;
+        if (contexto?.json) {
+          const cuerpo = (await contexto.json()) as RespuestaFuncion;
+          detalle = cuerpo?.error;
+        }
+      } catch {
+        /* sin detalle */
+      }
+      const estadoHttp = (error as { context?: { status?: number } }).context
+        ?.status;
+      return {
+        ok: false,
+        error: mensajeErrorInvocacionSoporte(error.message, estadoHttp, detalle),
+      };
+    }
+
+    const respuesta = (data ?? {}) as RespuestaFuncion;
+    if (!respuesta.ok) {
+      return {
+        ok: false,
+        error: respuesta.error ?? "No pudimos vincular la sesión de soporte.",
+      };
+    }
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "No pudimos vincular la sesión de soporte.",
+    };
+  }
+}
+
 export function limpiarSesionSoporte(): void {
   if (typeof window === "undefined") return;
   try {
@@ -328,6 +400,17 @@ export async function iniciarImpersonacion(
         };
       }
 
+      const vinculacion = await vincularSesionSoporte();
+      if (!vinculacion.ok) {
+        await finalizarSesionSoporte().catch(() => undefined);
+        await cliente.auth.signOut().catch(() => undefined);
+        limpiarSesionSoporte();
+        return {
+          ok: false,
+          error: `No pudimos registrar la sesión de soporte: ${vinculacion.error ?? "try de nuevo."}`,
+        };
+      }
+
       return {
         ok: true,
         redirectTo: "/",
@@ -438,6 +521,18 @@ export async function iniciarImpersonacionConCodigo(
           error: `No pudimos abrir la sesión de soporte: ${verifyError.message}`,
         };
       }
+
+      const vinculacion = await vincularSesionSoporte();
+      if (!vinculacion.ok) {
+        await finalizarSesionSoporte().catch(() => undefined);
+        await cliente.auth.signOut().catch(() => undefined);
+        limpiarSesionSoporte();
+        return {
+          ok: false,
+          error: `No pudimos registrar la sesión de soporte: ${vinculacion.error ?? "probá de nuevo."}`,
+        };
+      }
+
       return {
         ok: true,
         redirectTo: "/",

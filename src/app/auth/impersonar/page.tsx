@@ -4,7 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { leerSesionSoporte } from "@/lib/impersonacionNube";
+import {
+  finalizarSesionSoporte,
+  leerSesionSoporte,
+  limpiarSesionSoporte,
+  vincularSesionSoporte,
+} from "@/lib/impersonacionNube";
 
 /**
  * Vuelta del link de impersonación.
@@ -70,6 +75,21 @@ export default function ImpersonarPage() {
       }
 
       const soporte = leerSesionSoporte();
+      if (soporte) {
+        const vinculacion = await vincularSesionSoporte();
+        if (!vinculacion.ok) {
+          await finalizarSesionSoporte().catch(() => undefined);
+          await cliente.auth.signOut().catch(() => undefined);
+          limpiarSesionSoporte();
+          if (activo) {
+            setError(
+              `No pudimos vincular la sesión de soporte: ${vinculacion.error ?? "probá de nuevo."}`,
+            );
+          }
+          return;
+        }
+      }
+
       if (activo) {
         setEstado(
           soporte?.targetEmail

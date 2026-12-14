@@ -91,6 +91,44 @@ test("beforeSend elimina tokens, cabeceras, códigos, PII y env", () => {
   assert.doesNotMatch(serializado, /eyJhbGciOiJIUzI1NiJ9/);
 });
 
+test("beforeSend filtra cuerpos JSON en string y mensajes JSON", () => {
+  const data = JSON.stringify({
+    pin: "1234",
+    access_token: "secreto",
+    email: "a@b.com",
+  });
+  const conData = beforeSendSentry({ request: { data } });
+  const dataSaneada = JSON.parse(conData.request.data);
+
+  assert.equal(dataSaneada.pin, VALOR_FILTRADO);
+  assert.equal(dataSaneada.access_token, VALOR_FILTRADO);
+  assert.equal(dataSaneada.email, VALOR_FILTRADO);
+  assert.doesNotMatch(conData.request.data, /1234|secreto|a@b\.com/);
+
+  const message = JSON.stringify({
+    p_pin: "4321",
+    codigo_6_digitos: "654321",
+    telefono: "3515550000",
+  });
+  const conMensaje = beforeSendSentry({ message });
+  const mensajeSaneado = JSON.parse(conMensaje.message);
+
+  assert.equal(mensajeSaneado.p_pin, VALOR_FILTRADO);
+  assert.equal(mensajeSaneado.codigo_6_digitos, VALOR_FILTRADO);
+  assert.equal(mensajeSaneado.telefono, VALOR_FILTRADO);
+  assert.doesNotMatch(conMensaje.message, /4321|654321|3515550000/);
+});
+
+test("beforeSend aplica regex clave:valor si el JSON llega truncado", () => {
+  const truncado = '{"pin":"1234","access_token":"secreto","safe":"ok"';
+  const resultado = beforeSendSentry({ request: { data: truncado } });
+
+  assert.match(resultado.request.data, /"pin":"\[Filtered\]"/);
+  assert.match(resultado.request.data, /"access_token":"\[Filtered\]"/);
+  assert.match(resultado.request.data, /"safe":"ok"/);
+  assert.doesNotMatch(resultado.request.data, /1234|secreto/);
+});
+
 test("beforeBreadcrumb sanean datos sensibles sin tocar los comunes", () => {
   const breadcrumb = beforeBreadcrumbSentry({
     category: "ui.click",

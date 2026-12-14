@@ -129,7 +129,43 @@ function sanitizarTexto(valor: string): string {
     .replace(
       /\b(authorization|access_token|refresh_token|id_token|token|apikey|api_key|password|passwd|secret|code|codigo|pin)\s*=\s*[^\s&]+/gi,
       `$1=${VALOR_FILTRADO}`,
+    )
+    .replace(
+      /(["']?)(authorization|cookie|apikey|api_key|access_token|refresh_token|id_token|token|password|passwd|secret|service_role|p_pin|pin|codigo_6_digitos|codigo|email|telefono|impersonacion|soporte)\1\s*:\s*("(?:\\.|[^"\\])*"|[^,}\]]+)/gi,
+      (_coincidencia, comilla: string, clave: string) =>
+        `${comilla}${clave}${comilla}:${JSON.stringify(VALOR_FILTRADO)}`,
     );
+}
+
+/**
+ * Intenta parsear un string JSON y sanitizarlo recursivamente. Si no es JSON
+ * completo (por ejemplo, un body truncado), devuelve null y el llamador aplica
+ * la regex clave:valor de `sanitizarTexto`.
+ */
+function sanitizarJsonEnTexto(valor: string): string | null {
+  const limpio = valor.trim();
+  if (
+    !(
+      (limpio.startsWith("{") && limpio.endsWith("}")) ||
+      (limpio.startsWith("[") && limpio.endsWith("]"))
+    )
+  ) {
+    return null;
+  }
+
+  try {
+    const parseado: unknown = JSON.parse(limpio);
+    if (parseado && typeof parseado === "object") {
+      return JSON.stringify(sanitizarValor(parseado));
+    }
+    if (typeof parseado === "string") {
+      const anidado = sanitizarJsonEnTexto(parseado);
+      if (anidado !== null) return anidado;
+    }
+  } catch {
+    /* JSON truncado o inválido: cae a la regex de clave:valor */
+  }
+  return null;
 }
 
 function sanitizarUrl(valor: string): string {
@@ -155,7 +191,8 @@ function sanitizarValor(valor: unknown, clave?: string): unknown {
     return valor.map((item) => sanitizarValor(item));
   }
   if (typeof valor === "string") {
-    return valor.startsWith("/") ? sanitizarUrl(valor) : sanitizarTexto(valor);
+    if (valor.startsWith("/")) return sanitizarUrl(valor);
+    return sanitizarJsonEnTexto(valor) ?? sanitizarTexto(valor);
   }
   if (valor && typeof valor === "object") {
     const salida: Record<string, unknown> = {};

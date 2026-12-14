@@ -359,6 +359,55 @@ async function validarSesion(request: NextRequest): Promise<{
   }
 }
 
+/**
+ * F-02: verifica que una sesión asistida siga vigente.
+ *
+ * Sólo las sesiones vinculadas a una fila de `impersonaciones` tienen
+ * `session_id` coincidente. La función SQL expira y audita la fila vencida;
+ * una sesión normal del dueño no se ve afectada.
+ *
+ * Si la función no está disponible (migración aún no aplicada), se deja pasar
+ * para no tumbar la app; el despliegue debe incluir la migración.
+ */
+async function verificarSesionSoporte(
+  request: NextRequest,
+): Promise<NextResponse | null> {
+  if (!hayCookieDeSesion(request)) return null;
+  const config = leerConfiguracion();
+  if (!config) return null;
+
+  try {
+    const supabase = createServerClient(config.url, config.anonKey, {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll: () => {
+          /* La validación de soporte no necesita refrescar cookies. */
+        },
+      },
+    });
+    const { data, error } = await supabase.rpc("validar_sesion_soporte");
+    if (error || !data || typeof data !== "object") return null;
+
+    const resultado = data as { ok?: boolean; soporte?: boolean };
+    if (resultado.ok === false && resultado.soporte === true) {
+      if (request.nextUrl.pathname.startsWith("/api/")) {
+        return NextResponse.json(
+          {
+            error:
+              "La sesión de soporte venció. Pedí una nueva autorización a la dueña.",
+            motivo: "soporte_vencido",
+          },
+          { status: 401, headers: { "Cache-Control": "no-store" } },
+        );
+      }
+      return NextResponse.redirect(new URL("/login?salida=1", request.url));
+    }
+  } catch {
+    /* Si falla la consulta de soporte, la sesión normal sigue su curso. */
+  }
+  return null;
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
@@ -395,6 +444,10 @@ export async function middleware(request: NextRequest) {
       new URL(rutaDeIngreso(pathname, search), request.url),
     );
   }
+
+  // F-02: una sesión de soporte vencida no llega a ninguna pantalla ni API.
+  const bloqueoSoporte = await verificarSesionSoporte(request);
+  if (bloqueoSoporte) return bloqueoSoporte;
 
   // F1: no pagamos Auth en cada navegación.
   //  - JWT con más de 5 min de vida: alcanza con la cookie; la autoridad sobre
