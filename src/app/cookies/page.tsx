@@ -19,7 +19,9 @@ export default function CookiesPage() {
           GADU Control no usa cookies publicitarias, de perfilado ni
           analítica de terceros. Usa cookies estrictamente necesarias para la
           sesión de Supabase y almacenamiento del navegador para funcionar sin
-          conexión, recordar preferencias y evitar abusos.
+          conexión, recordar preferencias y evitar abusos. Los embeds de YouTube
+          o Google Maps pueden generar requests a esos servicios cuando el
+          usuario interactúa con ellos.
         </p>
       }
       secciones={[
@@ -33,7 +35,8 @@ export default function CookiesPage() {
         {
           titulo: "Almacenamiento local y de sesión",
           parrafos: [
-            "Guardamos datos en localStorage para recordar el tema, la cuenta activa, favoritos, intereses, claves aleatorias de anti-abuso y preferencias del panel. En sessionStorage guardamos el carrito del catálogo por pestaña y marcas temporales de sincronización y desbloqueo.",
+            "Guardamos datos en localStorage para recordar el tema, la cuenta activa, favoritos, intereses, claves aleatorias de anti-abuso y preferencias del panel. En sessionStorage guardamos el carrito del catálogo por pestaña, marcas temporales de sincronización y desbloqueo, y la metadata del banner de soporte; no guardamos tokens de retorno del superadmin.",
+            "El acceso cacheado para abrir sin conexión se conserva hasta 7 días. La copia operativa vive en IndexedDB y no está cifrada.",
             <div key="tabla" className="overflow-x-auto">
               <table className="w-full min-w-[620px] border-collapse text-left text-xs">
                 <thead>
@@ -90,8 +93,19 @@ export default function CookiesPage() {
                   <tr className="border-b border-line/60">
                     <td className="py-2 pr-3 font-medium text-ink">Soporte</td>
                     <td className="py-2 pr-3">pm.soporte.sesion</td>
-                    <td className="py-2 pr-3">Volver de una impersonación autorizada</td>
-                    <td className="py-2">Hasta salir del soporte o expirar</td>
+                    <td className="py-2 pr-3">
+                      Recordar el banner de soporte. Solo metadata: no guarda
+                      access/refresh tokens.
+                    </td>
+                    <td className="py-2">SessionStorage; se borra al cerrar sesión o expirar</td>
+                  </tr>
+                  <tr className="border-b border-line/60">
+                    <td className="py-2 pr-3 font-medium text-ink">Acceso offline</td>
+                    <td className="py-2 pr-3">cache de acceso en settings</td>
+                    <td className="py-2 pr-3">
+                      Abrir la libreta sin red con el último rol/negocio validado
+                    </td>
+                    <td className="py-2">Hasta 7 días</td>
                   </tr>
                   <tr>
                     <td className="py-2 pr-3 font-medium text-ink">Offline</td>
@@ -102,6 +116,7 @@ export default function CookiesPage() {
                 </tbody>
               </table>
             </div>,
+            "El banner de soporte solo conserva metadata (identificador de impersonación, cuenta objetivo, vencimiento y tipo de acceso). No guarda access/refresh tokens del superadmin. Al cerrar el soporte se cierra la sesión asistida y el superadmin debe reautenticarse.",
           ],
         },
         {
@@ -123,6 +138,7 @@ export default function CookiesPage() {
           titulo: "Terceros y cambios",
           parrafos: [
             "Google y WhatsApp son servicios externos: sus cookies y tratamientos se rigen por sus propias políticas cuando el usuario interactúa con ellos. No controlamos esas cookies.",
+            "Los videos usan YouTube en modo `youtube-nocookie` y los mapas se abren en Google Maps; al reproducir un video o cargar un mapa pueden generarse requests a esos servicios. No los usamos para publicidad ni perfilado propio.",
             "Si en el futuro incorporamos analítica o publicidad, pediremos el consentimiento que corresponda y actualizaremos esta política con su fecha.",
           ],
         },

@@ -60,15 +60,17 @@ export default function TerminosPage() {
         {
           titulo: "Roles y soporte",
           parrafos: [
-            "La dueña administra el negocio. Empleadas y revendedoras acceden según el rol que les asigne la dueña. El superadmin no navega de forma permanente los datos de un negocio.",
-            "El acceso de soporte es excepcional: requiere una solicitud aprobada por la dueña, un código de un solo uso y una sesión temporal de hasta 15 minutos. Puede ser de lectura o de escritura y queda registrado en la auditoría visible para la dueña en “Registro de Accesos”.",
+            "La dueña administra el negocio. Empleadas y revendedoras acceden según el rol que les asigne la dueña. El superadmin no navega de forma permanente los datos de un negocio y requiere una sesión con segundo factor verificado para operar.",
+            "El acceso de soporte es excepcional: requiere una solicitud aprobada por la dueña, un código de un solo uso y una sesión temporal de hasta 15 minutos. Hoy el soporte se presta únicamente en modo escritura; el modo de solo lectura todavía no está habilitado. Cada acceso queda registrado en la auditoría visible para la dueña en “Registro de Accesos”.",
+            "Al terminar el soporte, la sesión impersonada se cierra y el superadmin debe autenticarse de nuevo. No se conservan tokens de retorno de la sesión del superadmin en el navegador de la cuenta asistida.",
           ],
         },
         {
           titulo: "Planes, topes y saldo",
           parrafos: [
-            "GADU Control ofrece tres planes. El Plan Freemium es gratuito ($0/mes) e incluye hasta 30 productos, 1 empleado y 1 revendedor, sin vencimiento ni bloqueo por falta de pago. El Plan Pro ($35.000 ARS/mes) incluye hasta 100 productos, 2 empleados, 2 revendedores, landing pública con QR y una variedad limitada de temas y diseños. El Plan Premium ($70.000 ARS/mes) incluye hasta 1.000 productos, 10 empleados, 10 revendedores, landing pública con QR y el catálogo completo de temas y diseños.",
-            "El Plan Freemium no tiene período de prueba ni modo lectura por vencimiento: solo aplican sus topes. El upgrade a Pro o Premium se coordina con el titular y se activa desde la administración de la plataforma. Los topes se cuentan sobre los productos y miembros activos.",
+            "GADU Control ofrece Freemium, Pro y Premium. Los precios, límites de productos y equipo, plazos y alcance de landing vigentes se muestran en /inicio y en Mi suscripción antes de contratar o recargar; no se duplican en este documento para evitar tarifas desactualizadas.",
+            "El Plan Freemium no tiene vencimiento ni bloqueo por falta de pago; solo aplican sus topes. El upgrade a Pro o Premium se coordina con el titular y se activa desde la administración de la plataforma. Los topes se cuentan sobre productos y miembros activos.",
+            "Puede existir una prueba Pro opt-in de 15 días, que no cambia el plan contratado, no consume cupo y no requiere tarjeta; es una sola vez por negocio y al vencer vuelve a Freemium. Las licencias Founder/lifetime son licencias históricas de por vida para las cuentas que las recibieron y se muestran en Mi suscripción.",
             "El saldo prepago se carga por transferencia y se acredita contra comprobante. No hay débito automático ni cobro con tarjeta dentro de la App. La falta de saldo o el vencimiento del período contratado pueden bloquear el uso de los planes pagos, sin perjuicio de los derechos que correspondan.",
             "Los precios, límites y condiciones pueden actualizarse. La versión vigente y el detalle aplicable se muestran en la App antes de contratar o recargar.",
           ],
@@ -85,6 +87,7 @@ export default function TerminosPage() {
           titulo: "Datos del negocio y de clientes",
           parrafos: [
             "Los datos que cargás (clientes, ventas, pagos, productos y demás información del negocio) son tuyos. La App los guarda en el almacenamiento local del dispositivo y, si hay sesión, los sincroniza con la nube asociados a tu cuenta.",
+            "La copia local vive en IndexedDB y no está cifrada. El acceso cacheado para abrir sin conexión se conserva hasta 7 días; pasado ese plazo se descarta. Cerrar sesión no borra automáticamente toda la base local: para eso usá “Borrar datos del dispositivo” o limpiá los datos del navegador.",
             "Vos decidís qué datos de tus clientes cargar y sos responsable de informarles y de contar con base legal para tratarlos. La App los almacena y procesa por tu cuenta e instrucción, como proveedor técnico.",
             "No cargues datos sensibles innecesarios ni datos de terceros sin autorización. Cada cuenta utiliza un espacio local separado; si compartís el dispositivo, cerrá sesión y borrá los datos locales al terminar.",
           ],

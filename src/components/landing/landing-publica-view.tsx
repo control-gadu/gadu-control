@@ -1436,6 +1436,33 @@ function FooterLanding({
         GADU Control, todos los derechos reservados.
       </span>
       <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 sm:justify-end">
+        <Link
+          href="/terminos"
+          className="focus-ring text-[11px] text-ink-3 underline-offset-4 transition-colors hover:text-ink hover:underline"
+        >
+          Términos
+        </Link>
+        <span aria-hidden="true" className="text-ink-3/70">·</span>
+        <Link
+          href="/privacidad"
+          className="focus-ring text-[11px] text-ink-3 underline-offset-4 transition-colors hover:text-ink hover:underline"
+        >
+          Privacidad
+        </Link>
+        <span aria-hidden="true" className="text-ink-3/70">·</span>
+        <Link
+          href="/cookies"
+          className="focus-ring text-[11px] text-ink-3 underline-offset-4 transition-colors hover:text-ink hover:underline"
+        >
+          Cookies
+        </Link>
+        <span aria-hidden="true" className="text-ink-3/70">·</span>
+        <Link
+          href="/aviso-legal"
+          className="focus-ring text-[11px] text-ink-3 underline-offset-4 transition-colors hover:text-ink hover:underline"
+        >
+          Aviso legal
+        </Link>
         <a
           href="https://www.instagram.com/jacinto.cards"
           target="_blank"
@@ -1468,6 +1495,21 @@ function FooterLanding({
         >
           Creá el tuyo
           <ArrowRight className="h-3 w-3" aria-hidden="true" />
+        </Link>
+        <span aria-hidden="true" className="text-ink-3/70">
+          ·
+        </span>
+        <Link href="/terminos" className="hover:text-ink hover:underline">
+          Términos
+        </Link>
+        <Link href="/privacidad" className="hover:text-ink hover:underline">
+          Privacidad
+        </Link>
+        <Link href="/cookies" className="hover:text-ink hover:underline">
+          Cookies
+        </Link>
+        <Link href="/aviso-legal" className="hover:text-ink hover:underline">
+          Aviso legal
         </Link>
         {preview ? (
           <span className="rounded-full border border-line bg-surface-2/60 px-2 py-0.5 text-[10px] font-semibold text-ink-3">

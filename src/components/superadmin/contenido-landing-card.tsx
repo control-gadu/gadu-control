@@ -287,6 +287,11 @@ export function ContenidoLandingCard() {
               El título se completa solo al pegar el link y podés editarlo. El
               reproductor se carga únicamente cuando la persona toca “Ver video”.
             </p>
+            <p className="mt-1 max-w-2xl text-xs text-ink-3">
+              Estos videos son de la landing principal de GADU Control. No
+              modifican la landing de cada comercio: eso se edita desde Mi
+              Página.
+            </p>
           </div>
           <Button
             variant="outline"

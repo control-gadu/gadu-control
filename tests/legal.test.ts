@@ -26,8 +26,8 @@ test("los datos del responsable están completos y no quedan placeholders", () =
 });
 
 test("la versión legal y la fecha son las de esta publicación", () => {
-  assert.equal(TERMINOS_VERSION, "2026-12-06");
-  assert.equal(LEGAL_ACTUALIZADO, "6 de diciembre de 2026");
+  assert.equal(TERMINOS_VERSION, "2026-12-13");
+  assert.equal(LEGAL_ACTUALIZADO, "13 de diciembre de 2026");
   assert.match(NOTA_LEGAL, /no reemplaza asesoramiento legal profesional/i);
 });
 

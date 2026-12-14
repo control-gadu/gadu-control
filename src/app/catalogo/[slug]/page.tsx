@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
@@ -250,6 +251,15 @@ export default async function CatalogoPublicoPage({
         />
       )}
       </div>
+      <footer className="border-t border-line px-4 py-5 text-center text-xs text-ink-3">
+        <p>GADU Control · catálogo del comercio</p>
+        <nav aria-label="Legales" className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1">
+          <Link href="/terminos" className="hover:text-ink hover:underline">Términos</Link>
+          <Link href="/privacidad" className="hover:text-ink hover:underline">Privacidad</Link>
+          <Link href="/cookies" className="hover:text-ink hover:underline">Cookies</Link>
+          <Link href="/aviso-legal" className="hover:text-ink hover:underline">Aviso legal</Link>
+        </nav>
+      </footer>
     </TemaCatalogo>
   );
 }

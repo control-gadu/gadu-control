@@ -2242,6 +2242,11 @@ export default function MiPaginaPage() {
             </div>
             <Badge tone="neutral">Así la ve tu clienta</Badge>
           </div>
+          <p className="text-xs text-ink-3">
+            La vista previa es privada: no tiene URL pública ni QR. Para que tus
+            clientas la abran, publicá con Pro o Premium. El catálogo de
+            productos es otra vista pública (`/catalogo/tu-negocio`).
+          </p>
 
           <LandingPublicaView
             landing={vistaPrevia}

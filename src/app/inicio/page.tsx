@@ -32,7 +32,7 @@ import { formatMoney } from "@/lib/format";
 import { cargarPlanesLanding, cargarVideosLanding } from "@/lib/landingCache";
 import { cargarContadorPro } from "@/lib/contadorProServidor";
 import { MARCA } from "@/lib/marca";
-import { combinarPlanes } from "@/lib/planesComerciales";
+import { combinarPlanes, type PlanComercial } from "@/lib/planesComerciales";
 import {
   etiquetaOrigen,
   normalizarOrigenGadu,
@@ -57,12 +57,12 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "GADU Control — PWA de ventas y cobros para boutiques",
   description:
-    "Catálogo vivo con ofertas relámpago, link de venta por WhatsApp, cuotas, comisiones, stock en consignación, devoluciones con reposición y cierre de caja con Bóveda. Empezá gratis con el Plan Freemium.",
+    "Catálogo vivo con ofertas relámpago, link de venta por WhatsApp, cuotas, comisiones, stock en consignación, devoluciones con reposición y cierre de caja con Bóveda. Aislamiento por negocio, superadmin con segundo factor y soporte auditado. Empezá gratis con el Plan Freemium.",
   alternates: { canonical: "/inicio" },
   openGraph: {
     title: "GADU Control — PWA de ventas y cobros para boutiques",
     description:
-      "Publicá, compartí, cobrá y cerrá caja desde el celular. Catálogo vivo, stock en consignación, devoluciones con reposición y Bóveda. Empezá gratis con el Plan Freemium.",
+      "Publicá, compartí, cobrá y cerrá caja desde el celular. Catálogo vivo, stock en consignación, devoluciones con reposición, Bóveda y soporte auditado. Empezá gratis con el Plan Freemium.",
     type: "website",
     siteName: "GADU Control",
     locale: "es_AR",
@@ -71,7 +71,7 @@ export const metadata: Metadata = {
     card: "summary",
     title: "GADU Control — PWA de ventas y cobros para boutiques",
     description:
-      "Catálogo vivo, link de venta por WhatsApp, cuotas, comisiones, stock en consignación y devoluciones. Empezá gratis con el Plan Freemium.",
+      "Catálogo vivo, link de venta por WhatsApp, cuotas, comisiones, stock en consignación, devoluciones y soporte auditado. Empezá gratis con el Plan Freemium.",
   },
 };
 
@@ -90,6 +90,7 @@ const PRUEBAS_HERO = [
   "Funciona sin señal",
   "Se instala como app",
   "Cada negocio aislado",
+  "Soporte auditado",
   "Sin comisión por venta",
 ] as const;
 
@@ -131,7 +132,7 @@ const PASOS: ReadonlyArray<{
 ] as const;
 
 const CAPACIDADES_INCLUIDAS = [
-  "Catálogo público y ofertas",
+  "Catálogo, ofertas y combos",
   "Link de venta por WhatsApp",
   "Cuotas, cobros y recibos",
   "Comisiones y cierre de caja",
@@ -234,59 +235,100 @@ const OFFLINE: ReadonlyArray<{
   },
 ] as const;
 
-const FAQ: ReadonlyArray<{ pregunta: string; respuesta: string }> = [
-  {
-    pregunta: "¿Funciona si me quedo sin internet?",
-    respuesta:
-      "Sí, con la app ya abierta: la libreta vive en el dispositivo y podés seguir viendo y cargando. Cuando vuelve la señal, sincroniza sola.",
-  },
-  {
-    pregunta: "¿Puedo pasar mi catálogo actual?",
-    respuesta:
-      "Sí. Importás un Excel o CSV con nombre, SKU, precios, stock y plan de cuotas. Si algo no cierra, la app te muestra la fila exacta antes de escribir nada.",
-  },
-  {
-    pregunta: "¿Cómo se paga?",
-    respuesta:
-      "El Plan Freemium es gratis y no pide tarjeta. Si pasás a Pro o Premium, pagás por transferencia con saldo prepago: no hay débito automático ni cobro con tarjeta dentro de la App.",
-  },
-  {
-    pregunta: "¿Qué incluye el Plan Freemium?",
-    respuesta:
-      "30 productos, 1 empleado y 1 revendedor, sin vencimiento ni tarjeta. Es el plan para empezar; cuando necesites más productos, equipo o publicar tu landing, pasás a Pro o Premium.",
-  },
-  {
-    pregunta: "¿Cómo paso a Pro o Premium?",
-    respuesta:
-      "Desde Mi suscripción pedís el cambio por WhatsApp. Pro suma 100 productos, 2 empleados, 2 revendedores y la landing publicada con QR. Premium lleva el catálogo a 1.000 productos, 10 empleados y 10 revendedores, con todos los temas y diseños de landing.",
-  },
-  {
-    pregunta: "¿Qué pasa si crece mi equipo?",
-    respuesta:
-      "Cambiás al plan que tenga el tope que necesitás. Todos los planes usan el mismo sistema: cambia cuántas empleadas y revendedoras podés sumar.",
-  },
-  {
-    pregunta:
-      "¿Qué pasa con el stock si una revendedora no vende o una clienta devuelve?",
-    respuesta:
-      "Podés asignar unidades a cada revendedora y ver cuánto tiene en mano. Si vende, se descuenta del stock total y de su tenencia. Si devuelve lo que no vendió, vuelve al disponible. Si devuelve una clienta, registrás total o parcialmente con motivo y autor: el stock vuelve al catálogo y la venta, sus cuotas y sus pagos quedan como historial.",
-  },
-  {
-    pregunta: "¿Quién ve mis números?",
-    respuesta:
-      "Solo tu cuenta. Cada negocio queda aislado por RLS; el soporte entra únicamente con tu aprobación y queda registrado en tu perfil.",
-  },
-  {
-    pregunta: "¿Pueden cargarme el catálogo?",
-    respuesta:
-      "Sí. Podés enviar fotos, Excel o CSV, o pedir una visita al local. Nos contás cuántos productos estimás y qué modalidad preferís; el equipo revisa el material y te cotiza a mano según cantidad y alcance. No hay un precio fijo en la app.",
-  },
-  {
-    pregunta: "¿Cómo pido soporte o reporto una falla?",
-    respuesta:
-      "Desde la sección de soporte de tu cuenta podés abrir un ticket por una duda, una falla, un tema de plan/pago o una carga de catálogo. Queda el hilo dentro de la app, con estado y respuesta, sin depender de WhatsApp.",
-  },
-] as const;
+function preguntasComerciales(
+  planes: readonly PlanComercial[],
+): ReadonlyArray<{ pregunta: string; respuesta: string }> {
+  const gratis = planes.find((plan) => plan.id === "freemium") ?? planes[0];
+  const pro = planes.find((plan) => plan.id === "pro") ?? planes[1];
+  const premium = planes.find((plan) => plan.id === "premium") ?? planes[2];
+
+  const detallePlan = (plan: PlanComercial | undefined): string =>
+    plan
+      ? `${plan.limiteProductos} productos, ${plan.limiteEmpleados} empleada/o y ${plan.limiteRevendedores} revendedora/or`
+      : "los topes vigentes del tarifario";
+
+  return [
+    {
+      pregunta: "¿Funciona si me quedo sin internet?",
+      respuesta:
+        "Sí, con la app ya abierta: la libreta vive en el dispositivo y podés seguir viendo y cargando. Cuando vuelve la señal, sincroniza sola. El acceso offline se conserva hasta 7 días y los datos locales no están cifrados; en un dispositivo compartido, borrá los datos al terminar.",
+    },
+    {
+      pregunta: "¿Puedo pasar mi catálogo actual?",
+      respuesta:
+        "Sí. Importás un Excel o CSV con nombre, SKU, precios, stock y plan de cuotas. Si algo no cierra, la app te muestra la fila exacta antes de escribir nada.",
+    },
+    {
+      pregunta: "¿Cómo se paga?",
+      respuesta:
+        "El Plan Freemium es gratis y no pide tarjeta. Si pasás a Pro o Premium, pagás por transferencia con saldo prepago: no hay débito automático ni cobro con tarjeta dentro de la App.",
+    },
+    {
+      pregunta: "¿Qué incluye el Plan Freemium?",
+      respuesta: `${detallePlan(gratis)}, sin vencimiento ni tarjeta. Es el plan para empezar; la landing se ve en vista previa. Cuando necesites publicarla o sumar más equipo, pasás a Pro o Premium.`,
+    },
+    {
+      pregunta: "¿Cómo paso a Pro o Premium?",
+      respuesta: `Desde Mi suscripción pedís el cambio por WhatsApp. Pro suma ${detallePlan(pro)} y la landing publicada con QR. Premium lleva el catálogo a ${detallePlan(premium)}, con todos los temas y diseños de landing.`,
+    },
+    {
+      pregunta: "¿Qué pasa si crece mi equipo?",
+      respuesta:
+        "Cambiás al plan que tenga el tope que necesitás. Todos los planes usan el mismo sistema: cambia cuántas empleadas y revendedoras podés sumar.",
+    },
+    {
+      pregunta:
+        "¿Qué pasa con el stock si una revendedora no vende o una clienta devuelve?",
+      respuesta:
+        "Podés asignar unidades a cada revendedora y ver cuánto tiene en mano. Si vende, se descuenta del stock total y de su tenencia. Si devuelve lo que no vendió, vuelve al disponible. Si devuelve una clienta, registrás total o parcialmente con motivo y autor: el stock vuelve al catálogo y la venta, sus cuotas y sus pagos quedan como historial.",
+    },
+    {
+      pregunta: "¿Quién ve mis números?",
+      respuesta:
+        "Solo tu cuenta. Cada negocio queda aislado por RLS y por roles. El superadmin requiere segundo factor y el soporte solo puede abrir una sesión temporal con tu aprobación, un código de un solo uso y auditoría.",
+    },
+    {
+      pregunta: "¿Pueden cargarme el catálogo?",
+      respuesta:
+        "Sí. Podés enviar fotos, Excel o CSV, o pedir una visita al local. Nos contás cuántos productos estimás y qué modalidad preferís; el equipo revisa el material y te cotiza a mano según cantidad y alcance. No hay un precio fijo en la app.",
+    },
+    {
+      pregunta: "¿Cómo pido soporte o reporto una falla?",
+      respuesta:
+        "Desde la sección de soporte de tu cuenta podés abrir un ticket por una duda, una falla, un tema de plan/pago o una carga de catálogo. Queda el hilo dentro de la app, con estado y respuesta, sin depender de WhatsApp.",
+    },
+    {
+      pregunta: "¿Cómo protegen mi cuenta y mis datos?",
+      respuesta:
+        "La app usa HTTPS, roles por negocio y RLS en la base. El superadmin exige verificación en dos pasos. La copia local en IndexedDB no está cifrada: la Bóveda protege el acceso a la contabilidad con PIN/biometría, no cifra la base. Si compartís el dispositivo, cerrá sesión y borrá los datos locales.",
+    },
+    {
+      pregunta: "¿Cómo funciona el soporte auditado?",
+      respuesta:
+        "Vos aprobás la solicitud y generás un código de un solo uso. El soporte entra por 15 minutos y hoy solo en modo escritura; cada acceso queda registrado en “Registro de Accesos”. Al terminar, la sesión impersonada se cierra y el superadmin debe autenticarse de nuevo: no se guardan tokens de retorno en tu navegador.",
+    },
+    {
+      pregunta: "¿Qué incluye la prueba Pro?",
+      respuesta:
+        "Es una prueba opt-in de 15 días para conocer funciones Pro. No cambia tu plan, no consume cupo y no pide tarjeta; las condiciones vigentes se muestran en Mi suscripción antes de activarla.",
+    },
+    {
+      pregunta: "¿Qué pasa con los datos si cierro sesión?",
+      respuesta:
+        "Cerrar sesión no borra automáticamente toda la copia local. Podés usar “Borrar datos del dispositivo” para eliminar la base IndexedDB de esa cuenta. En un dispositivo compartido, esa acción es la recomendada antes de salir.",
+    },
+    {
+      pregunta: "¿La landing de mi comercio es pública en todos los planes?",
+      respuesta:
+        "No. En Freemium podés editar y ver la vista previa. Pro y Premium publican la landing con URL y QR. El tarifario muestra el alcance de cada plan.",
+    },
+    {
+      pregunta: "¿Qué es Founder?",
+      respuesta:
+        "Founder es una licencia histórica de por vida para cuentas que la recibieron. Si tu cuenta la tiene, aparece en Mi suscripción como licencia, sin vencimiento ni recargas. No se vende como un plan nuevo.",
+    },
+  ];
+}
 
 /* -------------------------------------------------------------------------- */
 /* Piezas                                                                    */
@@ -441,6 +483,7 @@ export default async function InicioPage({
     cargarContadorPro(),
   ]);
   const planes = combinarPlanes(planesNube);
+  const preguntas = preguntasComerciales(planes);
 
   return (
     <div className="relative pb-2">
@@ -788,7 +831,9 @@ export default async function InicioPage({
                   Cierre del día con diferencia, historial y una Bóveda que no
                   queda abierta: se bloquea sola a la hora, a los 15 minutos sin
                   actividad o cuando la bloqueás vos. El soporte solo entra con
-                  tu aprobación y queda auditado en tu perfil.
+                  tu aprobación, un código de un solo uso y queda auditado en tu
+                  perfil; al terminar, la sesión se cierra y el superadmin debe
+                  volver a autenticarse.
                 </p>
                 <ul className="mt-4 grid gap-1.5 text-sm text-ink-2 sm:grid-cols-2">
                   {[
@@ -839,6 +884,82 @@ export default async function InicioPage({
               </div>
             </article>
           </div>
+        </section>
+
+        {/* SEGURIDAD Y SOPORTE ------------------------------------------ */}
+        <section
+          id="seguridad"
+          aria-labelledby="seguridad-titulo"
+          className="mt-12 border-t border-line pt-8 sm:mt-16 lg:mt-24 lg:pt-14"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2
+              id="seguridad-titulo"
+              className="max-w-2xl font-display text-title text-ink sm:text-[2.1rem]"
+            >
+              La libreta también es una caja fuerte.
+            </h2>
+            <p className="max-w-sm text-sm text-ink-2">
+              Seguridad de sesiones, roles y soporte explicada sin letra chica.
+            </p>
+          </div>
+
+          <div className="mt-7 grid gap-3 md:grid-cols-3">
+            <article className="rounded-lg border border-line bg-surface p-5 shadow-paper">
+              <ShieldCheck
+                aria-hidden="true"
+                className="h-5 w-5 text-accent"
+                strokeWidth={1.75}
+              />
+              <h3 className="mt-3 font-display text-h2 text-ink">
+                Cada negocio, aislado
+              </h3>
+              <p className="mt-1.5 text-sm text-ink-2">
+                RLS y roles por negocio: la dueña, la empleada y la revendedora
+                ven solo lo que les corresponde. El costo y la caja quedan
+                fuera del alcance de quien no administra.
+              </p>
+            </article>
+
+            <article className="rounded-lg border border-line bg-surface p-5 shadow-paper">
+              <LockKeyhole
+                aria-hidden="true"
+                className="h-5 w-5 text-accent"
+                strokeWidth={1.75}
+              />
+              <h3 className="mt-3 font-display text-h2 text-ink">
+                Superadmin con segundo factor (AAL2)
+              </h3>
+              <p className="mt-1.5 text-sm text-ink-2">
+                El acceso administrativo exige verificación en dos pasos. Las
+                políticas de la base también lo exigen: no alcanza con una
+                sesión común para tocar cuentas o auditoría.
+              </p>
+            </article>
+
+            <article className="rounded-lg border border-line bg-surface p-5 shadow-paper">
+              <Users
+                aria-hidden="true"
+                className="h-5 w-5 text-accent"
+                strokeWidth={1.75}
+              />
+              <h3 className="mt-3 font-display text-h2 text-ink">
+                Soporte que deja rastro
+              </h3>
+              <p className="mt-1.5 text-sm text-ink-2">
+                La dueña aprueba, genera un código de un solo uso y el soporte
+                entra 15 minutos, hoy solo en escritura. Queda en “Registro de
+                Accesos”; al salir se cierra la sesión y el superadmin vuelve a
+                autenticarse.
+              </p>
+            </article>
+          </div>
+
+          <p className="mt-4 rounded-lg border border-line bg-surface-2/40 px-4 py-3 text-xs text-ink-2">
+            La comunicación entre GADU Control y GADU Turnos usa un canal
+            firmado con HMAC. Una sesión vencida no abre el panel privado,
+            tampoco en la navegación interna de la app.
+          </p>
         </section>
 
         {/* MERCADERÍA ----------------------------------------------------- */}
@@ -1188,8 +1309,9 @@ export default async function InicioPage({
             </h2>
             <p className="max-w-sm text-sm text-ink-2">
               Plan Freemium gratis para siempre. Pro y Premium se facturan
-              mensualmente, sin permanencia. Todos los planes incluyen el
-              sistema completo.
+              mensualmente, sin permanencia. Todos incluyen la libreta; cambia
+              el tamaño del equipo, los productos y la publicación de la
+              landing.
             </p>
           </div>
 
@@ -1209,6 +1331,12 @@ export default async function InicioPage({
               Canjealo en Mi suscripción
             </Link>
             .
+          </p>
+
+          <p className="mt-3 text-sm text-ink-2">
+            ¿Querés probar Pro? La prueba opt-in de 15 días no cambia tu plan,
+            no consume cupo y no pide tarjeta. Las condiciones vigentes se
+            muestran antes de activarla.
           </p>
 
           <p className="mt-6 rounded-lg border border-accent/20 bg-accent-soft/35 px-4 py-3 text-sm text-ink-2">
@@ -1242,7 +1370,7 @@ export default async function InicioPage({
             </h2>
 
             <div>
-              {FAQ.map((item) => (
+              {preguntas.map((item) => (
                 <details
                   key={item.pregunta}
                   className="group border-b border-line py-4 first:border-t"
@@ -1308,8 +1436,9 @@ export default async function InicioPage({
                 </h2>
                 <p className="mt-3 max-w-prose text-sm text-ink-2">
                   La dueña muestra cómo publica, comparte el catálogo, cobra y
-                  cierra la caja. Sin sonido obligatorio: podés mirarlo con los
-                  subtítulos.
+                  cierra la caja. También vas a ver el acceso por roles, la
+                  Bóveda y el soporte auditado. Sin sonido obligatorio: podés
+                  mirarlo con los subtítulos.
                 </p>
                 <Link
                   href={registroHref}

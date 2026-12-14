@@ -5,8 +5,8 @@
  * en Términos, Privacidad, Cookies o Aviso Legal.
  */
 
-export const TERMINOS_VERSION = "2026-12-06";
-export const LEGAL_ACTUALIZADO = "6 de diciembre de 2026";
+export const TERMINOS_VERSION = "2026-12-13";
+export const LEGAL_ACTUALIZADO = "13 de diciembre de 2026";
 
 export const TITULAR = {
   nombre: "Franco S. Maldonado (Jacinto Cards)",

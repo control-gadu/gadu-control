@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 /**
- * Tramo A — /inicio con sesión, acceso desde la app y 10 FAQ.
+ * /inicio con sesión, acceso desde la app, FAQ y bloque de seguridad.
  * Sin SQL: sólo contrato de UI.
  */
 
@@ -14,10 +14,10 @@ const inicio = leer("src/app/inicio/page.tsx");
 const acceso = leer("src/components/landing/inicio-acceso.tsx");
 const railNav = leer("src/components/layout/rail-nav.tsx");
 
-test("/inicio tiene exactamente 10 preguntas frecuentes", () => {
+test("/inicio incluye las preguntas frecuentes comerciales y de seguridad", () => {
   assert.equal(
     (inicio.match(/pregunta:\s*(?:"|\n)/g) ?? []).length,
-    10,
+    16,
   );
   assert.match(inicio, /¿Pueden cargarme el catálogo\?/);
   assert.match(inicio, /enviar fotos, Excel o CSV/);
@@ -25,6 +25,20 @@ test("/inicio tiene exactamente 10 preguntas frecuentes", () => {
   assert.match(inicio, /cotiza a mano/);
   assert.match(inicio, /¿Cómo pido soporte o reporto una falla\?/);
   assert.match(inicio, /ticket/);
+  assert.match(inicio, /¿Qué incluye la prueba Pro\?/);
+  assert.match(inicio, /¿Qué es Founder\?/);
+});
+
+test("/inicio explica seguridad, soporte y límites reales", () => {
+  assert.match(inicio, /id="seguridad"/);
+  assert.match(inicio, /segundo factor/i);
+  assert.match(inicio, /15 minutos/);
+  assert.match(inicio, /solo en escritura/i);
+  assert.match(inicio, /Registro de\s+Accesos/);
+  assert.match(inicio, /IndexedDB no está cifrada/i);
+  assert.match(inicio, /Bóveda/);
+  assert.match(inicio, /vista previa/i);
+  assert.match(inicio, /landing publicada|publicar/i);
 });
 
 test("/inicio usa el acceso sensible a sesión sin bloquear la landing", () => {

@@ -5,7 +5,8 @@ import { ArrowLeft, ArrowRight, ShieldCheck, Store } from "lucide-react";
 import { DemoPanel } from "@/components/demo/demo-panel";
 import { buttonVariants } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format";
-import { PLANES_COMERCIALES } from "@/lib/planesComerciales";
+import { cargarPlanesLanding } from "@/lib/landingCache";
+import { combinarPlanes } from "@/lib/planesComerciales";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -32,8 +33,9 @@ async function obtenerDemoPublicado() {
 }
 
 export default async function DemoPage() {
-  const planFreemium = PLANES_COMERCIALES[0];
-  const planPro = PLANES_COMERCIALES[1];
+  const planes = combinarPlanes(await cargarPlanesLanding());
+  const planFreemium = planes[0];
+  const planPro = planes[1];
   const demoPublicado = await obtenerDemoPublicado();
 
   return (
@@ -126,6 +128,12 @@ export default async function DemoPage() {
 
       <footer className="border-t border-line/70 py-6 text-center text-xs text-ink-3">
         <p>GADU Control · demo de solo lectura · datos ficticios</p>
+        <nav aria-label="Legales" className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1">
+          <Link href="/terminos" className="hover:text-ink hover:underline">Términos</Link>
+          <Link href="/privacidad" className="hover:text-ink hover:underline">Privacidad</Link>
+          <Link href="/cookies" className="hover:text-ink hover:underline">Cookies</Link>
+          <Link href="/aviso-legal" className="hover:text-ink hover:underline">Aviso legal</Link>
+        </nav>
       </footer>
     </div>
   );

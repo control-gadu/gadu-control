@@ -81,7 +81,8 @@ export default function AvisoLegalPage() {
         {
           titulo: "Soporte y acceso excepcional",
           parrafos: [
-            "El superadmin no accede de forma permanente a la contabilidad de un negocio. El soporte sólo puede abrir una sesión temporal con aprobación de la dueña, código de un solo uso, límite de 15 minutos y registro de auditoría.",
+            "El superadmin no accede de forma permanente a la contabilidad de un negocio y requiere una sesión con segundo factor verificado para operar. El soporte sólo puede abrir una sesión temporal con aprobación de la dueña, código de un solo uso, límite de 15 minutos y registro de auditoría.",
+            "Hoy el acceso de soporte es solo de escritura; el modo de solo lectura todavía no está habilitado. Al terminar, la sesión asistida se cierra y el superadmin debe autenticarse de nuevo. No se conservan tokens de retorno del superadmin en el navegador de la cuenta asistida.",
             "La dueña puede revisar esos accesos en “Registro de Accesos”. El acceso de soporte no implica venta, cesión ni uso comercial de los datos.",
           ],
         },

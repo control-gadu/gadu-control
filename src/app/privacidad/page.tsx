@@ -38,6 +38,7 @@ export default function PrivacidadPage() {
             "Datos de la suscripción: plan, estado, vencimiento, saldo prepago, cupones y comprobantes de transferencia.",
             "Datos del catálogo público: favoritos agregados, búsquedas sin resultado, votos en sondeos, reacciones de testeo y mensajes privados de hasta 140 caracteres.",
             "Datos de soporte: solicitudes, código de un solo uso, impersonaciones y registros de auditoría.",
+            "Datos del portal de soporte y de la carga de catálogo: nombre, email o WhatsApp de contacto, modalidad, cantidad estimada, comentarios y estado del ticket.",
             "Datos técnicos: registros de error, seguridad, dirección IP y metadatos de infraestructura de los proveedores.",
           ],
         },
@@ -68,6 +69,7 @@ export default function PrivacidadPage() {
           titulo: "Conservación y eliminación",
           parrafos: [
             "Conservamos los datos mientras la cuenta esté activa y durante el tiempo necesario para obligaciones legales, respaldos y resolución de controversias.",
+            "El acceso offline cacheado se conserva hasta 7 días. La copia local en IndexedDB no se borra automáticamente al cerrar sesión: se elimina con “Borrar datos del dispositivo” o limpiando los datos del navegador.",
             "La baja se solicita por correo a " +
               TITULAR.email +
               ". No hay un borrado automático de todos los datos locales: la copia del dispositivo se elimina con “Borrar datos del dispositivo” o limpiando los datos del navegador.",
@@ -77,15 +79,16 @@ export default function PrivacidadPage() {
         {
           titulo: "Seguridad",
           parrafos: [
-            "Aplicamos HTTPS, autenticación de Supabase, separación por negocio mediante RLS, roles y auditoría de soporte. Ningún sistema es infalible; si detectás un incidente, escribinos de inmediato.",
-            "No usamos cifrado de extremo a extremo. La copia local en IndexedDB no está cifrada. La Bóveda de Contabilidad usa PIN y, opcionalmente, biometría local como control de acceso, no como cifrado de la base. Protegé el dispositivo y la cuenta.",
+            "Aplicamos HTTPS, autenticación de Supabase, separación por negocio mediante RLS, roles, segundo factor para el superadmin y auditoría de soporte. Ningún sistema es infalible; si detectás un incidente, escribinos de inmediato.",
+            "El soporte se presta con aprobación de la dueña, código de un solo uso, límite de 15 minutos y auditoría. Hoy el acceso es solo de escritura; el modo de solo lectura todavía no está habilitado. Al terminar, la sesión asistida se cierra y el superadmin debe autenticarse de nuevo. No guardamos tokens de retorno del superadmin en el navegador de la cuenta asistida.",
+            "No usamos cifrado de extremo a extremo. La copia local en IndexedDB no está cifrada. El acceso cacheado para abrir sin conexión se conserva hasta 7 días. La Bóveda de Contabilidad usa PIN y, opcionalmente, biometría local como control de acceso, no como cifrado de la base. Protegé el dispositivo y la cuenta.",
           ],
         },
         {
           titulo: "Acceso de soporte",
           parrafos: [
             "El superadmin no accede de forma permanente a la contabilidad. Puede abrir una sesión temporal sólo con una solicitud aprobada por la dueña, un código de un solo uso, un límite de 15 minutos y un registro de auditoría.",
-            "La dueña puede revisar esos accesos en “Registro de Accesos”. El acceso de soporte no implica venta ni cesión de datos.",
+            "La dueña puede revisar esos accesos en “Registro de Accesos”. El acceso de soporte no implica venta ni cesión de datos. Al cerrar el soporte se cierra la sesión asistida y el superadmin debe reautenticarse.",
           ],
         },
         {
