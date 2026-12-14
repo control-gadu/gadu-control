@@ -17,6 +17,7 @@ import {
   Package,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
   Share2,
   Trash2,
@@ -54,11 +55,26 @@ import {
   actualizarVisibilidadProducto,
   crearProductoLocal,
   eliminarProductoLocal,
+  eliminarProductosLocal,
+  restaurarProductoLocal,
   useProductos,
+  useProductosPapelera,
+  vaciarPapeleraLocal,
 } from "@/hooks/useData";
 import { sincronizarAhora } from "@/db/syncEngine";
 import { CATEGORIAS_PRODUCTO } from "@/lib/constants";
-import { construirCopiaProducto, estadoVisibilidad, etiquetaVisibilidad } from "@/lib/producto";
+import {
+  construirCopiaProducto,
+  estadoVisibilidad,
+  etiquetaVisibilidad,
+  filtrarProductosPorVista,
+  type VistaCatalogoProductos,
+} from "@/lib/producto";
+import {
+  costoFaltante,
+  textoActualizacion,
+  tituloActualizacion,
+} from "@/lib/productoIndicadores";
 import {
   estadoFotoProducto,
   filtrarProductosPorFoto,
@@ -157,6 +173,13 @@ export default function ProductosPage() {
   const [soloSinFoto, setSoloSinFoto] = useState(false);
   // Fase 63: revisar todo lo que no está en verde (rojo + amarillo).
   const [soloRevisarFotos, setSoloRevisarFotos] = useState(false);
+  const [vistaCatalogo, setVistaCatalogo] =
+    useState<VistaCatalogoProductos>("publicados");
+  const [seleccionados, setSeleccionados] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const [loteAEliminar, setLoteAEliminar] = useState<Producto[] | null>(null);
+  const [eliminandoLote, setEliminandoLote] = useState(false);
   const [modalAbierto, setModalAbierto] = useState(false);
   const [aperturas, setAperturas] = useState(0);
   const [enEdicion, setEnEdicion] = useState<Producto | null>(null);
@@ -168,6 +191,12 @@ export default function ProductosPage() {
   const [duplicandoId, setDuplicandoId] = useState<string | null>(null);
   /** Modal de conversión al Plan Pro (tope de 30 productos). */
   const [planProAbierto, setPlanProAbierto] = useState(false);
+  /** Vista de papelera (solo dueña/admin). */
+  const [vistaPapelera, setVistaPapelera] = useState(false);
+  const [restaurandoId, setRestaurandoId] = useState<string | null>(null);
+  const [vaciarPapeleraAbierto, setVaciarPapeleraAbierto] = useState(false);
+  const [vaciandoPapelera, setVaciandoPapelera] = useState(false);
+  const productosPapelera = useProductosPapelera();
 
   const categorias = useMemo(() => {
     return construirCategorias(
@@ -176,9 +205,15 @@ export default function ProductosPage() {
     );
   }, [productos]);
 
+  const productosOcultos = useMemo(
+    () => filtrarProductosPorVista(productos, "ocultos"),
+    [productos],
+  );
+  const productosPublicadosCount = productos.length - productosOcultos.length;
+
   const filtrados = useMemo(() => {
     const termino = busqueda.trim().toLowerCase();
-    return productos
+    return filtrarProductosPorVista(productos, vistaCatalogo)
       .filter((producto) => {
         const coincideTexto =
           !termino ||
@@ -203,6 +238,7 @@ export default function ProductosPage() {
       });
   }, [
     productos,
+    vistaCatalogo,
     busqueda,
     categoria,
     orden,
@@ -210,6 +246,35 @@ export default function ProductosPage() {
     soloSinFoto,
     soloRevisarFotos,
   ]);
+
+  // La selección pertenece al listado actual: al cambiar búsqueda, filtros o
+  // vista se limpia para no dar de baja productos que ya no se están mirando.
+  useEffect(() => {
+    setSeleccionados(new Set());
+  }, [
+    busqueda,
+    categoria,
+    orden,
+    soloStockBajo,
+    soloSinFoto,
+    soloRevisarFotos,
+    vistaCatalogo,
+  ]);
+
+  useEffect(() => {
+    setSeleccionados((previos) => {
+      if (previos.size === 0) return previos;
+      const ids = new Set(filtrados.map((producto) => producto.id));
+      const siguiente = new Set(
+        [...previos].filter((id) => ids.has(id)),
+      );
+      return siguiente.size === previos.size ? previos : siguiente;
+    });
+  }, [filtrados]);
+
+  const todosSeleccionados =
+    filtrados.length > 0 &&
+    filtrados.every((producto) => seleccionados.has(producto.id));
 
   const abrirNuevo = () => {
     // Defensa en profundidad: la UI ya oculta el botón, pero un handler
@@ -550,6 +615,113 @@ export default function ProductosPage() {
     }
   };
 
+  const toggleSeleccion = (productoId: string) => {
+    setSeleccionados((previos) => {
+      const siguiente = new Set(previos);
+      if (siguiente.has(productoId)) siguiente.delete(productoId);
+      else siguiente.add(productoId);
+      return siguiente;
+    });
+  };
+
+  const seleccionarTodos = () => {
+    if (todosSeleccionados) {
+      setSeleccionados(new Set());
+      return;
+    }
+    setSeleccionados(new Set(filtrados.map((producto) => producto.id)));
+  };
+
+  const pedirEliminarLote = () => {
+    if (!esAdmin) return;
+    const lote = filtrados.filter((producto) =>
+      seleccionados.has(producto.id),
+    );
+    if (lote.length === 0) return;
+    setLoteAEliminar(lote);
+  };
+
+  const confirmarEliminacionLote = async () => {
+    if (!esAdmin || !loteAEliminar || loteAEliminar.length === 0) return;
+    setEliminandoLote(true);
+    try {
+      const bajas = await eliminarProductosLocal(
+        loteAEliminar.map((producto) => producto.id),
+      );
+      toast({
+        title: "Productos dados de baja",
+        description: `${bajas} producto${bajas === 1 ? "" : "s"} pasaron a la papelera. Las ventas y el historial quedan intactos.`,
+        tone: "success",
+      });
+      setSeleccionados(new Set());
+      setLoteAEliminar(null);
+    } catch (fallo) {
+      toast({
+        title: "No pudimos dar de baja los productos",
+        description:
+          fallo instanceof Error
+            ? fallo.message
+            : "Probá de nuevo en unos segundos.",
+        tone: "error",
+      });
+    } finally {
+      setEliminandoLote(false);
+    }
+  };
+
+  const republicarProducto = async (producto: Producto) => {
+    if (!esAdmin || restaurandoId) return;
+    setRestaurandoId(producto.id);
+    try {
+      await restaurarProductoLocal(producto.id, limiteProductos);
+      toast({
+        title: "Producto republicado",
+        description: `${producto.nombre} volvió al catálogo.`,
+        tone: "success",
+      });
+    } catch (fallo) {
+      toast({
+        title: "No pudimos republicar el producto",
+        description:
+          fallo instanceof Error
+            ? fallo.message
+            : "Probá de nuevo en unos segundos.",
+        tone: "error",
+      });
+    } finally {
+      setRestaurandoId(null);
+    }
+  };
+
+  const confirmarVaciarPapelera = async () => {
+    if (!esAdmin || vaciandoPapelera) return;
+    setVaciandoPapelera(true);
+    try {
+      const cantidad = await vaciarPapeleraLocal();
+      toast({
+        title: cantidad > 0 ? "Papelera vaciada" : "La papelera ya estaba vacía",
+        description:
+          cantidad > 0
+            ? `${cantidad} producto${cantidad === 1 ? "" : "s"} eliminado${cantidad === 1 ? "" : "s"} definitivamente. Las ventas y el historial quedan intactos.`
+            : "No había productos para eliminar.",
+        tone: "success",
+      });
+      setVaciarPapeleraAbierto(false);
+      setSeleccionados(new Set());
+    } catch (fallo) {
+      toast({
+        title: "No pudimos vaciar la papelera",
+        description:
+          fallo instanceof Error
+            ? fallo.message
+            : "Probá de nuevo en unos segundos.",
+        tone: "error",
+      });
+    } finally {
+      setVaciandoPapelera(false);
+    }
+  };
+
   if (!negocio.modulos.catalogo) {
     return (
       <div className="space-y-6 pb-8">
@@ -562,6 +734,120 @@ export default function ProductosPage() {
             siguen guardados y podés reactivarlo cuando quieras.
           </p>
         </Card>
+      </div>
+    );
+  }
+
+  if (vistaPapelera && esAdmin) {
+    return (
+      <div className="space-y-6 pb-8">
+        <PageHeader
+          eyebrow="Catálogo"
+          title="Papelera"
+          subtitle="Productos dados de baja. No aparecen en el catálogo ni ocupan el tope del plan; podés republicarlos cuando tengas lugar."
+          action={
+            <>
+              {productosPapelera.length > 0 ? (
+                <Button
+                  variant="danger"
+                  onClick={() => setVaciarPapeleraAbierto(true)}
+                  disabled={vaciandoPapelera}
+                  iconLeft={<Trash2 className="h-4 w-4" aria-hidden="true" />}
+                >
+                  Vaciar papelera
+                </Button>
+              ) : null}
+              <Button
+                variant="outline"
+                onClick={() => setVistaPapelera(false)}
+                iconLeft={<Package className="h-4 w-4" aria-hidden="true" />}
+              >
+                Volver a productos
+              </Button>
+            </>
+          }
+        />
+
+        {productosPapelera.length === 0 ? (
+          <EmptyState
+            icon={Package}
+            title="La papelera está vacía"
+            description="Los productos que des de baja van a aparecer acá para poder recuperarlos."
+          />
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {productosPapelera.map((producto) => (
+              <li key={producto.id} className="min-w-0">
+                <Card className="h-full">
+                  <div className="flex h-full flex-col gap-3 p-4 md:p-5">
+                    <div className="flex items-start gap-3">
+                      {(producto.imagen_url ?? producto.imagenes?.[0]) ? (
+                        <img
+                          src={(producto.imagen_url ?? producto.imagenes?.[0]) as string}
+                          alt=""
+                          aria-hidden="true"
+                          loading="lazy"
+                          className="h-11 w-11 shrink-0 rounded-md border border-line object-cover"
+                        />
+                      ) : (
+                        <Monograma nombre={producto.nombre} size={44} />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <h2 className="line-clamp-2 font-semibold leading-snug text-ink">
+                          {producto.nombre}
+                        </h2>
+                        <p className="truncate text-sm text-ink-3">
+                          {producto.categoria}
+                          {producto.codigo ? (
+                            <span className="ml-1.5 font-mono text-xs text-ink-3">
+                              · {producto.codigo}
+                            </span>
+                          ) : null}
+                        </p>
+                        <Badge tone="neutral" className="mt-2">
+                          Dado de baja
+                        </Badge>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 border-t border-line pt-2">
+                      <span className="min-w-0">
+                        <span className="amount text-[1.35rem] text-ink">
+                          {formatMoney(producto.precio_venta)}
+                        </span>
+                        <span className="ml-2 text-xs text-ink-3">
+                          Stock {producto.stock_actual}
+                        </span>
+                      </span>
+                      <Button
+                        size="sm"
+                        onClick={() => void republicarProducto(producto)}
+                        loading={restaurandoId === producto.id}
+                        disabled={Boolean(restaurandoId)}
+                        iconLeft={<RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />}
+                      >
+                        Republicar
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ConfirmDialog
+          open={vaciarPapeleraAbierto}
+          title="¿Vaciar la papelera?"
+          description={`Se eliminarán definitivamente ${productosPapelera.length} producto${productosPapelera.length === 1 ? "" : "s"}. Esta acción no se puede deshacer. Las ventas y su historial se conservan, pero se perderán combos, favoritos, testeos, promociones, eventos, tráfico y tenencia que apunten a esos productos.`}
+          confirmLabel="Vaciar papelera"
+          cancelLabel="Cancelar"
+          tone="danger"
+          loading={vaciandoPapelera}
+          onConfirm={confirmarVaciarPapelera}
+          onClose={() => {
+            if (!vaciandoPapelera) setVaciarPapeleraAbierto(false);
+          }}
+        />
       </div>
     );
   }
@@ -647,6 +933,17 @@ export default function ProductosPage() {
                 Nuevo producto
               </Button>
             </>
+          ) : null}
+
+          {esAdmin ? (
+            <Button
+              variant="outline"
+              onClick={() => setVistaPapelera(true)}
+              className="w-full justify-center gap-2 md:w-auto"
+              iconLeft={<RotateCcw className="h-4 w-4" aria-hidden="true" />}
+            >
+              Papelera{productosPapelera.length > 0 ? ` (${productosPapelera.length})` : ""}
+            </Button>
           ) : null}
 
           <MasAcciones>
@@ -738,6 +1035,84 @@ export default function ProductosPage() {
       ) : null}
 
       <div className="space-y-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            role="tablist"
+            aria-label="Vista de productos"
+            className="flex flex-wrap gap-1.5"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={vistaCatalogo === "publicados"}
+              onClick={() => setVistaCatalogo("publicados")}
+              className={cn(
+                "focus-ring min-h-[36px] rounded-sm border px-3 py-1.5 text-sm font-semibold transition-colors",
+                vistaCatalogo === "publicados"
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-line bg-surface text-ink-2 hover:bg-surface-2",
+              )}
+            >
+              Publicados ({productosPublicadosCount})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={vistaCatalogo === "ocultos"}
+              onClick={() => setVistaCatalogo("ocultos")}
+              className={cn(
+                "focus-ring min-h-[36px] gap-1.5 rounded-sm border px-3 py-1.5 text-sm font-semibold transition-colors",
+                vistaCatalogo === "ocultos"
+                  ? "border-ink bg-ink text-paper"
+                  : "border-line bg-surface text-ink-2 hover:bg-surface-2",
+              )}
+            >
+              <EyeOff aria-hidden="true" className="mr-1.5 inline h-3.5 w-3.5" />
+              Ocultos ({productosOcultos.length})
+            </button>
+          </div>
+
+          {esAdmin && filtrados.length > 0 ? (
+            <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-semibold text-ink-2">
+              <input
+                type="checkbox"
+                checked={todosSeleccionados}
+                onChange={seleccionarTodos}
+                className="h-4 w-4 accent-accent"
+              />
+              Seleccionar todos ({filtrados.length})
+            </label>
+          ) : null}
+        </div>
+
+        {esAdmin && seleccionados.size > 0 ? (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface-2/60 px-3 py-2"
+          >
+            <p className="text-sm font-semibold text-ink">
+              {seleccionados.size} producto{seleccionados.size === 1 ? "" : "s"} seleccionado{seleccionados.size === 1 ? "" : "s"}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setSeleccionados(new Set())}
+              >
+                Limpiar selección
+              </Button>
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={pedirEliminarLote}
+                iconLeft={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+              >
+                Dar de baja seleccionados
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="min-w-0 flex-1">
             <Field label="Buscar en el catálogo" htmlFor="buscar-producto">
@@ -895,6 +1270,34 @@ export default function ProductosPage() {
               ) : undefined
             }
           />
+        ) : vistaCatalogo === "ocultos" && productosOcultos.length === 0 ? (
+          <EmptyState
+            icon={EyeOff}
+            title="No hay productos ocultos"
+            description="Los productos que ocultes del catálogo público van a aparecer acá para poder mostrarlos de nuevo."
+            action={
+              <Button
+                variant="outline"
+                onClick={() => setVistaCatalogo("publicados")}
+              >
+                Ver publicados
+              </Button>
+            }
+          />
+        ) : vistaCatalogo === "publicados" && productosPublicadosCount === 0 ? (
+          <EmptyState
+            icon={EyeOff}
+            title="No hay productos publicados"
+            description="Todos los productos activos están ocultos del catálogo público. Podés mostrarlos desde la vista Ocultos."
+            action={
+              <Button
+                variant="outline"
+                onClick={() => setVistaCatalogo("ocultos")}
+              >
+                Ver ocultos
+              </Button>
+            }
+          />
         ) : (
           <EmptyState
             icon={Search}
@@ -934,15 +1337,35 @@ export default function ProductosPage() {
             const { resumenCuotas } = preciosProducto(producto);
             // Fase 56: visibilidad pública (oculto / oculto hasta / visible).
             const visibilidad = estadoVisibilidad(producto);
+            const esOculto = visibilidad === "oculto";
             const estadoFoto = estadoFotoProducto(producto);
-            const etiquetaOculto =
-              visibilidad === "oculto" ? etiquetaVisibilidad(producto) : null;
+            const etiquetaOculto = esOculto
+              ? etiquetaVisibilidad(producto)
+              : null;
+            const sinCosto = costoFaltante(producto, esAdmin);
+            const actualizacion = textoActualizacion(producto);
+            const tituloFechaActualizacion = tituloActualizacion(producto);
 
             return (
               <li key={producto.id} className="min-w-0">
-                <Card className="h-full">
+                <Card
+                  className={cn(
+                    "h-full",
+                    esOculto && "border-dashed bg-surface-2/40",
+                    sinCosto && "border-amber/60 bg-amber-soft/20",
+                  )}
+                >
                   <div className="p-4 md:p-5 flex h-full flex-col gap-3">
                     <div className="flex items-start gap-3">
+                      {esAdmin ? (
+                        <input
+                          type="checkbox"
+                          checked={seleccionados.has(producto.id)}
+                          onChange={() => toggleSeleccion(producto.id)}
+                          aria-label={`Seleccionar ${producto.nombre}`}
+                          className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-accent"
+                        />
+                      ) : null}
                       {(producto.imagen_url ?? producto.imagenes?.[0]) ? (
                         <img
                           src={
@@ -1007,6 +1430,27 @@ export default function ProductosPage() {
                             {etiquetaOculto}
                           </p>
                         ) : null}
+                        {sinCosto ? (
+                          <p className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1 rounded-full border border-amber/40 bg-amber-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber">
+                              <AlertTriangle
+                                className="h-3 w-3"
+                                strokeWidth={2}
+                                aria-hidden="true"
+                              />
+                              Sin costo
+                            </span>
+                            <span className="text-[10px] font-medium text-amber">
+                              Cargá el costo para ver margen.
+                            </span>
+                          </p>
+                        ) : null}
+                        <p
+                          className="mt-1 text-[10px] text-ink-3"
+                          title={tituloFechaActualizacion}
+                        >
+                          {actualizacion}
+                        </p>
                         {etiquetas.length > 0 || oferta ? (
                           <div className="flex flex-wrap gap-1">
                             {etiquetas.includes("nuevo") ? (
@@ -1285,6 +1729,24 @@ export default function ProductosPage() {
         onConfirm={confirmarEliminacion}
         onClose={() => {
           if (!eliminando) setAEliminar(null);
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(loteAEliminar)}
+        title="¿Dar de baja los productos seleccionados?"
+        description={
+          loteAEliminar
+            ? `${loteAEliminar.length} producto${loteAEliminar.length === 1 ? "" : "s"} dejarán de aparecer en el catálogo y pasarán a la papelera. Las ventas y el historial quedan intactos. Los combos que los usen pueden dejar de mostrarse.`
+            : ""
+        }
+        confirmLabel="Dar de baja seleccionados"
+        cancelLabel="Cancelar"
+        tone="danger"
+        loading={eliminandoLote}
+        onConfirm={confirmarEliminacionLote}
+        onClose={() => {
+          if (!eliminandoLote) setLoteAEliminar(null);
         }}
       />
     </div>

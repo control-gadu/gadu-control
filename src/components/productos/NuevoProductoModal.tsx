@@ -19,6 +19,7 @@ import { construirCategorias } from "@/components/productos/categorias";
 import {
   actualizarProductoLocal,
   crearProductoLocal,
+  useCodigosProductoSku,
   useProductos,
 } from "@/hooks/useData";
 import { CATEGORIAS_PRODUCTO } from "@/lib/constants";
@@ -96,6 +97,7 @@ export function NuevoProductoModal({
   const { toast } = useToast();
   const { negocioId, esAdmin } = useAcceso();
   const { productos } = useProductos();
+  const codigosSku = useCodigosProductoSku();
   const archivoRef = useRef<HTMLInputElement>(null);
   const esEdicion = Boolean(producto);
 
@@ -271,6 +273,17 @@ export function NuevoProductoModal({
       : esAdmin && ventaNumero > 0 && costoNumero >= ventaNumero
         ? "El costo es igual o mayor al precio de contado: no hay margen."
         : null;
+
+  const skuNormalizado = normalizarCodigo(codigo);
+  const skuDuplicado = Boolean(
+    skuNormalizado &&
+      codigoEnUso(codigosSku, skuNormalizado, producto?.id),
+  );
+
+  const generarSku = () => {
+    setCodigo(codigoAutomatico(nombre, categoria, codigosSku));
+    setError("");
+  };
 
   const ocupado = guardando || subiendoFoto;
 
@@ -475,9 +488,9 @@ export function NuevoProductoModal({
       );
       return;
     }
-    if (codigoEnUso(productos, codigoNormalizado, producto?.id)) {
+    if (codigoEnUso(codigosSku, codigoNormalizado, producto?.id)) {
       setError(
-        `El código ${codigoNormalizado} ya lo usa otro producto.`,
+        `El código ${codigoNormalizado} ya lo usa otro producto. Generá uno nuevo para guardar.`,
       );
       return;
     }
@@ -855,15 +868,34 @@ export function NuevoProductoModal({
                 type="button"
                 variant="outline"
                 size="md"
-                onClick={() =>
-                  setCodigo(codigoAutomatico(nombre, categoria, productos))
-                }
+                onClick={generarSku}
                 title="Generar un código único"
                 className="shrink-0"
               >
                 Generar
               </Button>
             </div>
+            {skuDuplicado ? (
+              <p
+                role="alert"
+                className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-danger/30 bg-danger-soft/40 px-2.5 py-2 text-xs text-danger"
+              >
+                <AlertTriangle
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 shrink-0"
+                  strokeWidth={2}
+                />
+                El código {skuNormalizado} ya está en uso. Generá uno nuevo
+                para poder guardar.
+                <button
+                  type="button"
+                  onClick={generarSku}
+                  className="focus-ring font-semibold underline underline-offset-2"
+                >
+                  Generar SKU nuevo
+                </button>
+              </p>
+            ) : null}
           </Field>
 
           <Field

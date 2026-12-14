@@ -68,6 +68,10 @@ import {
 } from "@/lib/supabase/client";
 import type { CuotaCalculada } from "@/lib/cuotasCalculator";
 import { codigoAutomatico, codigoEnUso, normalizarCodigo } from "@/lib/producto";
+import {
+  esProductoEnPapelera,
+  filtrarProductosPapelera,
+} from "@/lib/productosPapelera";
 import { esUuid, normalizarEtiquetas } from "@/lib/catalogo";
 import { aplicarReprogramacion, sanitizarNotaPromesa } from "@/lib/reprogramacion";
 import type {
@@ -716,6 +720,42 @@ export function useClienteDetalle(id: string | null | undefined): {
 /* Catálogo y ventas                                                          */
 /* -------------------------------------------------------------------------- */
 
+export interface CodigoProductoSku {
+  id: string;
+  codigo: string | null;
+}
+
+/**
+ * Códigos de TODOS los productos del negocio para generar/validar SKU.
+ *
+ * No usa `useProductos()` porque ese hook excluye inactivos y pausados por
+ * plan. El índice único de `productos` sí los incluye, así que el generador
+ * debe verlos para no sugerir un código que después el guardado rechaza.
+ *
+ * Devuelve sólo `{ id, codigo }`: no expone costos ni otros datos sensibles.
+ * Incluye activos, pausados, inactivos y ocultos.
+ */
+export function useCodigosProductoSku(): CodigoProductoSku[] {
+  const { negocioId } = useAcceso();
+
+  const filas = useLiveQuery(async () => {
+    const productos = await db.productos.toArray();
+    return productos
+      .filter(
+        (producto) =>
+          !negocioId ||
+          !producto.negocio_id ||
+          producto.negocio_id === negocioId,
+      )
+      .map((producto) => ({
+        id: producto.id,
+        codigo: producto.codigo ?? null,
+      }));
+  }, [negocioId]);
+
+  return filas ?? [];
+}
+
 /** Catálogo activo, con alertas de stock y valorización. */
 export function useProductos(): {
   productos: Producto[];
@@ -784,6 +824,34 @@ export function useProductos(): {
     valorVentaInventario: datos?.valorVentaInventario ?? 0,
     error: error?.message ?? dbStatus.error,
   };
+}
+
+/**
+ * Productos en la papelera, solo para dueña/admin.
+ *
+ * No usa `useProductos()`: ese hook excluye inactivos, que son justamente los
+ * que hay que recuperar. Tampoco incluye los pausados por plan, que tienen su
+ * propia pantalla. Devuelve [] para empleadas/revendedoras para no exponer
+ * productos ni costos de la papelera.
+ */
+export function useProductosPapelera(): Producto[] {
+  const { esAdmin: esAdminActual, negocioId } = useAcceso();
+
+  const filas = useLiveQuery(async () => {
+    if (!esAdminActual) return [];
+    const productos = await db.productos.toArray();
+    const delNegocio = productos.filter(
+      (producto) =>
+        !negocioId ||
+        !producto.negocio_id ||
+        producto.negocio_id === negocioId,
+    );
+    return filtrarProductosPapelera(delNegocio).sort((a, b) =>
+      a.nombre.localeCompare(b.nombre, "es"),
+    );
+  }, [esAdminActual, negocioId]);
+
+  return filas ?? [];
 }
 
 /** Historial completo de ventas con cliente, cuotas e ítems resueltos. */
@@ -1825,6 +1893,144 @@ export async function eliminarClienteLocal(clienteId: string) {
   return db.transaction("rw", [db.clientes, db.sync_queue], async () => {
     await db.clientes.update(clienteId, { activo: false });
     await encolarOperacion("clientes", "UPDATE", clienteId, { activo: false });
+  });
+}
+
+/**
+ * Republica un producto de la papelera.
+ *
+ * Solo dueña/admin y solo si el plan tiene lugar. Los pausados por plan no se
+ * tocan desde acá: tienen su propia pantalla y su propio RPC. No borra ni
+ * modifica stock, ventas, precios ni fotografías.
+ */
+export async function restaurarProductoLocal(
+  productoId: string,
+  limiteProductos?: number | null,
+): Promise<Producto> {
+  const acceso = getAccesoActual();
+  if (!acceso || !esAdmin(normalizarRolEfectivo(acceso.rol))) {
+    throw new Error("Solo la dueña o un admin puede republicar productos.");
+  }
+
+  return db.transaction("rw", [db.productos, db.sync_queue], async () => {
+    const actual = await db.productos.get(productoId);
+    if (!actual) throw new Error("Producto no encontrado.");
+    if (!esProductoEnPapelera(actual)) {
+      throw new Error("El producto no está en la papelera.");
+    }
+
+    const activos = await db.productos
+      .filter(
+        (producto) =>
+          producto.activo !== false && producto.pausado_por_plan !== true,
+      )
+      .count();
+    if (
+      typeof limiteProductos === "number" &&
+      Number.isFinite(limiteProductos) &&
+      limiteProductos >= 0 &&
+      activos >= limiteProductos
+    ) {
+      throw new Error(
+        `Tu plan permite ${limiteProductos} producto${limiteProductos === 1 ? "" : "s"} activo${limiteProductos === 1 ? "" : "s"}. Mejorá el plan o dá de baja otro producto antes de republicar.`,
+      );
+    }
+
+    const actualizado: Producto = {
+      ...actual,
+      activo: true,
+      pausado_por_plan: false,
+      updated_at: new Date().toISOString(),
+    };
+    await db.productos.put(actualizado);
+    await encolarOperacion(
+      "productos",
+      "UPDATE",
+      productoId,
+      productoSinCostoParaCola(actualizado),
+    );
+    intentarSincronizarEnSegundoPlano();
+    return actualizado;
+  });
+}
+
+/**
+ * Vacía la papelera local: eliminación física solo de productos en papelera.
+ *
+ * - Solo dueña/admin.
+ * - Excluye pausados por plan.
+ * - No toca ventas, venta_items, cuotas ni pagos: el historial queda igual.
+ * - Encola DELETE para que Supabase aplique sus cascadas (combos, favoritos,
+ *   testeos, promociones, eventos, tráfico y tenencia).
+ *
+ * `syncEngine.ts` ya tiene la rama DELETE; no requiere cambios.
+ */
+export async function vaciarPapeleraLocal(): Promise<number> {
+  const acceso = getAccesoActual();
+  if (!acceso || !esAdmin(normalizarRolEfectivo(acceso.rol))) {
+    throw new Error("Solo la dueña o un admin puede vaciar la papelera.");
+  }
+
+  return db.transaction("rw", [db.productos, db.sync_queue], async () => {
+    const todos = await db.productos.toArray();
+    const papelera = filtrarProductosPapelera(todos).filter(
+      (producto) =>
+        !acceso.negocioId ||
+        !producto.negocio_id ||
+        producto.negocio_id === acceso.negocioId,
+    );
+
+    for (const producto of papelera) {
+      await db.productos.delete(producto.id);
+      await encolarOperacion("productos", "DELETE", producto.id, {
+        id: producto.id,
+      });
+    }
+    if (papelera.length > 0) intentarSincronizarEnSegundoPlano();
+    return papelera.length;
+  });
+}
+
+/**
+ * Baja lógica en lote, solo para dueña/admin.
+ *
+ * No borra filas ni toca ventas/historial: marca `activo: false` y encola un
+ * UPDATE por producto. Los pausados por plan no se tocan.
+ */
+export async function eliminarProductosLocal(
+  productoIds: readonly string[],
+): Promise<number> {
+  const acceso = getAccesoActual();
+  if (!acceso || !esAdmin(normalizarRolEfectivo(acceso.rol))) {
+    throw new Error("Solo la dueña o un admin puede dar de baja productos en lote.");
+  }
+
+  const ids = [...new Set(productoIds.filter(Boolean))];
+  if (ids.length === 0) return 0;
+
+  return db.transaction("rw", [db.productos, db.sync_queue], async () => {
+    let bajas = 0;
+    for (const productoId of ids) {
+      const actual = await db.productos.get(productoId);
+      if (!actual || actual.activo === false || actual.pausado_por_plan === true) {
+        continue;
+      }
+      const actualizado: Producto = {
+        ...actual,
+        activo: false,
+        updated_at: new Date().toISOString(),
+      };
+      await db.productos.put(actualizado);
+      await encolarOperacion(
+        "productos",
+        "UPDATE",
+        productoId,
+        productoSinCostoParaCola(actualizado),
+      );
+      bajas += 1;
+    }
+    if (bajas > 0) intentarSincronizarEnSegundoPlano();
+    return bajas;
   });
 }
 

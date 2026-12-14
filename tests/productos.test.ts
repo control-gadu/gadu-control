@@ -10,6 +10,10 @@ import {
   prefijoCodigo,
 } from "../src/lib/producto.ts";
 import { construirCategorias } from "../src/components/productos/categorias.ts";
+import {
+  esProductoEnPapelera,
+  estadoProductoCatalogo,
+} from "../src/lib/productosPapelera.ts";
 
 /**
  * Helpers puros del panel de productos (Fase 10).
@@ -71,6 +75,16 @@ test("construirCategorias suma, deduplica, ignora vacías y ordena", () => {
 
   assert.deepEqual(construirCategorias(["Único"], []), ["Único"]);
   assert.deepEqual(construirCategorias([], []), []);
+});
+
+test("la papelera no confunde un oculto con un dado de baja", () => {
+  assert.equal(estadoProductoCatalogo({ activo: true, oculto: true }), "activo");
+  assert.equal(esProductoEnPapelera({ activo: true, oculto: true }), false);
+  assert.equal(esProductoEnPapelera({ activo: false }), true);
+  assert.equal(
+    esProductoEnPapelera({ activo: false, pausado_por_plan: true }),
+    false,
+  );
 });
 
 /* -------------------------------------------------------------------------- */
@@ -229,6 +243,21 @@ test("codigoAutomatico arranca en 001 y evita colisiones", () => {
 test("codigoAutomatico no repite aunque el original use minúsculas", () => {
   const existentes = [{ codigo: "calz-001" }, { codigo: "CALZ-002" }];
   assert.equal(codigoAutomatico("Zapatillas", "Calzado", existentes), "CALZ-003");
+});
+
+test("codigoAutomatico considera SKU de productos pausados e inactivos", () => {
+  const existentes = [
+    { id: "activo", codigo: "BLAN-001", activo: true },
+    { id: "pausado", codigo: "BLAN-002", activo: false, pausado_por_plan: true },
+    { id: "inactivo", codigo: "BLAN-003", activo: false },
+  ];
+
+  assert.equal(
+    codigoAutomatico("Herramienta", "Blanquería", existentes),
+    "BLAN-004",
+  );
+  assert.equal(codigoEnUso(existentes, "blan-002"), true);
+  assert.equal(codigoEnUso(existentes, "BLAN-003", "inactivo"), false);
 });
 
 test("duplicar con conCodigo genera un SKU nuevo y no copia el original", () => {

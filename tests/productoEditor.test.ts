@@ -55,6 +55,20 @@ test("categorías: lista completa sin datalist filtrado y SKU obligatorio", () =
   assert.match(modal, /El código \(SKU\) es obligatorio/);
 });
 
+test("el editor usa el listado completo de SKU y avisa duplicados", () => {
+  const editor = readFileSync(
+    new URL(
+      "../src/components/productos/NuevoProductoModal.tsx",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(editor, /useCodigosProductoSku\(\)/);
+  assert.match(editor, /const skuDuplicado = Boolean/);
+  assert.match(editor, /Generar SKU nuevo/);
+  assert.match(editor, /codigoEnUso\(codigosSku/);
+});
+
 test("se pueden crear etiquetas libres desde el editor de producto", () => {
   assert.match(modal, /agregarEtiquetaComercial/);
   assert.match(modal, /Etiquetas personalizadas/);

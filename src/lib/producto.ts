@@ -78,6 +78,31 @@ export function estadoVisibilidad(
   return hasta > hoy ? "oculto" : "vencido";
 }
 
+export type VistaCatalogoProductos = "publicados" | "ocultos";
+
+/** ¿La ocultación sigue vigente hoy? Un `oculto_hasta` vencido es visible. */
+export function esProductoOcultoVigente(
+  producto: { oculto?: boolean | null; oculto_hasta?: string | null } | null | undefined,
+  hoy: string = fechaHoyLocal(),
+): boolean {
+  return estadoVisibilidad(producto, hoy) === "oculto";
+}
+
+/** Separa la vista principal de publicados de la vista de ocultos vigentes. */
+export function filtrarProductosPorVista<
+  T extends { oculto?: boolean | null; oculto_hasta?: string | null },
+>(
+  productos: readonly T[],
+  vista: VistaCatalogoProductos,
+  hoy: string = fechaHoyLocal(),
+): T[] {
+  return productos.filter((producto) =>
+    vista === "ocultos"
+      ? esProductoOcultoVigente(producto, hoy)
+      : !esProductoOcultoVigente(producto, hoy),
+  );
+}
+
 /** ¿Se muestra en el catálogo hoy? */
 export function estaVisible(
   producto: { oculto?: boolean | null; oculto_hasta?: string | null } | null | undefined,
