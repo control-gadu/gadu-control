@@ -36,11 +36,20 @@ function numero(valor: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export async function estadoPinSeguridad(): Promise<EstadoPin> {
+function negocioParaRpc(negocioId?: string | null): string | null {
+  const id = typeof negocioId === "string" ? negocioId.trim() : "";
+  return id || null;
+}
+
+export async function estadoPinSeguridad(
+  negocioId?: string | null,
+): Promise<EstadoPin> {
   const cliente = getSupabaseClient();
   if (!cliente) return { ok: false, hasPin: false, error: "Supabase no configurado." };
   try {
-    const { data, error } = await cliente.rpc("estado_pin_seguridad");
+    const { data, error } = await cliente.rpc("estado_pin_seguridad", {
+      p_negocio_id: negocioParaRpc(negocioId),
+    });
     if (error) {
       return {
         ok: false,
@@ -64,12 +73,14 @@ export async function estadoPinSeguridad(): Promise<EstadoPin> {
 
 export async function verificarPinSeguridad(
   pin: string,
+  negocioId?: string | null,
 ): Promise<ResultadoVerificarPin> {
   const cliente = getSupabaseClient();
   if (!cliente) return { ok: false, valido: false, error: "Supabase no configurado." };
   try {
     const { data, error } = await cliente.rpc("verificar_pin_seguridad", {
       p_pin: pin,
+      p_negocio_id: negocioParaRpc(negocioId),
     });
     if (error) return { ok: false, valido: false, error: error.message };
     const fila = objeto(data);
@@ -106,12 +117,14 @@ export async function verificarPinSeguridad(
 
 export async function actualizarPinSeguridad(
   pin: string,
+  negocioId?: string | null,
 ): Promise<{ ok: boolean; error?: string }> {
   const cliente = getSupabaseClient();
   if (!cliente) return { ok: false, error: "Supabase no configurado." };
   try {
     const { data, error } = await cliente.rpc("actualizar_pin_seguridad", {
       p_nuevo_pin: pin,
+      p_negocio_id: negocioParaRpc(negocioId),
     });
     if (error) return { ok: false, error: error.message };
     const fila = objeto(data);

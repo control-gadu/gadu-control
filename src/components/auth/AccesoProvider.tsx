@@ -36,6 +36,7 @@ import {
   guardarNegocioActivo,
 } from "@/lib/negocioActivo";
 import { prepararBorradoLocal } from "@/lib/limpiezaLocal";
+import { limpiarEstadoBoveda } from "@/lib/bovedaSesion";
 import {
   cambiarNegocioSeguro,
   type ResultadoCambioNegocio,
@@ -420,6 +421,8 @@ export function AccesoProvider({
       // El negocio anterior puede haber sido transferido. Se confirma contra
       // la lista de membresías activas antes de purgar.
       candidatoTransferidoRef.current = anterior;
+      // F-01: la Bóveda de A no puede quedar desbloqueada al pasar a B.
+      limpiarEstadoBoveda();
     }
     negocioAnteriorRef.current = actual;
   }, [acceso?.negocioId]);
@@ -453,6 +456,7 @@ export function AccesoProvider({
       limpiarPreferencia: () => limpiarNegocioActivo(usuarioId),
       prepararPurga: () => prepararBorradoLocal(usuarioId),
       recargar: () => {
+        limpiarEstadoBoveda();
         if (typeof window !== "undefined") window.location.reload();
       },
     })
@@ -586,6 +590,7 @@ export function AccesoProvider({
                 error: "No hay una cuenta activa.",
               }),
         recargar: () => {
+          limpiarEstadoBoveda();
           if (typeof window !== "undefined") window.location.reload();
         },
       });

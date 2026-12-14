@@ -8,6 +8,10 @@
 
 const PREFIJO = "pm.boveda.credential.";
 
+function claveCredencial(userId: string, negocioId: string): string {
+  return `${PREFIJO}${userId}.${negocioId}`;
+}
+
 function aBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
   let binario = "";
@@ -40,10 +44,13 @@ export function biometriaSoportada(): boolean {
   );
 }
 
-export function biometriaRegistrada(userId: string): boolean {
-  if (typeof window === "undefined" || !userId) return false;
+export function biometriaRegistrada(
+  userId: string,
+  negocioId: string,
+): boolean {
+  if (typeof window === "undefined" || !userId || !negocioId) return false;
   try {
-    return Boolean(window.localStorage.getItem(`${PREFIJO}${userId}`));
+    return Boolean(window.localStorage.getItem(claveCredencial(userId, negocioId)));
   } catch {
     return false;
   }
@@ -51,6 +58,7 @@ export function biometriaRegistrada(userId: string): boolean {
 
 export async function registrarBiometria(
   userId: string,
+  negocioId: string,
   email: string,
   nombre: string,
 ): Promise<{ ok: boolean; error?: string }> {
@@ -91,7 +99,7 @@ export async function registrarBiometria(
     if (!credencial) return { ok: false, error: "No se creó la credencial." };
 
     window.localStorage.setItem(
-      `${PREFIJO}${userId}`,
+      claveCredencial(userId, negocioId),
       aBase64(credencial.rawId),
     );
     return { ok: true };
@@ -108,6 +116,7 @@ export async function registrarBiometria(
 
 export async function desbloquearConBiometria(
   userId: string,
+  negocioId: string,
 ): Promise<{ ok: boolean; error?: string }> {
   if (!biometriaSoportada()) {
     return {
@@ -118,7 +127,9 @@ export async function desbloquearConBiometria(
 
   let credencialGuardada: string | null = null;
   try {
-    credencialGuardada = window.localStorage.getItem(`${PREFIJO}${userId}`);
+    credencialGuardada = window.localStorage.getItem(
+      claveCredencial(userId, negocioId),
+    );
   } catch {
     /* almacenamiento bloqueado */
   }
@@ -153,9 +164,9 @@ export async function desbloquearConBiometria(
   }
 }
 
-export function olvidarBiometria(userId: string): void {
+export function olvidarBiometria(userId: string, negocioId: string): void {
   try {
-    window.localStorage.removeItem(`${PREFIJO}${userId}`);
+    window.localStorage.removeItem(claveCredencial(userId, negocioId));
   } catch {
     /* almacenamiento bloqueado */
   }

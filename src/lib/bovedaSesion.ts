@@ -8,8 +8,9 @@
  *   no haya llegado el tope absoluto. Así, si la dueña deja el teléfono en el
  *   mostrador, el Balance no queda abierto.
  *
- * El estado se guarda en `sessionStorage` por usuario (no en Supabase): no
- * genera *Egress* ni *Disk IO* remoto y desaparece al cerrar la pestaña.
+ * El estado se guarda en `sessionStorage` por usuario y negocio (no en
+ * Supabase): no genera *Egress* ni *Disk IO* remoto y desaparece al cerrar la
+ * pestaña. Cambiar de negocio nunca reutiliza el desbloqueo de otro negocio.
  *
  * Este módulo es puro (sin React ni Dexie) para poder testearlo con
  * `node --test`.
@@ -34,13 +35,16 @@ export interface EstadoBoveda {
   last: number;
 }
 
-export function claveEstado(usuarioId: string): string {
-  return `pm.boveda.unlocked.${usuarioId}`;
+export function claveEstado(usuarioId: string, negocioId: string): string {
+  return `pm.boveda.unlocked.${usuarioId}.${negocioId}`;
 }
 
-export function claveHasPin(usuarioId: string): string {
-  return `pm.boveda.hasPin.${usuarioId}`;
+export function claveHasPin(usuarioId: string, negocioId: string): string {
+  return `pm.boveda.hasPin.${usuarioId}.${negocioId}`;
 }
+
+const PREFIJO_ESTADO = "pm.boveda.unlocked.";
+const PREFIJO_HASPIN = "pm.boveda.hasPin.";
 
 /** Prefijo de TODAS las claves locales de la Bóveda (sesión, PIN y biometría). */
 export const PREFIJO_CLAVES_BOVEDA = "pm.boveda.";
@@ -54,6 +58,82 @@ export interface AlmacenClaves {
 
 export function esClaveBoveda(clave: string | null | undefined): boolean {
   return typeof clave === "string" && clave.startsWith(PREFIJO_CLAVES_BOVEDA);
+}
+
+/**
+ * Claves de estado anteriores a F-01: `unlocked.<usuario>` o
+ * `hasPin.<usuario>` sin negocio. Se limpian porque no se pueden asignar a un
+ * negocio concreto sin arriesgar herencia cruzada.
+ */
+export function esClaveEstadoLegada(clave: string | null | undefined): boolean {
+  if (typeof clave !== "string") return false;
+  const resto = clave.startsWith(PREFIJO_ESTADO)
+    ? clave.slice(PREFIJO_ESTADO.length)
+    : clave.startsWith(PREFIJO_HASPIN)
+      ? clave.slice(PREFIJO_HASPIN.length)
+      : null;
+  return Boolean(resto && resto.length > 0 && !resto.includes("."));
+}
+
+/**
+ * Borra las claves de estado viejas (sin negocio) de un almacén. No toca la
+ * credencial WebAuthn ni claves de otros módulos.
+ */
+export function limpiarClavesBovedaLegadas(almacen: AlmacenClaves): number {
+  const claves: string[] = [];
+  for (let indice = 0; indice < almacen.length; indice += 1) {
+    const clave = almacen.key(indice);
+    if (clave && esClaveEstadoLegada(clave)) claves.push(clave);
+  }
+  for (const clave of claves) almacen.removeItem(clave);
+  return claves.length;
+}
+
+export function limpiarClavesBovedaLegadasEnNavegador(): void {
+  if (typeof window === "undefined") return;
+  try {
+    limpiarClavesBovedaLegadas(window.sessionStorage);
+  } catch {
+    /* storage bloqueado */
+  }
+  try {
+    limpiarClavesBovedaLegadas(window.localStorage);
+  } catch {
+    /* storage bloqueado */
+  }
+}
+
+function limpiarEstadoEnAlmacen(almacen: AlmacenClaves): number {
+  const claves: string[] = [];
+  for (let indice = 0; indice < almacen.length; indice += 1) {
+    const clave = almacen.key(indice);
+    if (
+      clave &&
+      (clave.startsWith(PREFIJO_ESTADO) || clave.startsWith(PREFIJO_HASPIN))
+    ) {
+      claves.push(clave);
+    }
+  }
+  for (const clave of claves) almacen.removeItem(clave);
+  return claves.length;
+}
+
+/**
+ * Limpia todo estado de desbloqueo/caché de hasPin (de todos los negocios),
+ * pero conserva las credenciales WebAuthn. Se usa al cambiar de negocio.
+ */
+export function limpiarEstadoBoveda(): void {
+  if (typeof window === "undefined") return;
+  try {
+    limpiarEstadoEnAlmacen(window.sessionStorage);
+  } catch {
+    /* storage bloqueado */
+  }
+  try {
+    limpiarEstadoEnAlmacen(window.localStorage);
+  } catch {
+    /* storage bloqueado */
+  }
 }
 
 /**

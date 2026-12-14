@@ -24,6 +24,8 @@ import {
   estadoAlDesbloquear,
   estadoVencido,
   leerHasPinCache,
+  limpiarClavesBovedaLegadasEnNavegador,
+  limpiarEstadoBoveda,
   marcarActividad,
   minutosRestantes,
   parsearEstado,
@@ -59,11 +61,15 @@ export function useBoveda(): BovedaContexto | null {
   return useContext(BovedaContext);
 }
 
-function leerEstado(usuarioId: string, ahora: number): EstadoBoveda | null {
+function leerEstado(
+  usuarioId: string,
+  negocioId: string,
+  ahora: number,
+): EstadoBoveda | null {
   if (typeof window === "undefined") return null;
   try {
     const estado = parsearEstado(
-      window.sessionStorage.getItem(claveEstado(usuarioId)),
+      window.sessionStorage.getItem(claveEstado(usuarioId, negocioId)),
     );
     if (!estado || estadoVencido(estado, ahora)) return null;
     return estado;
@@ -72,35 +78,48 @@ function leerEstado(usuarioId: string, ahora: number): EstadoBoveda | null {
   }
 }
 
-function guardarEstado(usuarioId: string, estado: EstadoBoveda): void {
+function guardarEstado(
+  usuarioId: string,
+  negocioId: string,
+  estado: EstadoBoveda,
+): void {
   try {
-    window.sessionStorage.setItem(claveEstado(usuarioId), serializarEstado(estado));
+    window.sessionStorage.setItem(
+      claveEstado(usuarioId, negocioId),
+      serializarEstado(estado),
+    );
   } catch {
     /* almacenamiento bloqueado */
   }
 }
 
-function borrarEstado(usuarioId: string): void {
+function borrarEstado(usuarioId: string, negocioId: string): void {
   try {
-    window.sessionStorage.removeItem(claveEstado(usuarioId));
+    window.sessionStorage.removeItem(claveEstado(usuarioId, negocioId));
   } catch {
     /* almacenamiento bloqueado */
   }
 }
 
-function leerHasPin(usuarioId: string): boolean | null {
+function leerHasPin(usuarioId: string, negocioId: string): boolean | null {
   if (typeof window === "undefined") return null;
   try {
-    return leerHasPinCache(window.sessionStorage.getItem(claveHasPin(usuarioId)));
+    return leerHasPinCache(
+      window.sessionStorage.getItem(claveHasPin(usuarioId, negocioId)),
+    );
   } catch {
     return null;
   }
 }
 
-function guardarHasPin(usuarioId: string, valor: boolean): void {
+function guardarHasPin(
+  usuarioId: string,
+  negocioId: string,
+  valor: boolean,
+): void {
   try {
     window.sessionStorage.setItem(
-      claveHasPin(usuarioId),
+      claveHasPin(usuarioId, negocioId),
       serializarHasPin({ valor, at: Date.now() }),
     );
   } catch {
@@ -112,9 +131,12 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
   const { acceso } = useAcceso();
   const { toast } = useToast();
   const usuarioId = acceso?.userId ?? null;
+  const negocioId = acceso?.negocioId ?? null;
+  const negocioAnteriorRef = useRef<string | null>(negocioId);
 
   const [listo, setListo] = useState(false);
   const [sesion, setSesion] = useState<EstadoBoveda | null>(null);
+  const [sesionNegocio, setSesionNegocio] = useState<string | null>(null);
   const [minutos, setMinutos] = useState(0);
   const [tienePin, setTienePin] = useState<boolean | null>(null);
   const [pin, setPin] = useState("");
@@ -127,7 +149,7 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
   const sesionRef = useRef<EstadoBoveda | null>(null);
   const avisoVencimiento = useRef(false);
 
-  const desbloqueado = sesion !== null;
+  const desbloqueado = sesion !== null && sesionNegocio === negocioId;
 
   useEffect(() => {
     sesionRef.current = sesion;
@@ -141,10 +163,11 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
   /** Bloquea la bóveda: borra la sesión guardada y pide el PIN otra vez. */
   const bloquear = useCallback(
     (motivo: "manual" | "tiempo" | "inactividad" = "manual") => {
-      if (!usuarioId) return;
+      if (!usuarioId || !negocioId) return;
       sesionRef.current = null;
       setSesion(null);
-      borrarEstado(usuarioId);
+      setSesionNegocio(null);
+      borrarEstado(usuarioId, negocioId);
       setPin("");
       setPinConfirmacion("");
       setError(null);
@@ -162,11 +185,30 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    [toast, usuarioId],
+    [toast, usuarioId, negocioId],
   );
 
   useEffect(() => {
-    if (!usuarioId) return;
+    // Al cambiar de negocio (o de cuenta) nunca se conserva el desbloqueo en
+    // memoria. Si cambió el negocio, también se borran todas las sesiones de
+    // Bóveda y los hasPin cacheados, para que B no herede A.
+    if (negocioAnteriorRef.current && negocioAnteriorRef.current !== negocioId) {
+      limpiarEstadoBoveda();
+    }
+    negocioAnteriorRef.current = negocioId;
+
+    limpiarClavesBovedaLegadasEnNavegador();
+    sesionRef.current = null;
+    setSesion(null);
+    setSesionNegocio(null);
+    setListo(false);
+    setTienePin(null);
+    setPuedeBiometria(false);
+    setError(null);
+    intentoBiometrico.current = false;
+
+    if (!usuarioId || !negocioId) return;
+
     try {
       const parametros = new URLSearchParams(window.location.search);
       if (
@@ -180,46 +222,51 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
     }
 
     const ahora = Date.now();
-    const guardada = leerEstado(usuarioId, ahora);
+    const guardada = leerEstado(usuarioId, negocioId, ahora);
     if (guardada) {
       sesionRef.current = guardada;
       setSesion(guardada);
+      setSesionNegocio(negocioId);
       setListo(true);
       // La biometría ya no hace falta: la sesión sigue vigente.
       return;
     }
-    borrarEstado(usuarioId);
+    borrarEstado(usuarioId, negocioId);
 
     let activo = true;
-    const cache = leerHasPin(usuarioId);
+    const cache = leerHasPin(usuarioId, negocioId);
     if (cache !== null) {
       setTienePin(cache);
-      setPuedeBiometria(cache && biometriaRegistrada(usuarioId));
+      setPuedeBiometria(cache && biometriaRegistrada(usuarioId, negocioId));
       setListo(true);
       return;
     }
 
     (async () => {
-      const resultado = await estadoPinSeguridad();
+      const resultado = await estadoPinSeguridad(negocioId);
       if (!activo) return;
       if (!resultado.ok) {
         setError(resultado.error ?? "No pudimos leer la Bóveda.");
         setTienePin(false);
       } else {
         setTienePin(resultado.hasPin);
-        guardarHasPin(usuarioId, resultado.hasPin);
-        setPuedeBiometria(resultado.hasPin && biometriaRegistrada(usuarioId));
+        guardarHasPin(usuarioId, negocioId, resultado.hasPin);
+        setPuedeBiometria(
+          resultado.hasPin && biometriaRegistrada(usuarioId, negocioId),
+        );
       }
       setListo(true);
     })();
     return () => {
       activo = false;
     };
-  }, [usuarioId]);
+  }, [usuarioId, negocioId]);
 
   // Vigilancia de la sesión: tope absoluto + inactividad, y cierre al volver.
   useEffect(() => {
-    if (!usuarioId || !sesion) return;
+    if (!usuarioId || !negocioId || !sesion || sesionNegocio !== negocioId) {
+      return;
+    }
 
     const revisar = (motivo: "tiempo" | "inactividad") => {
       const actual = sesionRef.current;
@@ -233,7 +280,7 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
       const actual = sesionRef.current;
       if (!actual) return;
       // Persistimos la última actividad para no perderla al recargar.
-      guardarEstado(usuarioId, actual);
+      guardarEstado(usuarioId, negocioId, actual);
       if (estadoVencido(actual)) {
         const porTope = actual.at + BOVEDA_TTL_MS <= Date.now();
         revisar(porTope ? "tiempo" : "inactividad");
@@ -251,18 +298,19 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
     const alVolver = () => {
       if (document.visibilityState === "hidden") {
         const actual = sesionRef.current;
-        if (actual) guardarEstado(usuarioId, actual);
+        if (actual) guardarEstado(usuarioId, negocioId, actual);
         return;
       }
       revisar("inactividad");
     };
 
     const alCambiarStorage = (evento: StorageEvent) => {
-      if (evento.key !== claveEstado(usuarioId)) return;
+      if (evento.key !== claveEstado(usuarioId, negocioId)) return;
       if (!evento.newValue) {
         // Otra pestaña bloqueó: acá también cerramos, sin aviso duplicado.
         sesionRef.current = null;
         setSesion(null);
+        setSesionNegocio(null);
         setPin("");
         setPinConfirmacion("");
         return;
@@ -271,6 +319,7 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
       if (estado && !estadoVencido(estado)) {
         sesionRef.current = estado;
         setSesion(estado);
+        setSesionNegocio(negocioId);
       }
     };
 
@@ -294,19 +343,20 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
       document.removeEventListener("visibilitychange", alVolver);
       window.removeEventListener("storage", alCambiarStorage);
     };
-  }, [bloquear, sesion, usuarioId]);
+  }, [bloquear, sesion, sesionNegocio, usuarioId, negocioId]);
 
   const desbloquear = useCallback(() => {
-    if (!usuarioId) return;
+    if (!usuarioId || !negocioId) return;
     const ahora = Date.now();
     const estado = estadoAlDesbloquear(ahora);
     sesionRef.current = estado;
     setSesion(estado);
-    guardarEstado(usuarioId, estado);
-    guardarHasPin(usuarioId, true);
+    setSesionNegocio(negocioId);
+    guardarEstado(usuarioId, negocioId, estado);
+    guardarHasPin(usuarioId, negocioId, true);
     setTienePin(true);
     avisoVencimiento.current = false;
-  }, [usuarioId]);
+  }, [usuarioId, negocioId]);
 
   // Intento silencioso de biometría al abrir, solo si hay PIN y no hay sesión.
   useEffect(() => {
@@ -315,16 +365,25 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
       desbloqueado ||
       !tienePin ||
       !usuarioId ||
+      !negocioId ||
       !puedeBiometria ||
       intentoBiometrico.current
     ) {
       return;
     }
     intentoBiometrico.current = true;
-    void desbloquearConBiometria(usuarioId).then((resultado) => {
+    void desbloquearConBiometria(usuarioId, negocioId).then((resultado) => {
       if (resultado.ok) desbloquear();
     });
-  }, [desbloquear, listo, desbloqueado, tienePin, usuarioId, puedeBiometria]);
+  }, [
+    desbloquear,
+    listo,
+    desbloqueado,
+    tienePin,
+    usuarioId,
+    negocioId,
+    puedeBiometria,
+  ]);
 
   const creandoPin = tienePin === false || modoRecuperacion;
   const pinValido = /^\d{4,6}$/.test(pin);
@@ -332,6 +391,7 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
   const puedeCrearPin = pinValido && pinesCoinciden;
 
   const validarPin = async () => {
+    if (!usuarioId || !negocioId) return;
     if (!/^\d{4,6}$/.test(pin)) {
       setError("Ingresá un PIN de 4 a 6 dígitos.");
       return;
@@ -346,7 +406,7 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
     }
 
     if (creandoPin) {
-      const guardado = await actualizarPinSeguridad(pin);
+      const guardado = await actualizarPinSeguridad(pin, negocioId);
       setProcesando(false);
       if (!guardado.ok) {
         setError(guardado.error ?? "No pudimos crear el PIN.");
@@ -355,7 +415,7 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
       setTienePin(true);
       setPin("");
       setPinConfirmacion("");
-      setPuedeBiometria(biometriaRegistrada(usuarioId ?? ""));
+      setPuedeBiometria(biometriaRegistrada(usuarioId, negocioId));
       if (modoRecuperacion) {
         window.history.replaceState(null, "", window.location.pathname);
         setModoRecuperacion(false);
@@ -365,7 +425,7 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const resultado = await verificarPinSeguridad(pin);
+    const resultado = await verificarPinSeguridad(pin, negocioId);
     setProcesando(false);
     if (!resultado.ok || !resultado.valido) {
       if (resultado.motivo === "pin_bloqueado" || resultado.bloqueado) {
@@ -397,9 +457,9 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
   };
 
   const usarBiometria = async () => {
-    if (!usuarioId) return;
+    if (!usuarioId || !negocioId) return;
     setProcesando(true);
-    const resultado = await desbloquearConBiometria(usuarioId);
+    const resultado = await desbloquearConBiometria(usuarioId, negocioId);
     setProcesando(false);
     if (!resultado.ok) {
       toast({
@@ -432,14 +492,23 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
   };
 
   const biometricoDisponible = useMemo(
-    () => Boolean(usuarioId && biometriaSoportada() && puedeBiometria),
-    [puedeBiometria, usuarioId],
+    () =>
+      Boolean(usuarioId && negocioId && biometriaSoportada() && puedeBiometria),
+    [puedeBiometria, usuarioId, negocioId],
   );
 
   const contexto = useMemo<BovedaContexto>(
     () => ({ bloquear, minutos, desbloqueado }),
     [bloquear, minutos, desbloqueado],
   );
+
+  if (!usuarioId || !negocioId) {
+    return (
+      <div className="mx-auto w-full max-w-lg py-16 text-center text-sm text-ink-3">
+        Seleccioná un negocio activo para abrir la Bóveda.
+      </div>
+    );
+  }
 
   if (desbloqueado) {
     return (

@@ -10,7 +10,7 @@
 --   * RPC representativas: aal1 bloqueado; aal2 habilitado.
 --   * Bootstrap: reclamar_superadmin() sigue funcionando en aal1.
 --   * Roles normales (dueña) no se ven afectados.
---   * gastos_select_admin queda como EXCEPCIÓN documentada.
+--   * No se referencia public.gastos: en el esquema real esa tabla no existe.
 -- ============================================================================
 
 set client_min_messages = notice;
@@ -201,7 +201,7 @@ begin
     end if;
 
     -- ------------------------------------------------------------------
-    -- 4. Políticas y excepción gastos
+    -- 4. Políticas
     -- ------------------------------------------------------------------
     select qual, with_check
       into v_qual, v_check
@@ -211,23 +211,6 @@ begin
        and policyname = 'usuarios_select_super';
     if v_qual is null or position('es_superadmin_aal2' in v_qual) = 0 then
         raise exception 'usuarios_select_super no exige aal2: %', v_qual;
-    end if;
-
-    select qual, with_check
-      into v_qual, v_check
-      from pg_policies
-     where schemaname = 'public'
-       and tablename = 'gastos'
-       and policyname = 'gastos_select_admin';
-    if v_qual is not null then
-        if position('es_superadmin' in v_qual) = 0 then
-            raise exception 'gastos_select_admin debe quedar como excepción documentada: %', v_qual;
-        end if;
-        if position('aal2' in v_qual) > 0 then
-            raise exception 'gastos_select_admin no debe modificarse en este paso: %', v_qual;
-        end if;
-    else
-        raise notice 'gastos_select_admin no existe en esta base local; excepción documentada en el inventario';
     end if;
 
     -- ------------------------------------------------------------------

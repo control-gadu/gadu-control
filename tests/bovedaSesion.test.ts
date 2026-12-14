@@ -8,10 +8,12 @@ import {
   claveEstado,
   claveHasPin,
   esClaveBoveda,
+  esClaveEstadoLegada,
   estadoAlDesbloquear,
   estadoVencido,
   leerHasPinCache,
   limpiarAlmacenBoveda,
+  limpiarClavesBovedaLegadas,
   marcarActividad,
   minutosRestantes,
   parsearEstado,
@@ -29,9 +31,49 @@ import {
 
 const T0 = 1_700_000_000_000;
 
-test("las claves de storage incluyen el usuario", () => {
-  assert.equal(claveEstado("abc"), "pm.boveda.unlocked.abc");
-  assert.equal(claveHasPin("abc"), "pm.boveda.hasPin.abc");
+test("las claves de storage incluyen usuario y negocio", () => {
+  assert.equal(claveEstado("abc", "neg-a"), "pm.boveda.unlocked.abc.neg-a");
+  assert.equal(claveHasPin("abc", "neg-a"), "pm.boveda.hasPin.abc.neg-a");
+  assert.notEqual(claveEstado("abc", "neg-a"), claveEstado("abc", "neg-b"));
+});
+
+test("las claves de estado sin negocio se reconocen como legadas", () => {
+  assert.equal(esClaveEstadoLegada("pm.boveda.unlocked.abc"), true);
+  assert.equal(esClaveEstadoLegada("pm.boveda.hasPin.abc"), true);
+  assert.equal(esClaveEstadoLegada("pm.boveda.unlocked.abc.neg-a"), false);
+  assert.equal(esClaveEstadoLegada("pm.boveda.hasPin.abc.neg-a"), false);
+  assert.equal(esClaveEstadoLegada("pm.boveda.credential.abc"), false);
+  assert.equal(esClaveEstadoLegada("pm.sync.ultimo"), false);
+});
+
+test("limpia claves legadas de estado y conserva las de negocio y la biometría", () => {
+  const datos = new Map<string, string>([
+    ["pm.boveda.unlocked.abc", "viejo"],
+    ["pm.boveda.hasPin.abc", "viejo"],
+    ["pm.boveda.unlocked.abc.neg-a", "{}"],
+    ["pm.boveda.hasPin.abc.neg-a", "{}"],
+    ["pm.boveda.credential.abc", "cred"],
+    ["pm.sync.ultimo", "1"],
+  ]);
+  const almacen = {
+    get length() {
+      return datos.size;
+    },
+    key(indice: number): string | null {
+      return [...datos.keys()][indice] ?? null;
+    },
+    removeItem(clave: string): void {
+      datos.delete(clave);
+    },
+  };
+
+  assert.equal(limpiarClavesBovedaLegadas(almacen), 2);
+  assert.deepEqual([...datos.keys()].sort(), [
+    "pm.boveda.credential.abc",
+    "pm.boveda.hasPin.abc.neg-a",
+    "pm.boveda.unlocked.abc.neg-a",
+    "pm.sync.ultimo",
+  ]);
 });
 
 test("reconoce y limpia todas las claves de Bóveda sin tocar otras", () => {

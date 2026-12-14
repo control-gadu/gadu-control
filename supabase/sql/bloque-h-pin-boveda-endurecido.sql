@@ -34,11 +34,11 @@ begin;
 -- ----------------------------------------------------------------------------
 do $preflight$
 begin
-    if to_regprocedure('public.verificar_pin_seguridad(text)') is null then
-        raise exception 'Falta public.verificar_pin_seguridad(text). Aplicar antes la Tanda 2 C1/A7 (20270141010000_pin_hardening.sql).';
+    if to_regprocedure('public.verificar_pin_seguridad(text, uuid)') is null then
+        raise exception 'Falta public.verificar_pin_seguridad(text, uuid). Aplicar antes 20270141900000_boveda_pin_por_negocio.sql.';
     end if;
-    if to_regprocedure('public.actualizar_pin_seguridad(text)') is null then
-        raise exception 'Falta public.actualizar_pin_seguridad(text). Aplicar antes la Tanda 2 C1/A7.';
+    if to_regprocedure('public.actualizar_pin_seguridad(text, uuid)') is null then
+        raise exception 'Falta public.actualizar_pin_seguridad(text, uuid). Aplicar antes 20270141900000_boveda_pin_por_negocio.sql.';
     end if;
     if to_regclass('public.pin_intentos') is null then
         raise exception 'Falta public.pin_intentos. Aplicar antes la Tanda 2 C1/A7.';

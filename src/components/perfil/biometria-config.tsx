@@ -19,23 +19,25 @@ export function BiometriaConfig() {
   const { acceso } = useAcceso();
   const { toast } = useToast();
   const usuarioId = acceso?.userId ?? "";
+  const negocioId = acceso?.negocioId ?? "";
   const [registrada, setRegistrada] = useState(false);
   const [tienePin, setTienePin] = useState<boolean | null>(null);
   const [procesando, setProcesando] = useState(false);
 
   useEffect(() => {
-    if (!usuarioId) return;
-    setRegistrada(biometriaRegistrada(usuarioId));
-    void estadoPinSeguridad().then((resultado) => {
+    if (!usuarioId || !negocioId) return;
+    setRegistrada(biometriaRegistrada(usuarioId, negocioId));
+    void estadoPinSeguridad(negocioId).then((resultado) => {
       if (resultado.ok) setTienePin(resultado.hasPin);
     });
-  }, [usuarioId]);
+  }, [usuarioId, negocioId]);
 
   const activar = async () => {
-    if (!usuarioId) return;
+    if (!usuarioId || !negocioId) return;
     setProcesando(true);
     const resultado = await registrarBiometria(
       usuarioId,
+      negocioId,
       acceso?.email ?? "",
       acceso?.nombre ?? "Dueña",
     );
@@ -57,7 +59,8 @@ export function BiometriaConfig() {
   };
 
   const quitar = () => {
-    olvidarBiometria(usuarioId);
+    if (!usuarioId || !negocioId) return;
+    olvidarBiometria(usuarioId, negocioId);
     setRegistrada(false);
     toast({ title: "Biometría desactivada", tone: "success" });
   };
