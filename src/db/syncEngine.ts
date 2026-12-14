@@ -69,6 +69,30 @@ const TABLAS_SYNC: readonly SyncTable[] = [
 ];
 
 /**
+ * Fase 150: la lectura de productos baja por la vista que enmascara
+ * `precio_costo` para empleadas/revendedoras. Las escrituras siguen yendo a
+ * `productos` y no cambian.
+ */
+function tablaDeLectura(tabla: SyncTable): string {
+  return tabla === "productos" ? "productos_equipo" : tabla;
+}
+
+/** ¿El error es “la vista/tabla todavía no existe” (migración sin aplicar)? */
+function esRelacionInexistente(error: {
+  code?: string | null;
+  message?: string | null;
+}): boolean {
+  const codigo = (error.code ?? "").toUpperCase();
+  const mensaje = (error.message ?? "").toLowerCase();
+  return (
+    codigo === "42P01" ||
+    codigo === "PGRST205" ||
+    mensaje.includes("does not exist") ||
+    mensaje.includes("no existe")
+  );
+}
+
+/**
  * Tablas que pueden no existir todavía en un despliegue (SQL de una fase sin
  * aplicar). Su error de lectura no debe tumbar el pull entero: se tratan como
  * “sin filas”, y como el pull nunca borra cuando no hay filas de un lado, no
@@ -995,6 +1019,27 @@ async function mezclarTabla<
 }
 
 /**
+ * Fase 150: barre el costo cacheado de IndexedDB cuando el rol activo no es
+ * admin/dueña. Es idempotente y no toca la nube.
+ */
+export async function limpiarCostoLocalNoAdmin(): Promise<void> {
+  const acceso =
+    getAccesoActual() ?? (await leerAccesoCache().catch(() => null));
+  if (acceso && esAdmin(acceso.rol)) return;
+
+  try {
+    await openDatabase();
+    await db.productos
+      .toCollection()
+      .modify((producto) => {
+        producto.precio_costo = 0;
+      });
+  } catch {
+    /* sin IndexedDB: no hay nada local que limpiar */
+  }
+}
+
+/**
  * Baja los datos del negocio (o del usuario en modo legado) y los mezcla con
  * lo local. Devuelve `false` si no hay configuración/sesión/conexión o si
  * falla la red.
@@ -1021,13 +1066,22 @@ export async function pullDataFromSupabase(): Promise<boolean> {
   const desdeISO = new Date().toISOString();
 
   const resultados = await Promise.all(
-    TABLAS_SYNC.map((tabla) => cliente.from(tabla).select("*")),
+    TABLAS_SYNC.map((tabla) =>
+      cliente.from(tablaDeLectura(tabla)).select("*"),
+    ),
   );
 
   const datos = new Map<SyncTable, unknown[]>();
   for (const [indice, resultado] of resultados.entries()) {
     const tabla = TABLAS_SYNC[indice];
     if (resultado.error) {
+      // Si la Fase 150 todavía no está aplicada, no rompemos el resto del
+      // pull: los productos se quedan con lo local y el costo se limpia
+      // igual para roles no-admin.
+      if (tabla === "productos" && esRelacionInexistente(resultado.error)) {
+        datos.set(tabla, []);
+        continue;
+      }
       // Una fase sin aplicar no puede romper toda la sincronización.
       if (TABLAS_OPCIONALES.has(tabla)) {
         datos.set(tabla, []);
@@ -1084,6 +1138,11 @@ export async function pullDataFromSupabase(): Promise<boolean> {
       await mezclarTabla(db.gastos, datos.get("gastos") ?? [], contexto("gastos"));
     },
   );
+
+  // Fase 150: aunque el pull ya llega enmascarado, una sesión anterior pudo
+  // haber guardado el costo en IndexedDB. Para roles no-admin lo quitamos del
+  // dispositivo y se recupera recién si la cuenta pasa a admin/dueña.
+  await limpiarCostoLocalNoAdmin();
 
   await guardarUltimaSincronizacion(new Date().toISOString());
   return true;

@@ -77,7 +77,7 @@ export async function productosPertenecenAlNegocio(
 
   const ids = productos.map((producto) => producto.producto_id);
   const { data, error } = await cliente
-    .from("productos")
+    .from("productos_equipo")
     .select("id")
     .eq("negocio_id", negocioId)
     .in("id", ids);

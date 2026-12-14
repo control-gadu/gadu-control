@@ -46,11 +46,15 @@ test("el chequeo de superadmin usa usuarios.user_id", () => {
   assert.doesNotMatch(publish, /\.eq\("id", userId\)/);
 });
 
-test("el middleware falla cerrado ante timeout de Auth", () => {
+test("el middleware falla cerrado en APIs y permite offline acotado", () => {
   const middleware = leer("src/middleware.ts");
 
-  assert.match(middleware, /if \(demoro\)/);
+  assert.match(
+    middleware,
+    /if \(demoro \|\| \(falloRed && pathname\.startsWith\("\/api\/"\)\)\)/,
+  );
   assert.match(middleware, /status: 503/);
+  assert.match(middleware, /esRutaOfflinePermitida\(pathname\)/);
   assert.doesNotMatch(middleware, /if \(demoro && hayCookie\)/);
 });
 

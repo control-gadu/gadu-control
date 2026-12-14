@@ -379,7 +379,7 @@ export function ImportExportProductos({
         ? `${COLUMNAS_EXISTENTES}, precio_costo`
         : COLUMNAS_EXISTENTES;
       const { data, error: errorLectura } = await cliente
-        .from("productos")
+        .from("productos_equipo")
         .select(columnas);
       if (errorLectura || !Array.isArray(data)) {
         setExistentesRemotos(null);
@@ -412,7 +412,7 @@ export function ImportExportProductos({
     setEsquema({ estado: "verificando" });
     try {
       const { error: errorEsquema } = await cliente
-        .from("productos")
+        .from("productos_equipo")
         .select("precio_cuotas, cantidad_cuotas", { head: true, count: "exact" })
         .limit(1);
       if (!errorEsquema) {

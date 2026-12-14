@@ -250,8 +250,11 @@ test("el middleware evita getUser con margen, prefetch y RSC vigente", () => {
 });
 
 test("AuthGate deduplica getUser y limpia al salir", () => {
-  assert.match(authGate, /usuarioSesionDedupe\(getSupabaseUserConTiempo/);
-  assert.match(authGate, /timeoutMs:\s*15000/);
+  assert.match(
+    authGate,
+    /usuarioSesionDedupe\(\s*getSupabaseUserConEstado/,
+  );
+  assert.match(authGate, /timeoutMs:\s*5000/);
   assert.match(authGate, /olvidarUsuarioSesion\(\)/);
 });
 

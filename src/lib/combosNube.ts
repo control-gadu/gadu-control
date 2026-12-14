@@ -611,7 +611,7 @@ export async function listarCombosNube(negocioId?: string | null): Promise<{
     }
 
     const { data: filasProductos, error: errorProductos } = await cliente
-      .from("productos")
+      .from("productos_equipo")
       .select("id, activo, stock_actual, oculto, oculto_hasta")
       .in("id", ids);
 
@@ -730,7 +730,7 @@ export async function verificarProductosNube(
   const hoy = fechaHoyBaseDatos();
   try {
     const { data, error } = await cliente
-      .from("productos")
+      .from("productos_equipo")
       .select("id, activo, stock_actual, oculto, oculto_hasta")
       .in("id", unicos);
     if (error) return mapa;

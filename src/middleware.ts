@@ -5,6 +5,7 @@ import {
   esRutaPublica,
   rutaDeIngreso,
 } from "@/lib/authRoutes";
+import { esRutaOfflinePermitida } from "@/lib/offline";
 import { crearLimitador } from "@/lib/rateLimit";
 
 /**
@@ -249,7 +250,8 @@ function sesionConMargen(
  *
  * Si Supabase Auth está lento, el middleware no puede quedarse esperando hasta
  * que Vercel lo mate con `MIDDLEWARE_INVOCATION_TIMEOUT`. Con cookie presente,
- * dejamos pasar la navegación y AuthGate (con su propio timeout) + RLS deciden.
+ * las rutas offline permitidas pasan a AuthGate (con su propio timeout) + RLS;
+ * las APIs y rutas sensibles siguen fallando cerradas.
  *
  * Ajustado a 4s para tolerar demoras cortas de Supabase sin redirecciones falsas.
  */
@@ -259,17 +261,40 @@ const TIMEOUT_VALIDACION_SESION_MS = 4_000;
  * Valida la firma de la sesión contra Supabase, no solo la existencia de una
  * cookie. Devuelve la respuesta con las cookies que Supabase haya refrescado.
  */
+/**
+ * ¿El error de Auth es de red/timeout? Un JWT inválido no habilita offline.
+ */
+function esErrorDeRed(error: {
+  name?: string;
+  message?: string;
+  status?: number | null;
+} | null): boolean {
+  if (!error) return false;
+  const mensaje = (error.message ?? "").toLowerCase();
+  return (
+    error.status === 0 ||
+    error.name === "AuthRetryableFetchError" ||
+    mensaje.includes("failed to fetch") ||
+    mensaje.includes("fetch failed") ||
+    mensaje.includes("network") ||
+    mensaje.includes("internet") ||
+    mensaje.includes("offline")
+  );
+}
+
 async function validarSesion(request: NextRequest): Promise<{
   autenticado: boolean;
   respuesta: NextResponse;
   /** `true` si la validación remota no respondió dentro del tope. */
   demoro: boolean;
+  /** `true` si falló por red/timeout, no por rechazo explícito de sesión. */
+  falloRed: boolean;
 }> {
   const config = leerConfiguracion();
   const respuesta = NextResponse.next({ request });
 
   if (!config) {
-    return { autenticado: false, respuesta, demoro: false };
+    return { autenticado: false, respuesta, demoro: false, falloRed: false };
   }
 
   const supabase = createServerClient(config.url, config.anonKey, {
@@ -296,10 +321,20 @@ async function validarSesion(request: NextRequest): Promise<{
       supabase.auth.getUser().then(({ data, error }) => ({
         autenticado: Boolean(data.user) && !error,
         demoro: false,
+        falloRed: !data.user && esErrorDeRed(error),
       })),
-      new Promise<{ autenticado: boolean; demoro: boolean }>((resolver) => {
+      new Promise<{
+        autenticado: boolean;
+        demoro: boolean;
+        falloRed: boolean;
+      }>((resolver) => {
         temporizador = setTimeout(
-          () => resolver({ autenticado: false, demoro: true }),
+          () =>
+            resolver({
+              autenticado: false,
+              demoro: true,
+              falloRed: true,
+            }),
           TIMEOUT_VALIDACION_SESION_MS,
         );
       }),
@@ -309,9 +344,15 @@ async function validarSesion(request: NextRequest): Promise<{
       autenticado: resultado.autenticado,
       respuesta,
       demoro: resultado.demoro,
+      falloRed: resultado.falloRed,
     };
   } catch {
-    return { autenticado: false, respuesta, demoro: false };
+    return {
+      autenticado: false,
+      respuesta,
+      demoro: false,
+      falloRed: true,
+    };
   } finally {
     if (temporizador) clearTimeout(temporizador);
   }
@@ -383,11 +424,21 @@ export async function middleware(request: NextRequest) {
   }
 
   // La cookie puede ser falsa o estar por vencer: se valida contra Supabase.
-  const { autenticado, respuesta, demoro } = await validarSesion(request);
+  const { autenticado, respuesta, demoro, falloRed } =
+    await validarSesion(request);
 
-  // Supabase Auth quedó lento: no habilitamos una sesión no verificada.
+  // F2: si falla la red y hay cookie, dejamos abrir sólo rutas de lectura/
+  // operación local. AuthGate exige además acceso cacheado. Las rutas
+  // sensibles siguen yendo a login.
+  if ((demoro || falloRed) && !pathname.startsWith("/api/")) {
+    if (esRutaOfflinePermitida(pathname)) {
+      return respuesta;
+    }
+  }
+
+  // Supabase Auth no respondió o rechazó la sesión.
   // En APIs devolvemos un error explícito y en pantallas mandamos al login.
-  if (demoro) {
+  if (demoro || (falloRed && pathname.startsWith("/api/"))) {
     if (pathname.startsWith("/api/")) {
       return NextResponse.json(
         { error: "No pudimos verificar la sesión. Reintentá en unos segundos." },

@@ -122,7 +122,7 @@ export function EventosAdminPanel({
       const cliente = getSupabaseClient();
       if (!cliente) return;
       const { data, error } = await cliente
-        .from("productos")
+        .from("productos_equipo")
         .select("id, nombre, categoria, precio_venta, imagen_url, stock_actual")
         .eq("negocio_id", negocioId)
         .eq("activo", true)

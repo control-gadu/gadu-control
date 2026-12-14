@@ -295,6 +295,15 @@ export function AccesoProvider({
     }
   }, [aplicarResultado]);
 
+  // Fase 150: al resolver el rol, el dispositivo no debe conservar costos de
+  // una sesión no-admin (por ejemplo, un equipo compartido).
+  React.useEffect(() => {
+    if (cargando || !acceso) return;
+    void import("@/db/syncEngine")
+      .then(({ limpiarCostoLocalNoAdmin }) => limpiarCostoLocalNoAdmin())
+      .catch(() => undefined);
+  }, [cargando, acceso?.userId, acceso?.rol]);
+
   React.useEffect(() => {
     let cancelado = false;
 

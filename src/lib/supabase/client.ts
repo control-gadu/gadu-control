@@ -134,29 +134,70 @@ export async function getSupabaseSessionConTiempo(
  *
  * A diferencia de `getSession`, `getUser` consulta al servidor y no acepta una
  * cookie/localStorage falsos. Es la comprobación que usa AuthGate.
+ *
+ * F2: además del usuario, se distingue `red`/`timeout` de una sesión
+ * explícitamente inexistente. Sólo esos dos casos habilitan el fallback local.
  */
-export async function getSupabaseUserConTiempo(
+export type EstadoUsuarioSesion = "ok" | "sin_sesion" | "red" | "timeout";
+
+export interface ResultadoUsuarioSesion {
+  usuario: User | null;
+  estado: EstadoUsuarioSesion;
+}
+
+function esErrorDeRed(error: AuthError | null): boolean {
+  if (!error) return false;
+  const estado = (error as { status?: number | null }).status;
+  const mensaje = (error.message ?? "").toLowerCase();
+  return (
+    estado === 0 ||
+    error.name === "AuthRetryableFetchError" ||
+    mensaje.includes("failed to fetch") ||
+    mensaje.includes("fetch failed") ||
+    mensaje.includes("network") ||
+    mensaje.includes("internet") ||
+    mensaje.includes("offline") ||
+    (typeof navigator !== "undefined" && navigator.onLine === false)
+  );
+}
+
+export async function getSupabaseUserConEstado(
   ms = 5000,
-): Promise<User | null> {
+): Promise<ResultadoUsuarioSesion> {
   const cliente = getSupabaseClient();
-  if (!cliente) return null;
+  if (!cliente) return { usuario: null, estado: "sin_sesion" };
 
   let temporizador: ReturnType<typeof setTimeout> | undefined;
 
   try {
     return await Promise.race([
-      cliente.auth
-        .getUser()
-        .then(({ data, error }) => (error ? null : data.user)),
-      new Promise<null>((resolver) => {
-        temporizador = setTimeout(() => resolver(null), ms);
+      cliente.auth.getUser().then(({ data, error }) => {
+        if (data.user && !error) {
+          return { usuario: data.user, estado: "ok" as const };
+        }
+        if (error && esErrorDeRed(error)) {
+          return { usuario: null, estado: "red" as const };
+        }
+        return { usuario: null, estado: "sin_sesion" as const };
+      }),
+      new Promise<ResultadoUsuarioSesion>((resolver) => {
+        temporizador = setTimeout(
+          () => resolver({ usuario: null, estado: "timeout" }),
+          ms,
+        );
       }),
     ]);
   } catch {
-    return null;
+    return { usuario: null, estado: "red" };
   } finally {
     if (temporizador) clearTimeout(temporizador);
   }
+}
+
+export async function getSupabaseUserConTiempo(
+  ms = 5000,
+): Promise<User | null> {
+  return (await getSupabaseUserConEstado(ms)).usuario;
 }
 
 function mensajeDeError(error: AuthError): string {
