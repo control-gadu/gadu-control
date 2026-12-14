@@ -55,7 +55,7 @@ export default function AvisoLegalPage() {
               </a>
               .
             </>,
-            `Infraestructura: ${PROVEEDORES.supabase} (autenticación, base de datos, almacenamiento y funciones) y ${PROVEEDORES.vercel} (alojamiento).`,
+            `Infraestructura: ${PROVEEDORES.supabase} (autenticación, base de datos, almacenamiento y funciones), ${PROVEEDORES.vercel} (alojamiento) y ${PROVEEDORES.sentry} (monitoreo técnico de errores y estabilidad).`,
           ],
         },
         {
@@ -76,6 +76,13 @@ export default function AvisoLegalPage() {
           titulo: "Servicios de terceros y enlaces",
           parrafos: [
             "La App puede abrir enlaces a Google, WhatsApp u otros servicios. No controlamos su contenido, disponibilidad ni políticas; el uso de esos servicios se rige por sus propios términos.",
+          ],
+        },
+        {
+          titulo: "Monitoreo técnico y mantenimiento",
+          parrafos: [
+            "Para el mantenimiento preventivo, la seguridad y la continuidad del servicio usamos Sentry (Functional Software, Inc.) como proveedor de monitoreo técnico de errores. La configuración usa `sendDefaultPii: false` y sanitiza tokens, credenciales, cookies, cabeceras de autorización, datos de formularios y parámetros sensibles antes del envío.",
+            "Pueden registrarse metadatos técnicos de diagnóstico —tipo y mensaje de error, breadcrumbs técnicos, entorno, navegador/SO, URL limpia e información de red como la IP—. No se usan para publicidad ni perfilado comercial.",
           ],
         },
         {

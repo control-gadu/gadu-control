@@ -5,8 +5,8 @@
  * en Términos, Privacidad, Cookies o Aviso Legal.
  */
 
-export const TERMINOS_VERSION = "2026-12-13";
-export const LEGAL_ACTUALIZADO = "13 de diciembre de 2026";
+export const TERMINOS_VERSION = "2026-12-14";
+export const LEGAL_ACTUALIZADO = "14 de diciembre de 2026";
 
 export const TITULAR = {
   nombre: "Franco S. Maldonado (Jacinto Cards)",
@@ -23,6 +23,7 @@ export const TITULAR = {
 export const PROVEEDORES = {
   supabase: "Supabase",
   vercel: "Vercel",
+  sentry: "Sentry (Functional Software, Inc.)",
 } as const;
 
 /**

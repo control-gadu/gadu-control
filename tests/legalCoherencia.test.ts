@@ -16,8 +16,8 @@ const leer = (ruta: string) =>
  */
 
 test("la versión legal corresponde a esta publicación", () => {
-  assert.equal(TERMINOS_VERSION, "2026-12-13");
-  assert.equal(LEGAL_ACTUALIZADO, "13 de diciembre de 2026");
+  assert.equal(TERMINOS_VERSION, "2026-12-14");
+  assert.equal(LEGAL_ACTUALIZADO, "14 de diciembre de 2026");
 });
 
 test("Términos: soporte solo escritura, sin tokens y con reautenticación", () => {

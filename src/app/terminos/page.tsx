@@ -46,7 +46,15 @@ export default function TerminosPage() {
           parrafos: [
             "La App es una libreta digital y vidriera para registrar clientes, productos, ventas a crédito, cuotas, pagos, cierres de caja, comprobantes, combos, catálogo público, sondeos y testeos de productos. También permite compartir información por WhatsApp.",
             "La App funciona de forma local-first y sincroniza con la nube cuando hay internet. No otorga créditos, no intermedia préstamos, no procesa pagos con tarjeta y no es una entidad financiera. Los comprobantes y estados de cuenta son informativos y no reemplazan comprobantes fiscales ni asesoramiento contable, impositivo o legal.",
-            `La plataforma se apoya en ${PROVEEDORES.supabase} para autenticación, base de datos, almacenamiento y funciones, y en ${PROVEEDORES.vercel} para el alojamiento del sitio.`,
+            `La plataforma se apoya en ${PROVEEDORES.supabase} para autenticación, base de datos, almacenamiento y funciones, en ${PROVEEDORES.vercel} para el alojamiento del sitio y en ${PROVEEDORES.sentry} para el monitoreo técnico de errores y estabilidad.`,
+          ],
+        },
+        {
+          titulo: "Mantenimiento y monitoreo técnico",
+          parrafos: [
+            "El monitoreo técnico de errores forma parte del mantenimiento preventivo, la seguridad y la continuidad del servicio. Usamos Sentry (Functional Software, Inc.) para detectar y diagnosticar fallos de la aplicación.",
+            "La configuración usa `sendDefaultPii: false` y sanitiza tokens, credenciales, cookies, cabeceras de autorización, datos de formularios y parámetros sensibles antes del envío. Puede registrar metadatos técnicos de diagnóstico —tipo y mensaje de error, breadcrumbs técnicos, entorno, navegador/SO, URL limpia e información de red como la IP—. No se usa para publicidad ni perfilado comercial.",
+            "El monitoreo no reemplaza las obligaciones de seguridad del comercio ni garantiza disponibilidad ininterrumpida.",
           ],
         },
         {

@@ -17,11 +17,12 @@ export default function CookiesPage() {
       intro={
         <p>
           GADU Control no usa cookies publicitarias, de perfilado ni
-          analítica de terceros. Usa cookies estrictamente necesarias para la
-          sesión de Supabase y almacenamiento del navegador para funcionar sin
-          conexión, recordar preferencias y evitar abusos. Los embeds de YouTube
-          o Google Maps pueden generar requests a esos servicios cuando el
-          usuario interactúa con ellos.
+          analítica comercial de terceros. Usa cookies estrictamente necesarias
+          para la sesión de Supabase y almacenamiento del navegador para
+          funcionar sin conexión, recordar preferencias y evitar abusos. El
+          monitoreo técnico de errores de Sentry no crea perfiles de seguimiento
+          comercial. Los embeds de YouTube o Google Maps pueden generar requests
+          a esos servicios cuando el usuario interactúa con ellos.
         </p>
       }
       secciones={[
@@ -30,6 +31,14 @@ export default function CookiesPage() {
           parrafos: [
             "Supabase Auth usa cookies de sesión con nombres del tipo sb-*-auth-token para mantener el ingreso con Google. Sin estas cookies no se puede acceder a la libreta. Su duración y renovación las gestiona Supabase.",
             "No usamos cookies de publicidad, remarketing ni analítica de terceros. Tampoco mostramos un banner de consentimiento para cookies estrictamente necesarias porque no hay cookies opcionales de ese tipo.",
+          ],
+        },
+        {
+          titulo: "Monitoreo técnico de errores",
+          parrafos: [
+            "Usamos Sentry (Functional Software, Inc.) para detectar y diagnosticar fallos técnicos y cuidar la estabilidad de la aplicación. No es una herramienta de publicidad, remarketing ni perfilado comercial, y no crea cookies de seguimiento comercial: solo registra eventos técnicos de error mientras la aplicación está en uso.",
+            "La configuración usa `sendDefaultPii: false` y sanitiza tokens, credenciales, cookies, cabeceras de autorización, datos de formularios y parámetros sensibles antes del envío. Puede recibir metadatos técnicos como la IP de origen para la entrega y seguridad del servicio; no se usan para perfilado.",
+            "No usamos Sentry para medir audiencia, atribuir ventas ni reconstruir la navegación comercial de una persona.",
           ],
         },
         {
@@ -138,6 +147,7 @@ export default function CookiesPage() {
           titulo: "Terceros y cambios",
           parrafos: [
             "Google y WhatsApp son servicios externos: sus cookies y tratamientos se rigen por sus propias políticas cuando el usuario interactúa con ellos. No controlamos esas cookies.",
+            "Sentry (Functional Software, Inc.) recibe eventos técnicos de error para el monitoreo descrito arriba; no se usa para publicidad ni perfilado comercial.",
             "Los videos usan YouTube en modo `youtube-nocookie` y los mapas se abren en Google Maps; al reproducir un video o cargar un mapa pueden generarse requests a esos servicios. No los usamos para publicidad ni perfilado propio.",
             "Si en el futuro incorporamos analítica o publicidad, pediremos el consentimiento que corresponda y actualizaremos esta política con su fecha.",
           ],

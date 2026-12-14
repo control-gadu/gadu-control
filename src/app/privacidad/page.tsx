@@ -39,7 +39,7 @@ export default function PrivacidadPage() {
             "Datos del catálogo público: favoritos agregados, búsquedas sin resultado, votos en sondeos, reacciones de testeo y mensajes privados de hasta 140 caracteres.",
             "Datos de soporte: solicitudes, código de un solo uso, impersonaciones y registros de auditoría.",
             "Datos del portal de soporte y de la carga de catálogo: nombre, email o WhatsApp de contacto, modalidad, cantidad estimada, comentarios y estado del ticket.",
-            "Datos técnicos: registros de error, seguridad, dirección IP y metadatos de infraestructura de los proveedores.",
+            "Datos técnicos: registros de error y seguridad, dirección IP, entorno, navegador/sistema operativo, URL limpia y metadatos de infraestructura de los proveedores, incluido el monitoreo técnico de Sentry.",
           ],
         },
         {
@@ -61,8 +61,16 @@ export default function PrivacidadPage() {
         {
           titulo: "Proveedores y transferencias",
           parrafos: [
-            `${PROVEEDORES.supabase} presta autenticación, base de datos, almacenamiento y funciones; ${PROVEEDORES.vercel} presta el alojamiento. Google interviene en el ingreso con OAuth y WhatsApp sólo cuando el usuario decide compartir un comprobante.`,
-            "Estos proveedores pueden procesar datos fuera de la Argentina. Sus condiciones y medidas de seguridad forman parte de la infraestructura contratada. No hay cookies publicitarias ni analítica de terceros.",
+            `${PROVEEDORES.supabase} presta autenticación, base de datos, almacenamiento y funciones; ${PROVEEDORES.vercel} presta el alojamiento; ${PROVEEDORES.sentry} presta el monitoreo técnico de errores y estabilidad. Google interviene en el ingreso con OAuth y WhatsApp sólo cuando el usuario decide compartir un comprobante.`,
+            "Estos proveedores pueden procesar datos fuera de la Argentina. Sus condiciones y medidas de seguridad forman parte de la infraestructura contratada. No hay cookies publicitarias ni analítica comercial de terceros; el monitoreo técnico de errores se describe en la sección siguiente.",
+          ],
+        },
+        {
+          titulo: "Monitoreo técnico de errores (Sentry)",
+          parrafos: [
+            "Para detectar, diagnosticar y corregir errores técnicos y mantener la estabilidad usamos Sentry (Functional Software, Inc.) como encargado/proveedor de infraestructura. La configuración usa `sendDefaultPii: false` y no asocia el evento a una cuenta: se elimina el objeto `user` y se sanitizan tokens, credenciales, cookies, cabeceras de autorización, datos de formularios y parámetros sensibles antes del envío. Tampoco se muestrean trazas de rendimiento (`tracesSampleRate: 0`).",
+            "Los eventos que puede recibir Sentry se limitan a metadatos técnicos de diagnóstico: tipo y mensaje de error, breadcrumbs técnicos, entorno, navegador y sistema operativo, URL limpia e información de red de la conexión, como la IP de origen. No se usan para publicidad, perfilado comercial ni decisiones automatizadas sobre las personas.",
+            "El SDK no tiene como finalidad enviar el contenido funcional de la libreta (clientes, ventas, cuotas o pagos) ni el texto completo de formularios; la sanitización se aplica en `beforeSend` y `beforeBreadcrumb` y filtra las claves sensibles antes de que el evento salga de la aplicación.",
           ],
         },
         {
