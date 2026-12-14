@@ -27,6 +27,7 @@ import {
   ordenarVariantes,
   type VarianteAcceso,
 } from "@/lib/varianteAcceso";
+import { accesoOfflineVigente } from "@/lib/offline";
 import {
   normalizarNegociosAcceso,
   type NegocioAccesoResumen,
@@ -117,7 +118,17 @@ interface FilaMembresia {
 export async function leerAccesoCache(): Promise<Acceso | null> {
   try {
     const fila = await db.settings.get(ACCESO_SETTINGS_KEY);
-    return deserializarAcceso(fila?.value);
+    const acceso = deserializarAcceso(fila?.value);
+    if (!acceso) return null;
+
+    // H-02: el cache offline no puede ser eterno. Si es demasiado viejo, se
+    // descarta para no conservar rol/negocio de una sesión revocada.
+    if (!accesoOfflineVigente(acceso.consultadoEn)) {
+      await db.settings.delete(ACCESO_SETTINGS_KEY).catch(() => undefined);
+      return null;
+    }
+
+    return acceso;
   } catch {
     return null;
   }

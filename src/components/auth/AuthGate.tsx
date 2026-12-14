@@ -14,6 +14,7 @@ import { tieneAcceso } from "@/lib/accesoActual";
 import {
   decidirArranqueOffline,
   esRutaOfflineBloqueada,
+  sesionOfflineVigente,
 } from "@/lib/offline";
 import {
   getSupabaseClient,
@@ -22,6 +23,7 @@ import {
   isSupabaseConfigured,
 } from "@/lib/supabase/client";
 import { olvidarUsuarioSesion, usuarioSesionDedupe } from "@/lib/usuarioSesion";
+import { limpiarSesionSoporte } from "@/lib/impersonacionNube";
 
 type Estado = "revisando" | "adentro" | "afuera";
 
@@ -115,6 +117,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         const cacheDelUsuario =
           Boolean(cache) &&
           cache?.userId === sesion?.user?.id &&
+          sesionOfflineVigente(sesion?.expires_at) &&
           tieneAcceso(cache);
 
         const decision = decidirArranqueOffline({
@@ -150,6 +153,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       if (cancelado) return;
       if (evento === "SIGNED_OUT") {
         olvidarUsuarioSesion();
+        limpiarSesionSoporte();
         setOffline(false);
         setEstado("afuera");
         mandarAlLogin();

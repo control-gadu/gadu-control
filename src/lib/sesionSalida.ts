@@ -1,6 +1,7 @@
 import { limpiarAccesoActual } from "@/lib/accesoActual";
 import { limpiarAccesoCache } from "@/lib/accesoNube";
 import { limpiarSesionBoveda } from "@/lib/bovedaSesion";
+import { limpiarSesionSoporte } from "@/lib/impersonacionNube";
 import {
   prepararBorradoLocal,
   type ResultadoBorradoLocal,
@@ -101,6 +102,11 @@ export async function cerrarSesionCompleta(
       limpiarSesionBoveda();
     } catch {
       /* bóveda bloqueada */
+    }
+    try {
+      limpiarSesionSoporte();
+    } catch {
+      /* handoff de soporte bloqueado */
     }
     if (!opciones.saltarCacheAcceso) {
       try {

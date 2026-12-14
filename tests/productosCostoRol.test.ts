@@ -40,14 +40,14 @@ test("el pull usa la vista y limpia el costo local de no-admin", () => {
   assert.match(sync, /if \(acceso && esAdmin\(acceso\.rol\)\) return/);
 });
 
-test("las lecturas directas no piden la tabla base", () => {
+test("las lecturas directas de usuario no piden la tabla base", () => {
   assert.match(importar, /from\("productos_equipo"\)/);
   assert.match(eventos, /from\("productos_equipo"\)/);
-  assert.match(apiEventos, /from\("productos_equipo"\)/);
   assert.match(combos, /from\("productos_equipo"\)/);
   assert.doesNotMatch(importar, /\.from\("productos"\)\s*\.select/);
   assert.doesNotMatch(eventos, /\.from\("productos"\)/);
-  assert.doesNotMatch(apiEventos, /\.from\("productos"\)/);
+  // La API service-role valida con la tabla base y sólo selecciona `id`.
+  assert.match(apiEventos, /\.from\("productos"\)\s*\.select\("id"\)/);
   assert.doesNotMatch(combos, /\.from\("productos"\)/);
 });
 

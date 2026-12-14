@@ -7,13 +7,14 @@ import { mensajeErrorInvocacionSoporte } from "@/lib/soporteErrores";
  * Impersonación de soporte (lado cliente).
  *
  * Flujo:
- * 1. Se guarda la sesión del superadmin (tokens) en `localStorage`, bajo una
- *    clave aparte, para poder volver sin pedir login de nuevo.
+ * 1. Se guarda la sesión del superadmin (tokens) en `sessionStorage`, nunca en
+ *    `localStorage`, para poder volver sin pedir login de nuevo.
  * 2. La Edge Function `impersonar` valida el rol, registra la operación y
  *    devuelve un link de un solo uso (magic link) con 15 minutos de vida.
  * 3. Al volver, `/auth/impersonar` canjea el link y la app queda como esa
  *    cuenta (con su propia IndexedDB).
- * 4. "Salir" restaura la sesión guardada y marca la impersonación finalizada.
+ * 4. "Salir" valida que la sesión actual sea la cuenta impersonada y restaura
+ *    la sesión guardada; después limpia el handoff.
  *
  * Nada de esto toca contraseñas: el link lo genera Supabase con la service role
  * y esta capa solo lo usa.
@@ -27,6 +28,8 @@ export interface SesionSoporte {
   impersonacionId: string;
   actorEmail: string | null;
   targetEmail: string;
+  /** Identidad del usuario impersonado, para no reutilizar el handoff. */
+  targetUserId?: string | null;
   expiraEn: string;
   accessToken: string;
   refreshToken: string;
@@ -46,8 +49,16 @@ export interface ResultadoInicio {
 function leerCrudo(): SesionSoporte | null {
   if (typeof window === "undefined") return null;
 
+  // Limpieza de versiones anteriores: un token persistente en localStorage
+  // podía sobrevivir al logout y ser restaurado por otra persona.
   try {
-    const crudo = window.localStorage.getItem(SOPORTE_KEY);
+    window.localStorage.removeItem(SOPORTE_KEY);
+  } catch {
+    /* almacenamiento bloqueado */
+  }
+
+  try {
+    const crudo = window.sessionStorage.getItem(SOPORTE_KEY);
     if (!crudo) return null;
 
     const datos = JSON.parse(crudo) as Partial<SesionSoporte>;
@@ -59,6 +70,7 @@ function leerCrudo(): SesionSoporte | null {
       impersonacionId: String(datos.impersonacionId),
       actorEmail: datos.actorEmail ?? null,
       targetEmail: String(datos.targetEmail ?? ""),
+      targetUserId: datos.targetUserId ? String(datos.targetUserId) : null,
       expiraEn: String(datos.expiraEn ?? ""),
       accessToken: String(datos.accessToken),
       refreshToken: String(datos.refreshToken),
@@ -67,6 +79,20 @@ function leerCrudo(): SesionSoporte | null {
   } catch {
     return null;
   }
+}
+
+/** ¿La sesión actual es la cuenta impersonada del handoff? */
+export function sesionSoporteCoincide(
+  sesion: SesionSoporte | null,
+  usuario: { id?: string | null; email?: string | null } | null | undefined,
+): boolean {
+  if (!sesion || !usuario) return false;
+  if (sesion.targetUserId && usuario.id) {
+    return sesion.targetUserId.toLowerCase() === usuario.id.toLowerCase();
+  }
+  const emailActual = String(usuario.email ?? "").trim().toLowerCase();
+  const emailObjetivo = String(sesion.targetEmail ?? "").trim().toLowerCase();
+  return Boolean(emailActual) && emailActual === emailObjetivo;
 }
 
 /** Sesión de soporte guardada (aunque haya vencido). */
@@ -83,9 +109,24 @@ export function soporteVigente(sesion: SesionSoporte | null): boolean {
 export function limpiarSesionSoporte(): void {
   if (typeof window === "undefined") return;
   try {
+    window.sessionStorage.removeItem(SOPORTE_KEY);
+  } catch {
+    /* almacenamiento bloqueado */
+  }
+  try {
     window.localStorage.removeItem(SOPORTE_KEY);
   } catch {
     /* almacenamiento bloqueado */
+  }
+}
+
+function guardarSesionSoporte(sesion: SesionSoporte): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    window.sessionStorage.setItem(SOPORTE_KEY, JSON.stringify(sesion));
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -99,6 +140,7 @@ interface RespuestaFuncion {
   action_link?: string;
   expira_en?: string;
   target_email?: string;
+  target_user_id?: string;
   impersonacion_id?: string;
 }
 
@@ -163,17 +205,26 @@ export async function iniciarImpersonacion(
       };
     }
 
+    const tipoAcceso: TipoAccesoSoporte =
+      respuesta.tipo_acceso === "escritura" ? "escritura" : "lectura";
+
     const guardada: SesionSoporte = {
       impersonacionId: String(respuesta.impersonacion_id ?? ""),
       actorEmail: sesionActual.session?.user?.email ?? null,
       targetEmail: String(respuesta.target_email ?? ""),
+      targetUserId: targetUserId.trim().toLowerCase(),
       expiraEn: String(respuesta.expira_en ?? ""),
       accessToken: tokens.access_token,
       refreshToken: tokens.refresh_token,
-      tipoAcceso: "lectura",
+      tipoAcceso,
     };
 
-    window.localStorage.setItem(SOPORTE_KEY, JSON.stringify(guardada));
+    if (!guardarSesionSoporte(guardada)) {
+      return {
+        ok: false,
+        error: "No pudimos guardar el handoff de soporte en este navegador.",
+      };
+    }
 
     // Flujo preferido: canjear el hashed_token sin depender de redirect URLs.
     if (respuesta.hashed_token) {
@@ -228,8 +279,29 @@ export async function salirDeSoporte(): Promise<{
 
   if (!cliente) return { ok: false, error: "Supabase no está configurado." };
   if (!sesion) return { ok: false, error: "No hay una sesión de soporte guardada." };
+  if (!soporteVigente(sesion)) {
+    limpiarSesionSoporte();
+    return { ok: false, error: "La ventana de soporte venció. Volvé a entrar con Google." };
+  }
 
   try {
+    // No restaurar el handoff desde otra cuenta ni desde una pestaña que ya
+    // cambió de usuario: sólo la cuenta impersonada puede cerrar el soporte.
+    const { data: usuarioActual, error: usuarioError } =
+      await cliente.auth.getUser();
+    if (usuarioError || !usuarioActual.user) {
+      limpiarSesionSoporte();
+      return { ok: false, error: "La sesión actual ya no está disponible." };
+    }
+    if (!sesionSoporteCoincide(sesion, usuarioActual.user)) {
+      limpiarSesionSoporte();
+      return {
+        ok: false,
+        error:
+          "La cuenta activa no coincide con la cuenta impersonada. Cerrá sesión e ingresá de nuevo.",
+      };
+    }
+
     const { error: sesionError } = await cliente.auth.setSession({
       access_token: sesion.accessToken,
       refresh_token: sesion.refreshToken,
@@ -324,12 +396,20 @@ export async function iniciarImpersonacionConCodigo(
       impersonacionId: String(respuesta.impersonacion_id ?? ""),
       actorEmail: sesionActual.session?.user?.email ?? null,
       targetEmail: String(respuesta.target_email ?? ""),
+      targetUserId: respuesta.target_user_id
+        ? String(respuesta.target_user_id).toLowerCase()
+        : null,
       expiraEn: String(respuesta.expira_en ?? ""),
       accessToken: tokens.access_token,
       refreshToken: tokens.refresh_token,
       tipoAcceso,
     };
-    window.localStorage.setItem(SOPORTE_KEY, JSON.stringify(guardada));
+    if (!guardarSesionSoporte(guardada)) {
+      return {
+        ok: false,
+        error: "No pudimos guardar el handoff de soporte en este navegador.",
+      };
+    }
 
     if (respuesta.hashed_token) {
       const { error: verifyError } = await cliente.auth.verifyOtp({

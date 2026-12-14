@@ -76,8 +76,12 @@ export async function productosPertenecenAlNegocio(
   if (productos.length === 0) return true;
 
   const ids = productos.map((producto) => producto.producto_id);
+  // Esta función corre en la API con service_role (sin auth.uid). La vista
+  // productos_equipo está filtrada por membresía del usuario y devolvería 0
+  // filas para service_role. Para validar pertenencia usamos la tabla base y
+  // seleccionamos únicamente columnas no sensibles.
   const { data, error } = await cliente
-    .from("productos_equipo")
+    .from("productos")
     .select("id")
     .eq("negocio_id", negocioId)
     .in("id", ids);

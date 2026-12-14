@@ -18,6 +18,7 @@ import {
 import { migrarDatosInvitadoAUsuario } from "@/lib/migracionLocal";
 import { finalizarSalida, recargarUnaVez, redirigirUnaVez } from "@/lib/ingreso";
 import { limpiarSesionBoveda } from "@/lib/bovedaSesion";
+import { limpiarSesionSoporte } from "@/lib/impersonacionNube";
 import {
   limpiarAvisoTurnos,
   limpiarPuenteTodo,
@@ -87,6 +88,7 @@ export function SessionGuard() {
       if (evento === "SIGNED_OUT") {
         limpiarPuenteTodo();
         limpiarAvisoTurnos();
+        limpiarSesionSoporte();
         finalizarSalida();
         return;
       }

@@ -19,11 +19,36 @@ const RUTAS_OFFLINE: readonly string[] = [
   "/perfil",
 ];
 
+/** Máxima antigüedad del acceso cacheado para abrir sin red. */
+export const MAX_EDAD_ACCESO_OFFLINE_MS = 7 * 24 * 60 * 60 * 1000;
+
 function normalizarRuta(pathname: string): string {
   const crudo = (pathname ?? "").split("#")[0].split("?")[0].trim();
   if (!crudo) return "/";
   const conBarra = crudo.startsWith("/") ? crudo : `/${crudo}`;
   return conBarra.length > 1 ? conBarra.replace(/\/+$/, "") : conBarra;
+}
+
+/** ¿El acceso cacheado tiene una antigüedad aceptable? */
+export function accesoOfflineVigente(
+  consultadoEn: string | null | undefined,
+  ahora: number = Date.now(),
+): boolean {
+  if (!consultadoEn) return false;
+  const instante = new Date(consultadoEn).getTime();
+  if (!Number.isFinite(instante)) return false;
+  return instante <= ahora && ahora - instante <= MAX_EDAD_ACCESO_OFFLINE_MS;
+}
+
+/** ¿La sesión local no está vencida? */
+export function sesionOfflineVigente(
+  expiresAtSeconds: number | null | undefined,
+  ahora: number = Date.now(),
+): boolean {
+  if (typeof expiresAtSeconds !== "number" || !Number.isFinite(expiresAtSeconds)) {
+    return false;
+  }
+  return expiresAtSeconds * 1000 > ahora;
 }
 
 /** ¿La ruta puede abrirse en modo offline controlado? */

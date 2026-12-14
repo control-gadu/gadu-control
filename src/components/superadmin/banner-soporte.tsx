@@ -7,11 +7,14 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import {
   leerSesionSoporte,
+  limpiarSesionSoporte,
   salirDeSoporte,
+  sesionSoporteCoincide,
   soporteVigente,
   type SesionSoporte,
   type TipoAccesoSoporte,
 } from "@/lib/impersonacionNube";
+import { getSupabaseSessionConTiempo } from "@/lib/supabase/client";
 
 /**
  * Aviso de "modo soporte".
@@ -27,11 +30,32 @@ export function BannerSoporte() {
   const [restante, setRestante] = useState(0);
 
   useEffect(() => {
-    // Solo en el cliente: localStorage no existe en el servidor.
-    const actual = leerSesionSoporte();
-    setSesion(actual);
-    document.documentElement.dataset.soporte = actual?.tipoAcceso ?? "";
+    let activo = true;
+
+    const validar = async () => {
+      const actual = leerSesionSoporte();
+      if (!actual || !soporteVigente(actual)) {
+        if (actual) limpiarSesionSoporte();
+        return;
+      }
+
+      // El handoff sólo vale si la sesión activa es la cuenta impersonada.
+      // Así una persona que use el mismo navegador después no ve el banner
+      // ni puede restaurar la sesión de superadmin.
+      const sesionSupabase = await getSupabaseSessionConTiempo(3000);
+      if (!activo) return;
+      if (!sesionSoporteCoincide(actual, sesionSupabase?.user)) {
+        limpiarSesionSoporte();
+        return;
+      }
+
+      setSesion(actual);
+      document.documentElement.dataset.soporte = actual.tipoAcceso;
+    };
+
+    void validar();
     return () => {
+      activo = false;
       document.documentElement.dataset.soporte = "";
     };
   }, []);

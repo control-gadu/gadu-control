@@ -19,6 +19,7 @@ test("AuthGate cae a sesión + acceso cacheados sólo con fallo de red", () => {
   assert.match(gate, /getSupabaseSessionConTiempo/);
   assert.match(gate, /leerAccesoCache/);
   assert.match(gate, /cache\?\.userId === sesion\?\.user\?\.id/);
+  assert.match(gate, /sesionOfflineVigente/);
   assert.match(gate, /decidirArranqueOffline/);
   assert.match(gate, /esRutaOfflineBloqueada/);
 });
@@ -35,6 +36,7 @@ test("middleware distingue fallo de red de sesión inválida", () => {
   assert.match(middleware, /falloRed/);
   assert.match(middleware, /AuthRetryableFetchError/);
   assert.match(middleware, /esRutaOfflinePermitida/);
+  assert.match(middleware, /expiracionSesion\(request\)/);
   assert.match(middleware, /esRutaOfflinePermitida\(pathname\)/);
 });
 

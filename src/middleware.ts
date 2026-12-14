@@ -427,11 +427,14 @@ export async function middleware(request: NextRequest) {
   const { autenticado, respuesta, demoro, falloRed } =
     await validarSesion(request);
 
-  // F2: si falla la red y hay cookie, dejamos abrir sólo rutas de lectura/
-  // operación local. AuthGate exige además acceso cacheado. Las rutas
-  // sensibles siguen yendo a login.
+  // F2: si falla la red y hay cookie vigente, dejamos abrir sólo rutas de
+  // lectura/operación local. AuthGate exige además acceso cacheado y sesión
+  // local no vencida. Las rutas sensibles siguen yendo a login.
   if ((demoro || falloRed) && !pathname.startsWith("/api/")) {
-    if (esRutaOfflinePermitida(pathname)) {
+    const vencimiento = expiracionSesion(request);
+    const cookieVigente =
+      vencimiento !== null && vencimiento > Date.now();
+    if (cookieVigente && esRutaOfflinePermitida(pathname)) {
       return respuesta;
     }
   }
