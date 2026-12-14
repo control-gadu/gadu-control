@@ -113,6 +113,89 @@ export function soporteVigente(sesion: SesionSoporte | null): boolean {
   return new Date(sesion.expiraEn).getTime() > Date.now();
 }
 
+export interface ResultadoFinalizacion {
+  ok: boolean;
+  error?: string;
+  yaFinalizada?: boolean;
+  finalizadaPor?: "superadmin" | "target" | string;
+}
+
+/**
+ * Cierra la fila de la impersonación y registra `impersonacion_fin` antes de
+ * que el banner cierre la sesión. Se llama con el JWT del target, que la Edge
+ * acepta para finalizar su propia sesión asistida; no se guardan ni restauran
+ * tokens del superadmin.
+ */
+export async function finalizarSesionSoporte(): Promise<ResultadoFinalizacion> {
+  const sesion = leerSesionSoporte();
+  if (!sesion?.impersonacionId) {
+    return { ok: false, error: "No hay una impersonación de soporte para cerrar." };
+  }
+
+  const cliente = getSupabaseClient();
+  if (!cliente) return { ok: false, error: "Supabase no está configurado." };
+
+  try {
+    const { data: sesionActual, error: sesionError } =
+      await cliente.auth.getSession();
+    if (sesionError || !sesionActual.session) {
+      return { ok: false, error: "La sesión de soporte ya no está activa." };
+    }
+
+    const { data, error } = await cliente.functions.invoke("impersonar", {
+      body: {
+        accion: "finalizar",
+        impersonacion_id: sesion.impersonacionId,
+      },
+    });
+
+    if (error) {
+      let detalle: string | undefined;
+      try {
+        const contexto = (error as { context?: { json?: () => Promise<unknown> } })
+          .context;
+        if (contexto?.json) {
+          const cuerpo = (await contexto.json()) as RespuestaFuncion;
+          detalle = cuerpo?.error;
+        }
+      } catch {
+        /* sin detalle */
+      }
+      const estadoHttp = (error as { context?: { status?: number } }).context
+        ?.status;
+      return {
+        ok: false,
+        error: mensajeErrorInvocacionSoporte(error.message, estadoHttp, detalle),
+      };
+    }
+
+    const respuesta = (data ?? {}) as RespuestaFuncion & {
+      ya_finalizada?: boolean;
+      finalizada_por?: string;
+    };
+    if (!respuesta.ok) {
+      return {
+        ok: false,
+        error: respuesta.error ?? "No pudimos registrar el cierre de soporte.",
+      };
+    }
+
+    return {
+      ok: true,
+      yaFinalizada: Boolean(respuesta.ya_finalizada),
+      finalizadaPor: respuesta.finalizada_por,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "No pudimos registrar el cierre de soporte.",
+    };
+  }
+}
+
 export function limpiarSesionSoporte(): void {
   if (typeof window === "undefined") return;
   try {
@@ -149,6 +232,8 @@ interface RespuestaFuncion {
   target_email?: string;
   target_user_id?: string;
   impersonacion_id?: string;
+  ya_finalizada?: boolean;
+  finalizada_por?: string;
 }
 
 /**

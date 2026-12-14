@@ -5,7 +5,6 @@ import { ArrowLeft, Check, ShieldCheck } from "lucide-react";
 import { SolicitudAccesoForm } from "@/components/auth/SolicitudAccesoForm";
 import { LogoGadu } from "@/components/layout/logo-gadu";
 import { Card } from "@/components/ui/card";
-import { formatMoney } from "@/lib/format";
 import { PLANES_COMERCIALES } from "@/lib/planesComerciales";
 
 /**
@@ -117,9 +116,9 @@ export default function RegistroPage() {
                 siempre, sin tarjeta y sin comisión por venta.
               </p>
               <p className="text-xs text-ink-2">
-                Cuando necesites más, pasá a {planPro.nombre} (
-                {formatMoney(planPro.precioArs)}/mes) o {planPremium.nombre} (
-                {formatMoney(planPremium.precioArs)}/mes).{" "}
+                Cuando necesites más, pasá a {planPro.nombre} o{" "}
+                {planPremium.nombre}. Consultá el tarifario vigente antes de
+                contratar.{" "}
                 <Link
                   href="/inicio#precios"
                   className="font-semibold text-accent underline underline-offset-4"

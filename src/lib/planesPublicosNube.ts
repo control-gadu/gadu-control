@@ -7,7 +7,9 @@ import type { PlanPublico } from "./planesComerciales";
  *
  * Usa la anon key y la RPC `planes_publicos()` (SECURITY DEFINER). Si la RPC
  * todavía no está aplicada, no hay red o Supabase no está configurado, devuelve
- * `[]` para que la landing use `PLANES_COMERCIALES` como respaldo.
+ * `[]` para que la landing muestre “tarifario no disponible”; nunca inventa
+ * precios en código. Si hay una lectura previa válida, se conserva como caché
+ * de respaldo.
  *
  * Cache ligero con TTL para reducir llamadas repetidas sin polling.
  */
@@ -26,7 +28,7 @@ export async function leerPlanesPublicos(): Promise<PlanPublico[]> {
   }
 
   const cliente = getSupabasePublico();
-  if (!cliente) return [];
+  if (!cliente) return cachePlanes?.planes ?? [];
 
   let resultado = await hacerConsulta(cliente);
 
@@ -36,8 +38,12 @@ export async function leerPlanesPublicos(): Promise<PlanPublico[]> {
     resultado = await hacerConsulta(cliente);
   }
 
-  cachePlanes = { timestamp: Date.now(), planes: resultado };
-  return resultado;
+  // Una lectura válida reemplaza la caché. Si falló o vino vacía, se conserva
+  // la última lectura válida (nunca un tarifario hardcodeado).
+  if (resultado.length > 0) {
+    cachePlanes = { timestamp: Date.now(), planes: resultado };
+  }
+  return cachePlanes?.planes ?? [];
 }
 
 async function hacerConsulta(cliente: NonNullable<ReturnType<typeof getSupabasePublico>>): Promise<PlanPublico[]> {

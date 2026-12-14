@@ -6,6 +6,7 @@ import { LifeBuoy, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import {
+  finalizarSesionSoporte,
   leerSesionSoporte,
   limpiarSesionSoporte,
   sesionSoporteCoincide,
@@ -77,9 +78,21 @@ export function BannerSoporte() {
   const salir = useCallback(async () => {
     setSaliendo(true);
     try {
+      // Primero se cierra la fila de impersonación y se audita
+      // `impersonacion_fin`; recién después se cierra la sesión target.
+      const cierre = await finalizarSesionSoporte();
+      if (!cierre.ok) {
+        toast({
+          title: "No se pudo registrar el cierre de soporte",
+          description:
+            cierre.error ??
+            "La sesión igual se cierra; avisá al equipo para revisar la auditoría.",
+          tone: "error",
+        });
+      }
       // No se restauran tokens de superadmin desde el navegador del target:
       // se cierra la sesión impersonada y el superadmin debe reautenticarse.
-      await cerrarSesionCompleta();
+      await cerrarSesionCompleta({ omitirFinalizarSoporte: cierre.ok });
     } catch {
       toast({
         title: "No pudimos cerrar el modo soporte",

@@ -102,8 +102,10 @@ export function RegistroAccesos() {
 
         <p className="flex items-start gap-2 text-xs text-ink-3">
           <ShieldCheck aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
-          El acceso de soporte es auditado y no permite leer tus ventas, pagos ni
-          datos de clientas.
+          El acceso de soporte queda auditado. Mientras dura la sesión asistida,
+          opera con la sesión de la cuenta y puede ver y modificar los datos a
+          los que accede la dueña. Si necesitás revisar el detalle, entrá a esta
+          sección después del ingreso.
         </p>
       </div>
     </Card>

@@ -88,6 +88,100 @@ Deno.serve(async (req: Request): Promise<Response> => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  const cuerpo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const accion = texto(cuerpo.accion) || "iniciar";
+
+  // Finalizar una impersonación existente.
+  //
+  // El target puede cerrar su propia sesión asistida sin el JWT del
+  // superadmin: para eso no hace falta AAL2 ni el rol. El actor original
+  // (superadmin) sigue necesitando AAL2 para finalizarla desde su panel.
+  if (accion === "finalizar") {
+    const impersonacionId = texto(cuerpo.impersonacion_id);
+    if (!impersonacionId) {
+      return json({ error: "Falta impersonacion_id" }, 400);
+    }
+
+    const { data: fila, error: filaError } = await admin
+      .from("impersonaciones")
+      .select(
+        "id, actor_user_id, actor_email, target_user_id, target_email, estado",
+      )
+      .eq("id", impersonacionId)
+      .maybeSingle();
+
+    if (filaError) return json({ error: filaError.message }, 500);
+    if (!fila) return json({ error: "No encontramos esa impersonación" }, 404);
+
+    const esTarget = fila.target_user_id === actor.id;
+    const esActor = fila.actor_user_id === actor.id;
+    if (!esTarget && !esActor) {
+      return json({ error: "Esa impersonación no es tuya" }, 403);
+    }
+
+    // Si cierra el superadmin original, conservamos la exigencia de AAL2.
+    if (esActor) {
+      const { data: perfilFinal, error: perfilFinalError } = await admin
+        .from("usuarios")
+        .select("rol")
+        .eq("user_id", actor.id)
+        .maybeSingle();
+
+      if (perfilFinalError) {
+        return json(
+          { error: `No pudimos leer tu rol: ${perfilFinalError.message}` },
+          500,
+        );
+      }
+      if (!perfilFinal || perfilFinal.rol !== "superadmin") {
+        return json({ error: "Solo un superadmin puede cerrar el soporte" }, 403);
+      }
+
+      const { data: aalFinal, error: aalFinalError } =
+        await comoUsuario.auth.mfa.getAuthenticatorAssuranceLevel(jwt);
+      if (aalFinalError || aalFinal?.currentLevel !== "aal2") {
+        return json(
+          { error: "Necesitás verificar el segundo factor para cerrar el soporte" },
+          403,
+        );
+      }
+    }
+
+    if (fila.estado !== "activa") return json({ ok: true, ya_finalizada: true });
+
+    const { error: updateError } = await admin
+      .from("impersonaciones")
+      .update({
+        estado: "finalizada",
+        finalizada_en: new Date().toISOString(),
+      })
+      .eq("id", impersonacionId);
+
+    if (updateError) return json({ error: updateError.message }, 500);
+
+    const cerroTarget = esTarget && !esActor;
+    await admin.from("audit_log").insert({
+      // El evento sigue atribuido al superadmin que abrió la sesión; el
+      // detalle deja claro si el cierre lo pidió la cuenta asistida.
+      actor_user_id: cerroTarget ? fila.actor_user_id : actor.id,
+      actor_email: cerroTarget
+        ? (fila.actor_email ?? null)
+        : (actor.email ?? null),
+      accion: "impersonacion_fin",
+      entidad: "usuarios",
+      entidad_id: impersonacionId,
+      entidad_email: fila.target_email ?? null,
+      detalle: {
+        impersonacion_id: impersonacionId,
+        finalizada_por: cerroTarget ? "target" : "superadmin",
+        finalizada_por_user_id: actor.id,
+        finalizada_por_email: actor.email ?? null,
+      },
+    });
+
+    return json({ ok: true, finalizada_por: cerroTarget ? "target" : "superadmin" });
+  }
+
   const { data: perfil, error: perfilError } = await admin
     .from("usuarios")
     .select("rol")
@@ -109,52 +203,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
       { error: "Necesitás verificar el segundo factor para impersonar" },
       403,
     );
-  }
-
-  const cuerpo = (await req.json().catch(() => ({}))) as Record<string, unknown>;
-  const accion = texto(cuerpo.accion) || "iniciar";
-
-  // 3. Finalizar una impersonación existente.
-  if (accion === "finalizar") {
-    const impersonacionId = texto(cuerpo.impersonacion_id);
-    if (!impersonacionId) {
-      return json({ error: "Falta impersonacion_id" }, 400);
-    }
-
-    const { data: fila, error: filaError } = await admin
-      .from("impersonaciones")
-      .select("id, actor_user_id, target_email, estado")
-      .eq("id", impersonacionId)
-      .maybeSingle();
-
-    if (filaError) return json({ error: filaError.message }, 500);
-    if (!fila) return json({ error: "No encontramos esa impersonación" }, 404);
-    if (fila.actor_user_id !== actor.id) {
-      return json({ error: "Esa impersonación no es tuya" }, 403);
-    }
-    if (fila.estado !== "activa") return json({ ok: true, ya_finalizada: true });
-
-    const { error: updateError } = await admin
-      .from("impersonaciones")
-      .update({
-        estado: "finalizada",
-        finalizada_en: new Date().toISOString(),
-      })
-      .eq("id", impersonacionId);
-
-    if (updateError) return json({ error: updateError.message }, 500);
-
-    await admin.from("audit_log").insert({
-      actor_user_id: actor.id,
-      actor_email: actor.email ?? null,
-      accion: "impersonacion_fin",
-      entidad: "usuarios",
-      entidad_id: impersonacionId,
-      entidad_email: fila.target_email ?? null,
-      detalle: { impersonacion_id: impersonacionId },
-    });
-
-    return json({ ok: true });
   }
 
   // 4. Consentimiento obligatorio: solicitud aprobada + código de 6 dígitos.

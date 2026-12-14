@@ -442,16 +442,18 @@ function normalizarPreciosPeriodos(
  *
  * - Primero busca por nombre normalizado (el seed usa los mismos nombres).
  * - Si la dueña/superadmin renombró un plan, intenta por límites de equipo.
- * - Si una fila es inválida o no hay nube, se conserva el valor de respaldo.
+ * - Si no hay filas válidas de `public.planes`, devuelve una lista vacía:
+ *   el precio de la base es la única fuente pública. No se inventan tarifas
+ *   de respaldo en código.
  *
- * El resultado tiene siempre los tres planes comerciales, con el copy de la
- * landing y los números vigentes de `public.planes`.
+ * El resultado puede tener menos de tres planes si la base no trae todos los
+ * publicados; el consumidor debe mostrar “tarifario no disponible”.
  */
 export function combinarPlanes(
   planesNube: readonly PlanPublico[] | null | undefined,
 ): PlanComercial[] {
   const base = PLANES_COMERCIALES.map((plan) => ({ ...plan }));
-  if (!planesNube || planesNube.length === 0) return base;
+  if (!planesNube || planesNube.length === 0) return [];
 
   const filas = planesNube.filter(filaPublicaValida);
 
@@ -464,8 +466,8 @@ export function combinarPlanes(
       (fila) => normalizarNombre(fila.nombre) === normalizarNombre(plan.nombre),
     );
     // Sin código ni nombre que coincida, la fila es de otro esquema (planes
-    // viejos): se ignora. Si no coincide ninguna, más abajo se devuelve el
-    // tarifario de respaldo para no dejar la landing vacía.
+    // viejos): se ignora. Si no coincide ninguna, más abajo la lista queda
+    // vacía y el consumidor muestra “tarifario no disponible”.
     const fila = porCodigo ?? porNombre;
     if (!fila) continue;
 
@@ -516,10 +518,9 @@ export function combinarPlanes(
     });
   }
 
-  // Si ninguna fila se pudo cruzar (nombres/límites distintos), mostramos el
-  // tarifario de respaldo antes que una landing vacía o con datos viejos
-  // incoherentes (por ejemplo, un seed anterior a la Fase 73).
-  if (combinados.length === 0) return base;
+  // Si ninguna fila se pudo cruzar (nombres/límites distintos), no hay
+  // tarifario público: el consumidor debe avisar que no está disponible.
+  if (combinados.length === 0) return [];
   // No validamos orden ascendente: confiamos en que la base es la fuente de verdad.
   // Si los precios no son estrictamente ascendentes, solo logueamos warning
   // en desarrollo y usamos los datos de la nube (fuente de verdad).

@@ -66,6 +66,7 @@ export function ContratarPlan({
   const [planes, setPlanes] = useState<PlanComercial[]>(
     combinarPlanes(null),
   );
+  const [tarifarioListo, setTarifarioListo] = useState(false);
   const [planId, setPlanId] = useState<string | null>(null);
   const [dias, setDias] = useState<DuracionPlan>(30);
 
@@ -81,9 +82,16 @@ export function ContratarPlan({
 
   useEffect(() => {
     let activo = true;
-    void leerPlanesPublicosCliente().then((nube) => {
-      if (activo && nube.length > 0) setPlanes(combinarPlanes(nube));
-    });
+    void leerPlanesPublicosCliente()
+      .catch(() => [])
+      .then((nube) => {
+        if (activo && nube.length > 0) {
+          setPlanes(combinarPlanes(nube));
+        }
+      })
+      .finally(() => {
+        if (activo) setTarifarioListo(true);
+      });
     return () => {
       activo = false;
     };
@@ -98,7 +106,30 @@ export function ContratarPlan({
     (origen && rutaConOrigen("/inicio#precios", origen)) || "/inicio#precios";
 
   if (esFounder) return null;
-  if (!plan || plan.precioArs === 0) return null;
+  if (!plan) {
+    if (!tarifarioListo || !planId) return null;
+    return (
+      <Card>
+        <div className="space-y-3 p-4 md:p-5">
+          <h2 className="font-display text-title text-ink">
+            Tarifario no disponible
+          </h2>
+          <p className="text-sm text-ink-2">
+            No pudimos cargar el precio vigente de este plan. No vamos a mostrarte
+            un importe desactualizado; volvé a intentarlo o consultá el tarifario
+            antes de contratar.
+          </p>
+          <Link
+            href={hrefInicioPrecios}
+            className="font-semibold text-accent underline underline-offset-4"
+          >
+            Ver planes vigentes
+          </Link>
+        </div>
+      </Card>
+    );
+  }
+  if (plan.precioArs === 0) return null;
 
   const esPlanPro = plan.id === "pro";
   const precio =

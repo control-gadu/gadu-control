@@ -34,8 +34,8 @@ async function obtenerDemoPublicado() {
 
 export default async function DemoPage() {
   const planes = combinarPlanes(await cargarPlanesLanding());
-  const planFreemium = planes[0];
-  const planPro = planes[1];
+  const planFreemium = planes.find((plan) => plan.id === "freemium");
+  const planPro = planes.find((plan) => plan.id === "pro");
   const demoPublicado = await obtenerDemoPublicado();
 
   return (
@@ -95,11 +95,17 @@ export default async function DemoPage() {
           <div className="max-w-2xl">
             <p className="font-display text-xl">¿Querés tu propia boutique?</p>
             <p className="mt-1 text-sm text-ink-2">
-              Plan Freemium gratis: {planFreemium.limiteProductos} productos,{" "}
-              {planFreemium.limiteEmpleados} empleado y{" "}
-              {planFreemium.limiteRevendedores} revendedor. Sin tarjeta ni
-              comisión por venta. Después, Pro desde{" "}
-              {formatMoney(planPro.precioArs)}/mes.
+              {planFreemium && planPro ? (
+                <>
+                  Plan Freemium gratis: {planFreemium.limiteProductos} productos,{" "}
+                  {planFreemium.limiteEmpleados} empleado y{" "}
+                  {planFreemium.limiteRevendedores} revendedor. Sin tarjeta ni
+                  comisión por venta. Después, Pro desde{" "}
+                  {formatMoney(planPro.precioArs)}/mes.
+                </>
+              ) : (
+                "El tarifario no está disponible en este momento. Consultá los planes vigentes en la landing antes de contratar."
+              )}
             </p>
             <p className="mt-1 text-xs text-ink-2">
               <Link href="/inicio#precios" className="font-semibold text-accent underline underline-offset-4">

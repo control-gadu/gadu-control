@@ -1,7 +1,11 @@
 import { limpiarAccesoActual } from "@/lib/accesoActual";
 import { limpiarAccesoCache } from "@/lib/accesoNube";
 import { limpiarSesionBoveda } from "@/lib/bovedaSesion";
-import { limpiarSesionSoporte } from "@/lib/impersonacionNube";
+import {
+  finalizarSesionSoporte,
+  leerSesionSoporte,
+  limpiarSesionSoporte,
+} from "@/lib/impersonacionNube";
 import {
   prepararBorradoLocal,
   type ResultadoBorradoLocal,
@@ -78,8 +82,25 @@ async function asegurarSinSesionLocal(): Promise<void> {
 
 /** Cierra la sesión y recarga en `/login` (ver comentario del módulo). */
 export async function cerrarSesionCompleta(
-  opciones: { saltarCacheAcceso?: boolean } = {},
+  opciones: {
+    saltarCacheAcceso?: boolean;
+    /** El banner ya finalizó la impersonación antes de llamar a este helper. */
+    omitirFinalizarSoporte?: boolean;
+  } = {},
 ): Promise<void> {
+  // 0. Si hay una sesión asistida abierta, cerrar su fila y auditar el fin
+  // antes de destruir la sesión target. El banner lo hace explícitamente y
+  // pasa `omitirFinalizarSoporte` para no repetir la llamada.
+  if (!opciones.omitirFinalizarSoporte) {
+    try {
+      if (leerSesionSoporte()?.impersonacionId) {
+        await conTope(finalizarSesionSoporte(), 4_000);
+      }
+    } catch {
+      /* el signOut debe continuar aunque falle la auditoría */
+    }
+  }
+
   try {
     // 1. signOut remoto, sin poder colgar la UI.
     try {

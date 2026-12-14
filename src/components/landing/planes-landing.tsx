@@ -56,6 +56,23 @@ export function PlanesLanding({
   const [moneda, setMoneda] = useState<Moneda>("ARS");
   const { cotizacion, cargando, reintentar } = useCotizacionBlue();
 
+  if (planes.length === 0) {
+    return (
+      <div
+        role="status"
+        className="rounded-xl border border-dashed border-line bg-surface-2/40 px-5 py-8 text-center"
+      >
+        <p className="font-display text-xl text-ink">
+          Tarifario no disponible
+        </p>
+        <p className="mx-auto mt-2 max-w-md text-sm text-ink-2">
+          No pudimos leer los precios vigentes. Probá de nuevo en unos minutos
+          o consultá en Mi suscripción antes de contratar.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div>
       <ContadorCupos contador={contador} />

@@ -483,6 +483,8 @@ export default async function InicioPage({
     cargarContadorPro(),
   ]);
   const planes = combinarPlanes(planesNube);
+  const planPro = planes.find((plan) => plan.id === "pro");
+  const planPremium = planes.find((plan) => plan.id === "premium");
   const preguntas = preguntasComerciales(planes);
 
   return (
@@ -1285,8 +1287,14 @@ export default async function InicioPage({
                   />
                 </Link>
                 <p className="text-center text-xs text-ink-2">
-                  Pro {formatMoney(planes[1]?.precioArs ?? 35_000)}/mes ·
-                  Premium {formatMoney(planes[2]?.precioArs ?? 70_000)}/mes
+                  {planPro && planPremium ? (
+                    <>
+                      Pro {formatMoney(planPro.precioArs)}/mes · Premium{" "}
+                      {formatMoney(planPremium.precioArs)}/mes
+                    </>
+                  ) : (
+                    "Tarifario no disponible en este momento"
+                  )}
                 </p>
               </div>
             </div>

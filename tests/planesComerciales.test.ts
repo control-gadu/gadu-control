@@ -134,18 +134,12 @@ test("las etiquetas usan singular y plural correctos", () => {
   );
 });
 
-test("sin datos de la nube, la landing usa el tarifario de respaldo", () => {
-  assert.deepEqual(
-    combinarPlanes(null),
-    PLANES_COMERCIALES.map((plan) => ({ ...plan })),
-  );
-  assert.deepEqual(
-    combinarPlanes([]),
-    PLANES_COMERCIALES.map((plan) => ({ ...plan })),
-  );
+test("sin datos de la nube, no se inventa un tarifario hardcodeado", () => {
+  assert.deepEqual(combinarPlanes(null), []);
+  assert.deepEqual(combinarPlanes([]), []);
 });
 
-test("si la base trae solo planes legacy sin código, no deja la landing vacía", () => {
+test("si la base trae solo planes legacy sin código, no se publica un tarifario viejo", () => {
   const legacy = combinarPlanes([
     {
       nombre: "Emprendedor",
@@ -156,11 +150,7 @@ test("si la base trae solo planes legacy sin código, no deja la landing vacía"
     },
   ]);
 
-  assert.equal(legacy.length, 3);
-  assert.deepEqual(
-    legacy.map((plan) => plan.nombre),
-    PLANES_COMERCIALES.map((plan) => plan.nombre),
-  );
+  assert.deepEqual(legacy, []);
 });
 
 test("combinarPlanes cruza Pro de la base y conserva sus topes", () => {
@@ -195,6 +185,30 @@ test("la landing ya no hardcodea precios viejos ni 15 días", () => {
     /\$\s*7\.000|\$\s*15\.000|\$\s*30\.000|\$\s*50\.000|\$\s*100\.000|\$\s*150\.000/,
   );
   assert.doesNotMatch(pagina, /DIAS_PRUEBA|15 días gratis|prueba de 15/i);
+});
+
+test("los consumidores públicos no usan precios de respaldo", () => {
+  const inicio = leer("src/app/inicio/page.tsx");
+  const demo = leer("src/app/demo/page.tsx");
+  const registro = leer("src/app/registro/page.tsx");
+  const planes = leer("src/lib/planesComerciales.ts");
+  const planesLanding = leer("src/components/landing/planes-landing.tsx");
+
+  for (const [nombre, contenido] of [
+    ["inicio", inicio],
+    ["demo", demo],
+    ["registro", registro],
+  ] as const) {
+    assert.doesNotMatch(
+      contenido,
+      /35_000|70_000|35\.000|70\.000/,
+      `${nombre} no debe publicar precios hardcodeados`,
+    );
+  }
+  assert.doesNotMatch(planes, /return base/);
+  assert.match(planes, /if \(!planesNube \|\| planesNube\.length === 0\) return \[\]/);
+  assert.match(planesLanding, /Tarifario no disponible/);
+  assert.match(planesLanding, /No pudimos leer los precios vigentes/);
 });
 
 test("fase98 prepara los tres planes, topes y landing", () => {

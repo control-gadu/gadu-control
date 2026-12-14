@@ -8,8 +8,8 @@ import type { PlanPublico } from "./planesComerciales";
  * Misma lectura pública que la landing, pero desde el navegador.
  *
  * La usa la pantalla de contratación para mostrar el precio vigente sin
- * depender del bundle estático de la landing. Si falla, el llamador cae a
- * `PLANES_COMERCIALES`.
+ * depender de un tarifario estático. Si falla, devuelve `[]`; el consumidor
+ * indica que el tarifario no está disponible y no inventa importes.
  */
 export async function leerPlanesPublicosCliente(): Promise<PlanPublico[]> {
   const cliente = getSupabaseClient();
