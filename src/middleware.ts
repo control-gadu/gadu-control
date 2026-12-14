@@ -18,8 +18,9 @@ import { crearLimitador } from "@/lib/rateLimit";
  * F1 (anti-ráfagas): `auth.getUser()` cuesta una llamada remota en **cada**
  * request —incluidos los prefetch de Next—. Por eso sólo se valida contra Auth
  * cuando la cookie no se puede leer o está por vencer (< 5 min). En prefetch y
- * navegaciones RSC se deja pasar: AuthGate valida la firma en el cliente y RLS
- * sigue siendo la autoridad sobre los datos. Las APIs nunca usan el atajo.
+ * navegaciones RSC se deja pasar sólo si la cookie todavía no venció; si venció
+ * se valida contra Auth. AuthGate valida la firma en el cliente y RLS sigue
+ * siendo la autoridad sobre los datos. Las APIs nunca usan el atajo.
  *
  * Si el proyecto no tiene Supabase configurado, en producción se cierra la app
  * igual (login muestra el error de configuración). En desarrollo se deja pasar
@@ -409,13 +410,16 @@ export async function middleware(request: NextRequest) {
       (request.headers.get("sec-fetch-dest") ?? "document") !== "empty";
     const margen = sesionConMargen(request);
 
-    // Navegación interna de la app (RSC/prefetch): no esperamos a Supabase.
-    // Antes, si la cookie estaba por vencer, cada clic del menú podía quedar
-    // hasta 4 s esperando `auth.getUser()` y la pantalla vieja seguía visible.
-    // La sesión se valida en documentos y APIs; en el cliente siguen mandando
-    // AuthGate y, sobre los datos, RLS.
+    // Navegación interna de la app (RSC/prefetch): no esperamos a Supabase,
+    // pero sólo si la cookie todavía no venció. Si está vencida o no se puede
+    // leer, se valida contra Auth y, si falla, no se sirve el shell privado.
     if (esPrefetch || esRsc || !esDocumento) {
-      return NextResponse.next();
+      const vencimiento = expiracionSesion(request);
+      const cookieVigente =
+        vencimiento !== null && vencimiento > Date.now();
+      if (cookieVigente) {
+        return NextResponse.next();
+      }
     }
 
     if (margen) {

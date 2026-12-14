@@ -233,10 +233,20 @@ test("el middleware evita getUser con margen, prefetch y RSC vigente", () => {
     middleware,
     /const esDocumento =\s*!esRsc &&\s*\(request\.headers\.get\("sec-fetch-dest"\) \?\? "document"\) !== "empty"/,
   );
-  // El atajo cubre prefetch y RSC aunque el navegador no mande sec-fetch-dest.
+  // El atajo cubre prefetch y RSC aunque el navegador no mande sec-fetch-dest,
+  // pero sólo con cookie vigente.
   assert.match(
     middleware,
     /if \(esPrefetch \|\| esRsc \|\| !esDocumento\) \{/,
+  );
+  assert.match(
+    middleware,
+    /const vencimiento = expiracionSesion\(request\);[\s\S]*const cookieVigente/,
+  );
+  assert.match(middleware, /if \(cookieVigente\) \{/);
+  assert.doesNotMatch(
+    middleware,
+    /if \(esPrefetch \|\| esRsc \|\| !esDocumento\) \{\s*return NextResponse\.next\(\)/,
   );
   assert.match(middleware, /if \(margen\) \{/);
   // Las cookies de un proyecto Supabase anterior no cuentan como sesión.

@@ -1,4 +1,4 @@
-﻿# Entitlement GADU Control â†’ GADU Turnos (Paso 1)
+# Entitlement GADU Control â†’ GADU Turnos (Paso 1)
 
 Documento de contrato, matriz y reglas del beneficio **Plan Pro** que GADU
 Control expone a GADU Turnos.
@@ -44,9 +44,11 @@ Por quÃ© no un JWT de Control: Turnos no puede mintear un token de otro proyec
 Auth. El secreto compartido + HMAC es el mÃ­nimo viable; si mÃ¡s adelante se
 quiere rotaciÃ³n sin secreto, se pasa a un JWT firmado con `kid` (Paso 4).
 
-Mientras conviva la v1 de `sync-gadu-pro` (que solo mandaba el secreto), el
-endpoint acepta el modo sin firma y agrega `es_pro` a la respuesta como alias
-de compatibilidad. La v2 de la funciÃ³n usa `features.turnos_pro`.
+Por defecto el endpoint **exige** `x-gadu-timestamp` + `x-gadu-signature`. El
+modo v1 sin firma sólo se acepta si se declara explícitamente
+`GADU_ALLOW_LEGACY_V1=true` durante una ventana de migración; en producción
+debe quedar vacío o en `false`. La v2 de la funciÃ³n usa
+`features.turnos_pro`; `es_pro` queda como alias de compatibilidad.
 
 ### Fallback: cuentas separadas con vinculaciÃ³n verificada
 

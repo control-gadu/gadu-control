@@ -8,20 +8,20 @@ import { useToast } from "@/components/ui/toast";
 import {
   leerSesionSoporte,
   limpiarSesionSoporte,
-  salirDeSoporte,
   sesionSoporteCoincide,
   soporteVigente,
   type SesionSoporte,
   type TipoAccesoSoporte,
 } from "@/lib/impersonacionNube";
+import { cerrarSesionCompleta } from "@/lib/sesionSalida";
 import { getSupabaseSessionConTiempo } from "@/lib/supabase/client";
 
 /**
  * Aviso de "modo soporte".
  *
  * Aparece cuando un superadmin impersonó una cuenta: recuerda quién está
- * mirando y ofrece volver a la sesión propia. Es visible en toda la app para
- * que nadie se olvide de salir.
+ * mirando y permite cerrar la sesión impersonada. No restaura la sesión del
+ * superadmin desde este navegador; para volver hay que reautenticarse.
  */
 export function BannerSoporte() {
   const { toast } = useToast();
@@ -77,19 +77,15 @@ export function BannerSoporte() {
   const salir = useCallback(async () => {
     setSaliendo(true);
     try {
-      const { ok, error } = await salirDeSoporte();
-
-      if (!ok) {
-        toast({
-          title: "No pudimos volver a tu cuenta",
-          description: error ?? "Volvé a entrar con Google.",
-          tone: "error",
-        });
-        return;
-      }
-
-      window.location.replace("/superadmin");
-    } finally {
+      // No se restauran tokens de superadmin desde el navegador del target:
+      // se cierra la sesión impersonada y el superadmin debe reautenticarse.
+      await cerrarSesionCompleta();
+    } catch {
+      toast({
+        title: "No pudimos cerrar el modo soporte",
+        description: "Cerrá la sesión y volvé a entrar con tu cuenta.",
+        tone: "error",
+      });
       setSaliendo(false);
     }
   }, [toast]);
@@ -130,7 +126,7 @@ export function BannerSoporte() {
         iconLeft={<LogOut className="h-4 w-4" />}
         data-soporte-permitido
       >
-        Salir del modo soporte
+        Cerrar sesión de soporte
       </Button>
     </div>
   );

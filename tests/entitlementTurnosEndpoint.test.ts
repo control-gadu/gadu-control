@@ -1,4 +1,4 @@
-﻿import { test } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -6,6 +6,7 @@ import {
   CABECERA_FIRMA,
   CABECERA_SECRETO,
   CABECERA_TIMESTAMP,
+  ENV_LEGADO_V1,
   MAX_CUERPO_BYTES,
   MARGEN_RELOJ_SEGUNDOS,
   MIN_SECRETO,
@@ -13,6 +14,7 @@ import {
   entitlementARespuesta,
   firmaEsperada,
   firmaValida,
+  legadoV1Habilitado,
   normalizarEmail,
   parsearCuerpo,
   respuestaRechazo,
@@ -63,6 +65,26 @@ test("secretoConfigurado exige largo mÃ­nimo y recorta espacios", () => {
   } finally {
     if (previo === undefined) delete process.env.GADU_INTERNAL_SECRET;
     else process.env.GADU_INTERNAL_SECRET = previo;
+  }
+});
+
+test("el modo v1 sin HMAC está apagado salvo flag explícito", () => {
+  const previo = process.env[ENV_LEGADO_V1];
+  try {
+    delete process.env[ENV_LEGADO_V1];
+    assert.equal(legadoV1Habilitado(), false);
+
+    process.env[ENV_LEGADO_V1] = "false";
+    assert.equal(legadoV1Habilitado(), false);
+
+    process.env[ENV_LEGADO_V1] = "1";
+    assert.equal(legadoV1Habilitado(), false);
+
+    process.env[ENV_LEGADO_V1] = " true ";
+    assert.equal(legadoV1Habilitado(), true);
+  } finally {
+    if (previo === undefined) delete process.env[ENV_LEGADO_V1];
+    else process.env[ENV_LEGADO_V1] = previo;
   }
 });
 
@@ -208,6 +230,10 @@ test("respuestaRechazo no inventa campos", () => {
     motivo: "firma_invalida",
     error: "detalle",
   });
+  assert.deepEqual(respuestaRechazo("firma_requerida"), {
+    ok: false,
+    motivo: "firma_requerida",
+  });
 });
 
 // â”€â”€ Saneo del contrato â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -343,6 +369,8 @@ test("la route es nodejs, solo POST y nunca cachea", () => {
   assert.match(route, /Cache-Control": "no-store"/);
   assert.match(route, /verificarSecreto\(/);
   assert.match(route, /firmaValida\(/);
+  assert.match(route, /legadoV1Habilitado\(/);
+  assert.match(route, /firma_requerida/);
   assert.match(route, /parsearCuerpo\(/);
   assert.match(route, /entitlementARespuesta\(/);
   // La route no toca la service_role ni variables de entorno: eso vive en el
@@ -398,10 +426,12 @@ test("docs y .env.example documentan el canal", () => {
   const docs = leer("docs/entitlement-turnos.md");
   assert.match(docs, /email verificado/i);
   assert.match(docs, /HMAC/i);
+  assert.match(docs, /GADU_ALLOW_LEGACY_V1/);
   assert.match(docs, /entitlement_turnos_por_email/);
   assert.match(docs, /service_role/);
 
   const env = leer(".env.example");
   assert.match(env, /GADU_INTERNAL_SECRET/);
+  assert.match(env, /GADU_ALLOW_LEGACY_V1=false/);
   assert.match(env, /SUPABASE_SERVICE_ROLE_KEY/);
 });

@@ -39,6 +39,9 @@ export const MAX_CUERPO_BYTES = 4096;
 /** Largo mínimo aceptable del secreto compartido. */
 export const MIN_SECRETO = 24;
 
+/** Variable que habilita temporalmente el modo v1 sin firma. */
+export const ENV_LEGADO_V1 = "GADU_ALLOW_LEGACY_V1";
+
 /** Motivos de rechazo del endpoint (no son del contrato de entitlement). */
 export type MotivoRechazo =
   | "metodo_no_permitido"
@@ -46,6 +49,7 @@ export type MotivoRechazo =
   | "secreto_invalido"
   | "timestamp_invalido"
   | "firma_invalida"
+  | "firma_requerida"
   | "cuerpo_invalido";
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
@@ -67,6 +71,16 @@ function igualesSeguro(a: string, b: string): boolean {
 export function secretoConfigurado(): string | null {
   const valor = (process.env.GADU_INTERNAL_SECRET ?? "").trim();
   return valor.length >= MIN_SECRETO ? valor : null;
+}
+
+/**
+ * Modo v1 sin HMAC, sólo para una ventana de migración explícita.
+ *
+ * Por defecto está prohibido. Para habilitarlo hay que declarar
+ * `GADU_ALLOW_LEGACY_V1=true`; no se activa por NODE_ENV ni por accidente.
+ */
+export function legadoV1Habilitado(): boolean {
+  return (process.env[ENV_LEGADO_V1] ?? "").trim().toLowerCase() === "true";
 }
 
 /** ¿El `x-gadu-secret` recibido es el esperado? */

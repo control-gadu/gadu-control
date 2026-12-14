@@ -16,7 +16,7 @@ const salida = leer("src/lib/sesionSalida.ts");
 const sessionGuard = leer("src/components/auth/SessionGuard.tsx");
 const authGate = leer("src/components/auth/AuthGate.tsx");
 
-test("el handoff usa sessionStorage y limpia el localStorage legacy", () => {
+test("el handoff no guarda tokens de superadmin ni los restaura", () => {
   assert.match(soporte, /sessionStorage\.getItem\(SOPORTE_KEY\)/);
   assert.match(soporte, /sessionStorage\.setItem\(SOPORTE_KEY/);
   assert.match(
@@ -24,6 +24,16 @@ test("el handoff usa sessionStorage y limpia el localStorage legacy", () => {
     /window\.localStorage\.removeItem\(SOPORTE_KEY\)/,
   );
   assert.doesNotMatch(soporte, /localStorage\.setItem\(SOPORTE_KEY/);
+  assert.doesNotMatch(soporte, /setSession/);
+  assert.doesNotMatch(soporte, /salirDeSoporte/);
+  assert.doesNotMatch(soporte, /accessToken:\s*tokens/);
+  assert.doesNotMatch(soporte, /refreshToken:\s*tokens/);
+});
+
+test("la cuenta impersonada no puede restaurar al superadmin", () => {
+  assert.match(banner, /cerrarSesionCompleta/);
+  assert.doesNotMatch(banner, /salirDeSoporte/);
+  assert.doesNotMatch(banner, /\/superadmin/);
 });
 
 test("la sesión se limpia en todos los cierres de sesión", () => {
@@ -36,13 +46,6 @@ test("el banner valida que la cuenta activa sea la impersonada", () => {
   assert.match(banner, /sesionSoporteCoincide/);
   assert.match(banner, /soporteVigente/);
   assert.match(banner, /limpiarSesionSoporte/);
-});
-
-test("salir valida vigencia y usuario antes de restaurar tokens", () => {
-  assert.match(soporte, /if \(!soporteVigente\(sesion\)\)/);
-  assert.match(soporte, /usuarioActual\.user/);
-  assert.match(soporte, /sesionSoporteCoincide\(sesion, usuarioActual\.user\)/);
-  assert.match(soporte, /limpiarSesionSoporte\(\)/);
 });
 
 test("se conserva la validación por usuario o email del target", () => {

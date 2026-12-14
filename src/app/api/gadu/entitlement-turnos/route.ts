@@ -9,6 +9,7 @@ import {
   dentroDeVentana,
   entitlementARespuesta,
   firmaValida,
+  legadoV1Habilitado,
   parsearCuerpo,
   respuestaRechazo,
   secretoConfigurado,
@@ -24,8 +25,8 @@ import {
  * - Lo llama el edge function `sync-gadu-pro` de GADU Turnos, nunca el navegador.
  * - Canal: `x-gadu-secret` (obligatorio) + `x-gadu-timestamp` y
  *   `x-gadu-signature` = HMAC-SHA256(`"<timestamp>.<cuerpo crudo>"`).
- *   La firma es obligatoria cuando el llamador manda timestamp; se mantiene
- *   aceptable el modo v1 (solo secreto) mientras convive la función desplegada.
+ *   La firma es obligatoria. El modo v1 (solo secreto) sólo se acepta si
+ *   `GADU_ALLOW_LEGACY_V1=true`, para una ventana de migración explícita.
  * - Resuelve el email ya verificado en el JWT de Turnos contra `auth.users`
  *   de Control y devuelve el contrato v1 saneado (sin precios, cupos, CBU,
  *   pagos ni clientes).
@@ -79,8 +80,8 @@ export async function POST(req: Request) {
     return json(respuestaRechazo("cuerpo_invalido", "Cuerpo demasiado grande."), 413);
   }
 
-  // HMAC opcional por compatibilidad con la v1 de sync-gadu-pro, obligatorio
-  // en cuanto el llamador manda timestamp (v2).
+  // La firma es obligatoria. La v1 sin HMAC queda sólo para una ventana
+  // explícita de migración y NUNCA se habilita por defecto.
   const timestamp = req.headers.get(CABECERA_TIMESTAMP);
   const firma = req.headers.get(CABECERA_FIRMA);
   if (timestamp || firma) {
@@ -93,6 +94,14 @@ export async function POST(req: Request) {
     if (!firmaValida({ secreto, timestamp, firma, cuerpo: texto })) {
       return json(respuestaRechazo("firma_invalida"), 401);
     }
+  } else if (!legadoV1Habilitado()) {
+    return json(
+      respuestaRechazo(
+        "firma_requerida",
+        "Faltan x-gadu-timestamp y x-gadu-signature. El modo v1 está deshabilitado.",
+      ),
+      401,
+    );
   }
 
   const cuerpo = parsearCuerpo(texto);

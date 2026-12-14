@@ -7,14 +7,13 @@ import { mensajeErrorInvocacionSoporte } from "@/lib/soporteErrores";
  * Impersonación de soporte (lado cliente).
  *
  * Flujo:
- * 1. Se guarda la sesión del superadmin (tokens) en `sessionStorage`, nunca en
- *    `localStorage`, para poder volver sin pedir login de nuevo.
+ * 1. Se guarda sólo la metadata del soporte (sin tokens) en `sessionStorage`.
  * 2. La Edge Function `impersonar` valida el rol, registra la operación y
  *    devuelve un link de un solo uso (magic link) con 15 minutos de vida.
  * 3. Al volver, `/auth/impersonar` canjea el link y la app queda como esa
  *    cuenta (con su propia IndexedDB).
- * 4. "Salir" valida que la sesión actual sea la cuenta impersonada y restaura
- *    la sesión guardada; después limpia el handoff.
+ * 4. "Salir del modo soporte" cierra la sesión impersonada. El superadmin debe
+ *    volver a autenticarse; nunca se restaura desde el navegador del target.
  *
  * Nada de esto toca contraseñas: el link lo genera Supabase con la service role
  * y esta capa solo lo usa.
@@ -31,8 +30,6 @@ export interface SesionSoporte {
   /** Identidad del usuario impersonado, para no reutilizar el handoff. */
   targetUserId?: string | null;
   expiraEn: string;
-  accessToken: string;
-  refreshToken: string;
   tipoAcceso: TipoAccesoSoporte;
 }
 
@@ -61,21 +58,31 @@ function leerCrudo(): SesionSoporte | null {
     const crudo = window.sessionStorage.getItem(SOPORTE_KEY);
     if (!crudo) return null;
 
-    const datos = JSON.parse(crudo) as Partial<SesionSoporte>;
-    if (!datos.impersonacionId || !datos.accessToken || !datos.refreshToken) {
+    const datos = JSON.parse(crudo) as Partial<SesionSoporte> & {
+      accessToken?: unknown;
+      refreshToken?: unknown;
+    };
+    if (!datos.impersonacionId || !datos.targetEmail) {
+      limpiarSesionSoporte();
       return null;
     }
 
-    return {
+    const saneada: SesionSoporte = {
       impersonacionId: String(datos.impersonacionId),
       actorEmail: datos.actorEmail ?? null,
-      targetEmail: String(datos.targetEmail ?? ""),
+      targetEmail: String(datos.targetEmail),
       targetUserId: datos.targetUserId ? String(datos.targetUserId) : null,
       expiraEn: String(datos.expiraEn ?? ""),
-      accessToken: String(datos.accessToken),
-      refreshToken: String(datos.refreshToken),
       tipoAcceso: datos.tipoAcceso === "escritura" ? "escritura" : "lectura",
     };
+
+    // Si una versión anterior guardó tokens en el handoff, se eliminan en el
+    // acto: esta capa ya no restaura sesiones de superadmin desde el navegador.
+    if ("accessToken" in datos || "refreshToken" in datos) {
+      window.sessionStorage.setItem(SOPORTE_KEY, JSON.stringify(saneada));
+    }
+
+    return saneada;
   } catch {
     return null;
   }
@@ -157,10 +164,8 @@ export async function iniciarImpersonacion(
   if (!cliente) return { ok: false, error: "Supabase no está configurado." };
 
   const { data: sesionActual } = await cliente.auth.getSession();
-  const tokens = sesionActual?.session;
-
-  if (!tokens?.access_token || !tokens.refresh_token) {
-    return { ok: false, error: "No hay sesión activa para guardar." };
+  if (!sesionActual?.session) {
+    return { ok: false, error: "No hay sesión activa para iniciar soporte." };
   }
 
   try {
@@ -214,8 +219,6 @@ export async function iniciarImpersonacion(
       targetEmail: String(respuesta.target_email ?? ""),
       targetUserId: targetUserId.trim().toLowerCase(),
       expiraEn: String(respuesta.expira_en ?? ""),
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token,
       tipoAcceso,
     };
 
@@ -267,75 +270,6 @@ export async function iniciarImpersonacion(
 }
 
 /**
- * Vuelve a la cuenta del superadmin y cierra la impersonación.
- * Restaura los tokens guardados antes de avisarle a la Edge Function.
- */
-export async function salirDeSoporte(): Promise<{
-  ok: boolean;
-  error?: string;
-}> {
-  const cliente = getSupabaseClient();
-  const sesion = leerCrudo();
-
-  if (!cliente) return { ok: false, error: "Supabase no está configurado." };
-  if (!sesion) return { ok: false, error: "No hay una sesión de soporte guardada." };
-  if (!soporteVigente(sesion)) {
-    limpiarSesionSoporte();
-    return { ok: false, error: "La ventana de soporte venció. Volvé a entrar con Google." };
-  }
-
-  try {
-    // No restaurar el handoff desde otra cuenta ni desde una pestaña que ya
-    // cambió de usuario: sólo la cuenta impersonada puede cerrar el soporte.
-    const { data: usuarioActual, error: usuarioError } =
-      await cliente.auth.getUser();
-    if (usuarioError || !usuarioActual.user) {
-      limpiarSesionSoporte();
-      return { ok: false, error: "La sesión actual ya no está disponible." };
-    }
-    if (!sesionSoporteCoincide(sesion, usuarioActual.user)) {
-      limpiarSesionSoporte();
-      return {
-        ok: false,
-        error:
-          "La cuenta activa no coincide con la cuenta impersonada. Cerrá sesión e ingresá de nuevo.",
-      };
-    }
-
-    const { error: sesionError } = await cliente.auth.setSession({
-      access_token: sesion.accessToken,
-      refresh_token: sesion.refreshToken,
-    });
-
-    if (sesionError) {
-      // Si el refresh token ya no sirve, al menos limpiamos y pedimos login.
-      limpiarSesionSoporte();
-      return {
-        ok: false,
-        error: "Tu sesión de superadmin venció. Volvé a entrar con Google.",
-      };
-    }
-
-    try {
-      await cliente.functions.invoke("impersonar", {
-        body: { accion: "finalizar", impersonacion_id: sesion.impersonacionId },
-      });
-    } catch {
-      // La sesión ya está restaurada; el cierre se puede reintentar después.
-    }
-
-    limpiarSesionSoporte();
-    return { ok: true };
-  } catch (error) {
-    return {
-      ok: false,
-      error:
-        error instanceof Error ? error.message : "No pudimos volver a tu cuenta.",
-    };
-  }
-}
-
-/**
  * Inicia una impersonación consentida con la solicitud y el código de 6 dígitos.
  * No se puede llamar sin que la dueña haya aprobado la solicitud.
  */
@@ -347,9 +281,8 @@ export async function iniciarImpersonacionConCodigo(
   if (!cliente) return { ok: false, error: "Supabase no está configurado." };
 
   const { data: sesionActual } = await cliente.auth.getSession();
-  const tokens = sesionActual?.session;
-  if (!tokens?.access_token || !tokens.refresh_token) {
-    return { ok: false, error: "No hay sesión activa para guardar." };
+  if (!sesionActual?.session) {
+    return { ok: false, error: "No hay sesión activa para iniciar soporte." };
   }
 
   try {
@@ -400,8 +333,6 @@ export async function iniciarImpersonacionConCodigo(
         ? String(respuesta.target_user_id).toLowerCase()
         : null,
       expiraEn: String(respuesta.expira_en ?? ""),
-      accessToken: tokens.access_token,
-      refreshToken: tokens.refresh_token,
       tipoAcceso,
     };
     if (!guardarSesionSoporte(guardada)) {
