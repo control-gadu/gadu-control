@@ -1,3 +1,7 @@
+import sentryConfig from "@sentry/nextjs/config";
+
+const { withSentryConfig } = sentryConfig;
+
 /** @type {import('next').NextConfig} */
 const esDesarrollo = process.env.NODE_ENV !== "production";
 
@@ -57,7 +61,7 @@ const nextConfig = {
           {
             key: "Content-Security-Policy",
             value:
-              `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.google.com https://maps.google.com; script-src ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://nominatim.openstreetmap.org https://api.qrserver.com; form-action 'self'`,
+              `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.google.com https://maps.google.com; script-src ${scriptSrc}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://nominatim.openstreetmap.org https://api.qrserver.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io; form-action 'self'`,
           },
         ],
       },
@@ -65,4 +69,12 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: true,
+  // Sin SENTRY_AUTH_TOKEN no se intenta subir source maps. El runtime de
+  // Sentry funciona igual; los mapas se pueden subir luego desde CI.
+  sourcemaps: { upload: false },
+});
