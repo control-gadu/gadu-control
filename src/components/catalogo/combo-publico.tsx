@@ -148,9 +148,7 @@ export function ComboPublicoModal({
     { telefono: vendedorTelefono, nombre: vendedorNombre },
   );
 
-  const rutaCatalogo = referido
-    ? `${urlCatalogo(negocio.slug)}?ref=${encodeURIComponent(referido)}`
-    : urlCatalogo(negocio.slug);
+  const rutaCatalogo = urlCatalogo(negocio.slug, referido);
   const url =
     typeof window !== "undefined"
       ? urlAbsoluta(rutaCatalogo, window.location.origin)

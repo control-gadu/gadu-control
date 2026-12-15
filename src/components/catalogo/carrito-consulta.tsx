@@ -21,6 +21,8 @@ import {
   linkWhatsapp,
   precioCatalogo,
   preciosProducto,
+  urlAbsoluta,
+  urlCatalogo,
   urlVenta,
   type NegocioCatalogo,
 } from "@/lib/catalogo";
@@ -118,12 +120,11 @@ export function CarritoConsulta({
   const nombreDestino =
     (vendedorNombre ?? "").trim() || (negocio.nombre_negocio ?? "").trim() || "el negocio";
 
+  const rutaCatalogo = urlCatalogo(negocio.slug, referido);
   const url =
     typeof window !== "undefined"
-      ? `${window.location.origin}/catalogo/${encodeURIComponent(negocio.slug)}${
-          referido ? `?ref=${encodeURIComponent(referido)}` : ""
-        }`
-      : `/catalogo/${encodeURIComponent(negocio.slug)}`;
+      ? urlAbsoluta(rutaCatalogo, window.location.origin)
+      : rutaCatalogo;
 
   // B3: link directo con los productos y el plan para cargar la venta.
   // B3-extended: incluye modalidad (cuotas/contado) y plan acordado.

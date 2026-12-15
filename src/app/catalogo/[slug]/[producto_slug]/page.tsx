@@ -121,9 +121,7 @@ export default async function ProductoPublicoPage({
   }
 
   const { negocio, producto } = datos.datos;
-  const urlVolver = referido
-    ? `${urlCatalogo(negocio.slug)}?ref=${encodeURIComponent(referido)}`
-    : urlCatalogo(negocio.slug);
+  const urlVolver = urlCatalogo(negocio.slug, referido);
 
   // F1: nombre de la vendedora para "Te recomendó…" (nunca un UUID crudo).
   // Fase 54: sólo la revendedora es pública; una empleada no se muestra.

@@ -137,9 +137,21 @@ export function esSlugValido(slug: string | null | undefined): boolean {
   return normalizado.length > 0 && normalizado.length <= 80 && SLUG_VALIDO.test(normalizado);
 }
 
-/** `/catalogo/<slug>` */
-export function urlCatalogo(slug: string): string {
-  return `${RUTA_CATALOGO}/${encodeURIComponent(normalizarSlug(slug))}`;
+/**
+ * `/catalogo/<slug>` con `?ref=` opcional.
+ *
+ * El ref se conserva en cualquier link interno que vuelva al inicio del
+ * catálogo: si la clienta llegó por el link de una vendedora, esa atribución
+ * no puede perderse al navegar. El canónico (SEO/metadata) sigue llamando sin
+ * `referido`.
+ */
+export function urlCatalogo(
+  slug: string,
+  referido?: string | null,
+): string {
+  const base = `${RUTA_CATALOGO}/${encodeURIComponent(normalizarSlug(slug))}`;
+  const ref = normalizarReferido(referido);
+  return ref ? `${base}?ref=${encodeURIComponent(ref)}` : base;
 }
 
 /** `/catalogo/<slug>?ocasion=<id>` para ver todas las opciones de una fecha. */
@@ -162,30 +174,70 @@ export function urlOcasionCatalogo(
   return query ? `${base}?${query}` : base;
 }
 
-/** `/catalogo/<slug>/<productoId>` (con `?ref=` opcional para atribución). */
+/**
+ * Intención del enlace de una ficha:
+ * - `cliente`: ficha pública limpia (copiar/compartir con la clienta).
+ * - `vendedora`: la misma ficha con `vender=1` para que la dueña/equipo vea
+ *   el banner y abra Nueva venta con el producto precargado.
+ */
+export type ModoEnlaceProducto = "cliente" | "vendedora";
+
+/**
+ * Único constructor del enlace de una ficha de producto según la intención.
+ *
+ * Conserva `?ref=` en los dos modos. En `vendedora` agrega `vender=1` sin
+ * duplicarlo. Los mensajes de compra/consulta que necesitan que la dueña pueda
+ * cargar la venta deben usar este modo, nunca pegar `vender=1` a mano.
+ */
+export function urlProductoModo(
+  slug: string,
+  productoSlug: string,
+  referido: string | null | undefined,
+  modo: ModoEnlaceProducto = "cliente",
+): string {
+  const base = `${urlCatalogo(slug)}/${encodeURIComponent(productoSlug)}`;
+  const ref = normalizarReferido(referido);
+  const partes: string[] = [];
+  if (ref) partes.push(`ref=${encodeURIComponent(ref)}`);
+  if (modo === "vendedora") partes.push("vender=1");
+  return partes.length > 0 ? `${base}?${partes.join("&")}` : base;
+}
+
+/**
+ * `/catalogo/<slug>/<productoId>` (canónico, con `?ref=` opcional).
+ *
+ * Para un enlace con intención de venta usar `urlProductoModo(..., "vendedora")`.
+ */
 export function urlProducto(
   slug: string,
   productoSlug: string,
   referido?: string | null,
 ): string {
-  const base = `${urlCatalogo(slug)}/${encodeURIComponent(productoSlug)}`;
-  const ref = normalizarReferido(referido);
-  return ref ? `${base}?ref=${encodeURIComponent(ref)}` : base;
+  return urlProductoModo(slug, productoSlug, referido, "cliente");
 }
 
 /**
  * URL pública para **compartir o copiar** la ficha de un producto (P5c).
  *
  * Nunca agrega `?vender=1`: comparte la ficha limpia, con `?ref=` sólo si
- * corresponde. El mensaje de compra usa `urlProducto` + `vender=1` a propósito
- * (así la dueña ve el banner de venta al abrirlo).
+ * corresponde. El mensaje de compra usa `urlProductoModo(..., "vendedora")`
+ * a propósito (así la dueña ve el banner de venta al abrirlo).
  */
 export function urlCompartirProducto(
   slug: string,
   productoSlug: string,
   referido?: string | null,
 ): string {
-  return urlProducto(slug, productoSlug, referido);
+  return urlProductoModo(slug, productoSlug, referido, "cliente");
+}
+
+/** ¿El enlace público es una ficha de producto abierta con intención de venta? */
+export function esEnlaceProductoVendedora(url: string): boolean {
+  const valor = String(url ?? "").trim();
+  return (
+    /(?:^|\/)catalogo\//i.test(valor) &&
+    /[?&]vender=1(?:&|$)/.test(valor)
+  );
 }
 
 /**
@@ -631,10 +683,7 @@ export function mensajeCompraProducto(
   // el mensaje lleva la ficha pública con `vender=1` (nunca la ruta interna
   // `/ventas/nueva`). El banner de la ficha resuelve sesión y abre Nueva venta.
   const urlCarga = String(urlPublica ?? "").trim();
-  const esFichaParaVender =
-    /(?:^|\/)catalogo\//i.test(urlCarga) &&
-    /[?&]vender=1(?:&|$)/.test(urlCarga);
-  if (!esFichaParaVender) return conInterna;
+  if (!esEnlaceProductoVendedora(urlCarga)) return conInterna;
 
   return `${conInterna}\n\nPara cargar la venta: ${urlCarga}`;
 }

@@ -6,6 +6,7 @@ import {
   urlCombo,
   urlCompartirProducto,
   urlProducto,
+  urlProductoModo,
 } from "../src/lib/catalogo.ts";
 
 /**
@@ -43,7 +44,12 @@ test("la URL de compartir coincide con la canónica de la ficha", () => {
 });
 
 test("el mensaje de compra incluye la ficha pública para cargar la venta", () => {
-  const url = `${urlCompartirProducto("paula-m-control", "aritos", REF)}&vender=1`;
+  const url = urlProductoModo(
+    "paula-m-control",
+    "aritos",
+    REF,
+    "vendedora",
+  );
   const mensaje = mensajeCompraProducto(
     "Aritos",
     "ACC-001",

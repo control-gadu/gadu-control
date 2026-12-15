@@ -615,7 +615,7 @@ export function DetalleProductoPublico({
       <div className="mt-8 flex flex-col items-center gap-1 border-t border-line pt-5 text-center">
         <VolverAlCatalogo fallbackHref={urlVolver} />
         <Link
-          href={urlCatalogo(negocio.slug)}
+          href={urlCatalogo(negocio.slug, referido)}
           className="focus-ring inline-flex min-h-[44px] items-center text-xs font-medium text-ink-3 hover:text-ink hover:underline"
         >
           Ir al inicio del catálogo
@@ -671,10 +671,7 @@ export function DetalleProductoPublico({
             );
             return;
           }
-          const volver = referido
-            ? `${urlCatalogo(negocio.slug)}?ref=${encodeURIComponent(referido)}`
-            : urlCatalogo(negocio.slug);
-          router.push(volver);
+          router.push(urlCatalogo(negocio.slug, referido));
         }}
       />
 

@@ -1,15 +1,48 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, LogIn, ShoppingBag } from "lucide-react";
 
 import { useAcceso } from "@/components/auth/AccesoProvider";
 import { Button } from "@/components/ui/button";
-import { consultarAccesoNube } from "@/lib/accesoNube";
+import { limpiarEstadoBoveda } from "@/lib/bovedaSesion";
+import { consultarAccesoNube, listarNegociosAcceso } from "@/lib/accesoNube";
+import {
+  cambiarNegocioSeguro,
+  type ResultadoCambioNegocio,
+} from "@/lib/cambioNegocio";
+import { decidirIntencionVenta, negocioCoincide, rolPermiteVenta } from "@/lib/intencionVenta";
+import type { NegocioAccesoResumen } from "@/lib/negociosAcceso";
+import { prepararBorradoLocal } from "@/lib/limpiezaLocal";
+import { guardarNegocioActivo, limpiarNegocioActivo } from "@/lib/negocioActivo";
+import { conBloqueoCambioNegocio, hayOtraPestanaActiva } from "@/lib/negocioPestanas";
 import { esRefVendedor } from "@/lib/vendedoresNube";
 
-type Estado = "verificando" | "sin-sesion" | "vendedor" | "otro";
+type Estado = "verificando" | "sin-sesion" | "vendedor" | "cambiar" | "otro";
+
+interface CambioPendiente {
+  destino: NegocioAccesoResumen;
+  usuarioId: string;
+  activoId: string | null;
+  activoNombre: string | null;
+}
+
+function mensajeCambio(resultado: ResultadoCambioNegocio): string {
+  if (resultado.motivo === "pendientes") {
+    return "Tenés cambios sin sincronizar. Esperá a que termine la sincronización antes de cambiar de negocio.";
+  }
+  if (resultado.motivo === "no-miembro") {
+    return "Ese negocio ya no está entre tus membresías activas.";
+  }
+  if (resultado.motivo === "otras-pestanas") {
+    return "Hay otra pestaña abierta con este negocio. Cerrala antes de cambiar para no perder datos.";
+  }
+  if (resultado.motivo === "storage") {
+    return "No pudimos guardar la preferencia en este dispositivo.";
+  }
+  return resultado.error ?? "No pudimos cambiar de negocio.";
+}
 
 /**
  * Banner de intención de venta de un link ?vender=1.
@@ -17,6 +50,10 @@ type Estado = "verificando" | "sin-sesion" | "vendedor" | "otro";
  * El catálogo público no monta el AccesoProvider completo (un visitante no
  * necesita la libreta), así que leemos el acceso puntualmente. Si el dueño ya
  * tiene el acceso en memoria, se usa; si no, se consulta la nube una vez.
+ *
+ * Si el link pertenece a otro negocio de la misma cuenta, se ofrece cambiar
+ * de negocio y continuar en Nueva venta. El cambio reutiliza la misma purga
+ * segura del panel: bloquea si hay cola pendiente u otra pestaña activa.
  */
 export function BannerIntencionVenta({
   productoId,
@@ -35,51 +72,68 @@ export function BannerIntencionVenta({
   const router = useRouter();
   const { acceso: accesoEnMemoria } = useAcceso();
   const [estado, setEstado] = useState<Estado>("verificando");
+  const [cambio, setCambio] = useState<CambioPendiente | null>(null);
+  const [negocios, setNegocios] = useState<NegocioAccesoResumen[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [cambiando, setCambiando] = useState(false);
+  const tabId = useRef(
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID()
+      : `tab-${Date.now()}-${Math.random()}`,
+  );
 
   useEffect(() => {
     let activo = true;
 
     const resolver = async () => {
-      // Acceso ya cargado por la app privada en esta pestaña.
-      if (accesoEnMemoria) {
-        const mismoNegocio =
-          accesoEnMemoria.negocioId === negocioId ||
-          accesoEnMemoria.slug === negocioSlug;
-        if (
-          mismoNegocio &&
-          (accesoEnMemoria.rol === "admin" ||
-            accesoEnMemoria.rol === "empleado" ||
-            accesoEnMemoria.rol === "revendedor")
-        ) {
-          if (activo) setEstado("vendedor");
+      setCambio(null);
+      setError(null);
+
+      let acceso = accesoEnMemoria;
+
+      if (!acceso) {
+        const resultado = await consultarAccesoNube();
+        if (!activo) return;
+        if (resultado.estado === "sin-sesion") {
+          setEstado("sin-sesion");
           return;
         }
-        if (activo) setEstado("otro");
+        acceso = resultado.acceso;
+      }
+
+      if (!acceso) {
+        setEstado("otro");
         return;
       }
 
-      const resultado = await consultarAccesoNube();
+      if (negocioCoincide(acceso, negocioId, negocioSlug)) {
+        setEstado(rolPermiteVenta(acceso.rol) ? "vendedor" : "otro");
+        return;
+      }
+
+      const lista = await listarNegociosAcceso(acceso.userId);
       if (!activo) return;
 
-      if (resultado.estado === "sin-sesion") {
-        setEstado("sin-sesion");
+      const decision = decidirIntencionVenta({
+        activo: acceso,
+        negocios: lista,
+        negocioId,
+        negocioSlug,
+      });
+
+      if (decision.estado === "cambiar") {
+        setNegocios(lista);
+        setCambio({
+          destino: decision.destino,
+          usuarioId: acceso.userId,
+          activoId: acceso.negocioId ?? null,
+          activoNombre: acceso.nombreNegocio ?? null,
+        });
+        setEstado("cambiar");
         return;
       }
 
-      const acceso = resultado.acceso;
-      const mismoNegocio =
-        acceso?.negocioId === negocioId || acceso?.slug === negocioSlug;
-      if (
-        acceso &&
-        mismoNegocio &&
-        (acceso.rol === "admin" ||
-          acceso.rol === "empleado" ||
-          acceso.rol === "revendedor")
-      ) {
-        setEstado("vendedor");
-        return;
-      }
-      setEstado("otro");
+      setEstado(decision.estado);
     };
 
     void resolver();
@@ -89,6 +143,7 @@ export function BannerIntencionVenta({
   }, [accesoEnMemoria, negocioId, negocioSlug]);
 
   if (estado === "verificando" || estado === "otro") return null;
+  if (estado === "cambiar" && !cambio) return null;
 
   const rutaVenta = `/ventas/nueva?producto_id=${encodeURIComponent(productoId)}${
     clienteId ? `&cliente_id=${encodeURIComponent(clienteId)}` : ""
@@ -107,6 +162,40 @@ export function BannerIntencionVenta({
     router.push(rutaVenta);
   };
 
+  const cambiarYCargar = async () => {
+    if (!cambio || cambiando) return;
+
+    setCambiando(true);
+    setError(null);
+
+    const resultado = await cambiarNegocioSeguro({
+      usuarioId: cambio.usuarioId,
+      nuevoNegocioId: cambio.destino.negocioId,
+      negocioActivo: cambio.activoId,
+      negocios: negocios.map((negocio) => ({ negocioId: negocio.negocioId })),
+      guardarPreferencia: (id) =>
+        guardarNegocioActivo(cambio.usuarioId, id),
+      limpiarPreferencia: () => limpiarNegocioActivo(cambio.usuarioId),
+      otrasPestanas: hayOtraPestanaActiva(cambio.usuarioId, tabId.current),
+      conBloqueo: conBloqueoCambioNegocio,
+      prepararPurga: () => prepararBorradoLocal(cambio.usuarioId),
+      recargar: () => {
+        limpiarEstadoBoveda();
+        if (typeof window !== "undefined") {
+          window.location.assign(rutaVenta);
+        }
+      },
+    });
+
+    if (!resultado.ok) {
+      setCambiando(false);
+      setError(mensajeCambio(resultado));
+    }
+  };
+
+  const destinoNombre = cambio?.destino.nombre?.trim() || "el negocio del link";
+  const activoNombre = cambio?.activoNombre?.trim() || "tu negocio activo";
+
   return (
     <div className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[60] mx-auto max-w-2xl sm:inset-x-auto sm:left-1/2 sm:w-[min(42rem,calc(100vw-2rem))] sm:-translate-x-1/2">
       <div className="rounded-2xl border border-white/15 bg-ink p-4 text-paper shadow-2xl sm:p-5">
@@ -119,19 +208,35 @@ export function BannerIntencionVenta({
               <p className="font-display text-lg font-semibold leading-tight">
                 {estado === "sin-sesion"
                   ? "Iniciá sesión para cargar esta venta"
-                  : "Estás viendo este producto como vendedor"}
+                  : estado === "cambiar"
+                    ? `Este producto es de ${destinoNombre}`
+                    : "Estás viendo este producto como vendedor"}
               </p>
               <p className="mt-1 text-sm text-paper/70">
                 {estado === "sin-sesion"
                   ? "Después de entrar, el producto queda precargado en Nueva venta."
-                  : "Podés abrir Nueva venta con este producto ya seleccionado."}
+                  : estado === "cambiar"
+                    ? `Estás activo en ${activoNombre}. Cambiá de negocio para cargar la venta con el producto ya precargado.`
+                    : "Podés abrir Nueva venta con este producto ya seleccionado."}
               </p>
+              {error ? (
+                <p
+                  role="alert"
+                  className="mt-2 rounded-md border border-danger/40 bg-danger-soft/20 px-2.5 py-1.5 text-xs text-paper"
+                >
+                  {error}
+                </p>
+              ) : null}
             </div>
           </div>
 
           <Button
-            onClick={cargar}
+            onClick={() =>
+              void (estado === "cambiar" ? cambiarYCargar() : cargar())
+            }
             variant="primary"
+            loading={cambiando}
+            disabled={cambiando}
             className="w-full shrink-0 gap-2 sm:w-auto"
             data-soporte-permitido
           >
@@ -139,6 +244,11 @@ export function BannerIntencionVenta({
               <>
                 <LogIn aria-hidden="true" className="h-4 w-4" />
                 Iniciar sesión
+              </>
+            ) : estado === "cambiar" ? (
+              <>
+                Cambiar a {destinoNombre} y cargar venta
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </>
             ) : (
               <>

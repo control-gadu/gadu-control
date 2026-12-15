@@ -18,7 +18,7 @@ import {
   referenciaInternaDe,
   textoCuotas,
   urlAbsoluta,
-  urlCompartirProducto,
+  urlProductoModo,
   type NegocioCatalogo,
   type ProductoCatalogo,
 } from "@/lib/catalogo";
@@ -128,10 +128,20 @@ export function AccionesProducto({
     return () => window.clearTimeout(timer);
   }, [mensajeCopiado]);
 
-  const rutaCanonica = urlCompartirProducto(
+  // El modo decide el `?vender=1`: la ficha para copiar/compartir queda limpia;
+  // el mensaje de compra usa la ficha con intención de venta. Ambas conservan
+  // el `?ref=` si corresponde.
+  const rutaCanonica = urlProductoModo(
     negocio.slug,
     producto.slug ?? producto.id,
     referido,
+    "cliente",
+  );
+  const rutaVenta = urlProductoModo(
+    negocio.slug,
+    producto.slug ?? producto.id,
+    referido,
+    "vendedora",
   );
   const referidoVisible = esRefVendedor(referido)
     ? esVendedorPublico(vendedor?.rol)
@@ -141,7 +151,6 @@ export function AccionesProducto({
   // El nombre visible no sirve como atribución: `/ventas/nueva` sólo acepta
   // `ref` con UUID. Se conserva el UUID para la venta y el nombre sólo para
   // el texto de WhatsApp.
-  const rutaVenta = `${rutaCanonica}${rutaCanonica.includes("?") ? "&" : "?"}vender=1`;
   const url = origen ? urlAbsoluta(rutaVenta, origen) : rutaVenta;
   // P5c: URL pública para copiar/compartir (sin `vender=1`).
   const urlCompartir = origen ? urlAbsoluta(rutaCanonica, origen) : rutaCanonica;
