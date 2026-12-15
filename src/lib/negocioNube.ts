@@ -342,10 +342,17 @@ export async function invitarMiembro(
   }
 
   try {
-    const { data, error } = await cliente.rpc("invitar_miembro", {
-      p_email: email.trim().toLowerCase(),
-      p_rol: rol,
-    });
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("invitar_miembro", {
+          p_email: email.trim().toLowerCase(),
+          p_rol: rol,
+          p_negocio_id: negocioId,
+        })
+      : await cliente.rpc("invitar_miembro", {
+          p_email: email.trim().toLowerCase(),
+          p_rol: rol,
+        });
 
     if (error) {
       return {
@@ -481,7 +488,12 @@ export async function listarInvitacionesPendientes(): Promise<ResultadoInvitacio
   }
 
   try {
-    const { data, error } = await cliente.rpc("invitaciones_negocio");
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("invitaciones_negocio", {
+          p_negocio_id: negocioId,
+        })
+      : await cliente.rpc("invitaciones_negocio");
     if (error) {
       return {
         ...vacio,
@@ -533,7 +545,10 @@ export async function listarEquipo(): Promise<ResultadoEquipo> {
   }
 
   try {
-    const { data, error } = await cliente.rpc("equipo_negocio");
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("equipo_negocio", { p_negocio_id: negocioId })
+      : await cliente.rpc("equipo_negocio");
 
     if (error) {
       return {
@@ -586,10 +601,17 @@ export async function cambiarEstadoMiembro(
   }
 
   try {
-    const { data, error } = await cliente.rpc("cambiar_estado_miembro", {
-      p_usuario_id: usuarioId,
-      p_activo: activo,
-    });
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("cambiar_estado_miembro", {
+          p_usuario_id: usuarioId,
+          p_activo: activo,
+          p_negocio_id: negocioId,
+        })
+      : await cliente.rpc("cambiar_estado_miembro", {
+          p_usuario_id: usuarioId,
+          p_activo: activo,
+        });
 
     if (error) {
       return {

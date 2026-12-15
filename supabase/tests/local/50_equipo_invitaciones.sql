@@ -103,25 +103,25 @@ begin
 
     -- 1.2 Permisos: anon NO ejecuta; authenticated SÍ; helper interno sin grants.
     perform pg_temp.ok(
-        not has_function_privilege('anon', 'public.invitar_miembro(text, text)', 'execute'),
+        not has_function_privilege('anon', 'public.invitar_miembro(text, text, uuid)', 'execute'),
         'anon NO puede ejecutar invitar_miembro');
     perform pg_temp.ok(
-        not has_function_privilege('anon', 'public.equipo_negocio()', 'execute'),
+        not has_function_privilege('anon', 'public.equipo_negocio(uuid)', 'execute'),
         'anon NO puede ejecutar equipo_negocio');
     perform pg_temp.ok(
-        not has_function_privilege('anon', 'public.cambiar_estado_miembro(uuid, boolean)', 'execute'),
+        not has_function_privilege('anon', 'public.cambiar_estado_miembro(uuid, boolean, uuid)', 'execute'),
         'anon NO puede ejecutar cambiar_estado_miembro');
     perform pg_temp.ok(
-        has_function_privilege('authenticated', 'public.invitar_miembro(text, text)', 'execute'),
+        has_function_privilege('authenticated', 'public.invitar_miembro(text, text, uuid)', 'execute'),
         'authenticated puede ejecutar invitar_miembro');
     perform pg_temp.ok(
-        has_function_privilege('authenticated', 'public.equipo_negocio()', 'execute'),
+        has_function_privilege('authenticated', 'public.equipo_negocio(uuid)', 'execute'),
         'authenticated puede ejecutar equipo_negocio');
     perform pg_temp.ok(
-        has_function_privilege('authenticated', 'public.cambiar_estado_miembro(uuid, boolean)', 'execute'),
+        has_function_privilege('authenticated', 'public.cambiar_estado_miembro(uuid, boolean, uuid)', 'execute'),
         'authenticated puede ejecutar cambiar_estado_miembro');
     perform pg_temp.ok(
-        not has_function_privilege('authenticated', 'public.f3_negocio_gestionable()', 'execute'),
+        not has_function_privilege('authenticated', 'public.f3_negocio_gestionable(uuid)', 'execute'),
         'el helper interno NO se otorga a authenticated');
 
     -- 1.3 Estado inicial (la 2da corrida del script no duplica membresías).
@@ -946,7 +946,7 @@ begin
         has_function_privilege('anon', 'public.catalogo_publico(text)', 'execute'),
         'anon conserva el permiso de la RPC de catálogo');
     perform pg_temp.ok(
-        not has_function_privilege('anon', 'public.equipo_negocio()', 'execute'),
+        not has_function_privilege('anon', 'public.equipo_negocio(uuid)', 'execute'),
         'anon NO tiene permiso de las RPC de equipo');
 
     -- es_superadmin sigue funcionando con el segundo admin.

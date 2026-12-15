@@ -1,3 +1,4 @@
+import { getAccesoActual } from "@/lib/accesoActual";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import {
   cantidadParaRpc,
@@ -178,12 +179,21 @@ export async function crearTicket(input: {
   if (!cliente) return { ok: false, motivo: "sin_sql" };
 
   try {
-    const { data, error } = await cliente.rpc("crear_ticket", {
-      p_tipo: input.tipo,
-      p_asunto: input.asunto,
-      p_descripcion: input.descripcion,
-      p_metadata: input.metadata ?? {},
-    });
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("crear_ticket", {
+          p_tipo: input.tipo,
+          p_asunto: input.asunto,
+          p_descripcion: input.descripcion,
+          p_metadata: input.metadata ?? {},
+          p_negocio_id: negocioId,
+        })
+      : await cliente.rpc("crear_ticket", {
+          p_tipo: input.tipo,
+          p_asunto: input.asunto,
+          p_descripcion: input.descripcion,
+          p_metadata: input.metadata ?? {},
+        });
     if (error) return { ok: false, motivo: "error", error: error.message };
     const cuerpo = objeto(data);
     return {
@@ -205,7 +215,10 @@ export async function consultarMisTickets(): Promise<MisTicketsResultado> {
   if (!cliente) return { ok: false, tickets: [], motivo: "sin_sql" };
 
   try {
-    const { data, error } = await cliente.rpc("mis_tickets", { p_limit: 50 });
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("mis_tickets", { p_limit: 50, p_negocio_id: negocioId })
+      : await cliente.rpc("mis_tickets", { p_limit: 50 });
     if (error) return { ok: false, tickets: [], motivo: "error", error: error.message };
     const cuerpo = objeto(data);
     if (cuerpo.ok !== true) {
@@ -249,7 +262,10 @@ export async function consultarMiTicket(
   }
 
   try {
-    const { data, error } = await cliente.rpc("mi_ticket", { p_id: id });
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("mi_ticket", { p_id: id, p_negocio_id: negocioId })
+      : await cliente.rpc("mi_ticket", { p_id: id });
     if (error) {
       return { ok: false, mensajes: [], motivo: "error", error: error.message };
     }
@@ -310,10 +326,17 @@ export async function responderTicket(
   if (!cliente) return { ok: false, motivo: "sin_sql" };
 
   try {
-    const { data, error } = await cliente.rpc("responder_ticket", {
-      p_id: id,
-      p_mensaje: mensaje,
-    });
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("responder_ticket", {
+          p_id: id,
+          p_mensaje: mensaje,
+          p_negocio_id: negocioId,
+        })
+      : await cliente.rpc("responder_ticket", {
+          p_id: id,
+          p_mensaje: mensaje,
+        });
     if (error) return { ok: false, motivo: "error", error: error.message };
     const cuerpo = objeto(data);
     return {
@@ -337,7 +360,10 @@ export async function cerrarTicket(
   if (!cliente) return { ok: false, motivo: "sin_sql" };
 
   try {
-    const { data, error } = await cliente.rpc("cerrar_ticket", { p_id: id });
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("cerrar_ticket", { p_id: id, p_negocio_id: negocioId })
+      : await cliente.rpc("cerrar_ticket", { p_id: id });
     if (error) return { ok: false, motivo: "error", error: error.message };
     const cuerpo = objeto(data);
     return {

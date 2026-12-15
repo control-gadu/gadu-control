@@ -157,7 +157,7 @@ export default function EquipoPage() {
 
 function EquipoContenido() {
   const { toast } = useToast();
-  const { nombreNegocio } = useAcceso();
+  const { nombreNegocio, negocioId } = useAcceso();
   const { genero } = useGeneroRol();
   const {
     uso: usoPlan,
@@ -237,7 +237,7 @@ function EquipoContenido() {
 
   useEffect(() => {
     void cargar();
-  }, [cargar]);
+  }, [cargar, negocioId]);
 
   useEffect(() => {
     void conTimeout(listarComisionesEquipo(), 8_000)
@@ -247,7 +247,7 @@ function EquipoContenido() {
       .catch(() => {
         // Sin comisiones: la lista de equipo igual se muestra.
       });
-  }, []);
+  }, [negocioId]);
 
   /**
    * Invitaciones por link sin usar (Fase 6).
@@ -287,7 +287,7 @@ function EquipoContenido() {
 
   useEffect(() => {
     void cargarPendientes();
-  }, [cargarPendientes]);
+  }, [cargarPendientes, negocioId]);
 
   const abrirComision = (miembro: MiembroEquipo) => {
     setComisionMiembro(miembro);
