@@ -654,6 +654,15 @@ async function cargarHtml2Canvas(): Promise<Html2CanvasFn> {
 }
 
 /**
+ * Adelanta la descarga del chunk de html2canvas mientras el modal espera
+ * fuentes/logo. El error se ignora: la generación real vuelve a intentarlo y
+ * reporta el fallo en su propio flujo.
+ */
+export function precargarHtml2Canvas(): void {
+  void cargarHtml2Canvas().catch(() => undefined);
+}
+
+/**
  * Espera las fuentes con un techo. `document.fonts.ready` puede quedarse
  * pendiente si una fuente remota nunca carga; el comprobante se puede generar
  * igual con la fuente de respaldo.

@@ -27,7 +27,6 @@ import { Button } from "@/components/ui/button";
 import {
   descripcionLanding,
   linkWhatsappLanding,
-  linkWhatsappProductoLanding,
   resumenHorarios,
   urlFacebook,
   urlInstagram,
@@ -41,8 +40,11 @@ import {
 import {
   inicialesNegocio,
   linkWhatsapp,
+  linkWhatsappCompraProducto,
   preciosProducto,
   precioCatalogo,
+  urlAbsoluta,
+  urlProductoModo,
 } from "@/lib/catalogo";
 import {
   cssVarsTemaLanding,
@@ -336,19 +338,41 @@ function InfoNegocio({
 
 function ProductoDestacado({
   producto,
+  negocioSlug,
   telefono,
   nombreComercio,
   preview,
   variante,
 }: {
   producto: ProductoLanding;
+  negocioSlug: string;
   telefono: string | null;
   nombreComercio: string;
   preview: boolean;
   variante: "tarjeta" | "editorial" | "compacto" | "vidriera";
 }) {
   const precios = preciosProducto(producto);
-  const whatsapp = linkWhatsappProductoLanding(telefono, producto.nombre);
+  // Misma intención de venta que la ficha pública: el mensaje de consulta
+  // lleva la ficha con `vender=1` para que el negocio pueda cargar la venta
+  // con el producto ya precargado.
+  const rutaProductoVenta = urlProductoModo(
+    negocioSlug,
+    producto.slug ?? producto.id,
+    null,
+    "vendedora",
+  );
+  const urlProductoVenta = urlAbsoluta(rutaProductoVenta, MARCA.siteUrl);
+  const whatsapp = linkWhatsappCompraProducto(
+    telefono,
+    producto.nombre,
+    null,
+    precios.contadoVigente,
+    urlProductoVenta,
+    null,
+    null,
+    null,
+    precios.resumenCuotas ?? null,
+  );
 
   if (variante === "compacto") {
     return (
@@ -556,6 +580,7 @@ function ProductosSeccion({
             >
               <ProductoDestacado
                 producto={producto}
+                negocioSlug={landing.slug}
                 telefono={landing.whatsapp || landing.telefono}
                 nombreComercio={landing.nombreNegocio}
                 preview={preview}
@@ -998,6 +1023,7 @@ function Inmobiliaria({
               <ProductoDestacado
                 key={propiedad.id}
                 producto={propiedad}
+                negocioSlug={landing.slug}
                 telefono={landing.whatsapp || landing.telefono}
                 nombreComercio={landing.nombreNegocio}
                 preview={preview}
@@ -1095,6 +1121,7 @@ function Tienda({
               <ProductoDestacado
                 key={producto.id}
                 producto={producto}
+                negocioSlug={landing.slug}
                 telefono={landing.whatsapp || landing.telefono}
                 nombreComercio={landing.nombreNegocio}
                 preview={preview}

@@ -10,9 +10,11 @@ import {
   compartirReciboWhatsApp,
   descargarRecibo,
   generarImagenRecibo,
+  precargarHtml2Canvas,
   type ReciboData,
   type TipoComprobante,
 } from "@/lib/receiptGenerator";
+import { conTimeout } from "@/lib/conTimeout";
 import { useToast } from "@/components/ui/toast";
 import { Segmented } from "@/components/ui/segmented";
 import { formatMoney } from "@/lib/format";
@@ -34,6 +36,11 @@ interface ReciboPreviewModalProps {
   onReciboGenerado?: (blob: Blob) => void;
 }
 
+/** Techo para no dejar el modal en “Generando comprobante…” para siempre. */
+const RECIBO_TIMEOUT_MS = 9_000;
+const RECIBO_TIMEOUT_MENSAJE =
+  "El comprobante tardó demasiado en generarse. Probá de nuevo.";
+
 /**
  * Único componente de comprobantes de la app.
  *
@@ -49,8 +56,20 @@ export function ReciboPreviewModal({
 }: ReciboPreviewModalProps) {
   const { toast } = useToast();
   const { colorTheme, resolvedTheme, theme, setTheme } = useTheme();
-  const { settings, isLoading: cargandoPerfil } = useSettings();
+  const { settings, isLoading: cargandoPerfil } = useSettings({
+    timeoutMs: 1_500,
+    maxRetries: 0,
+  });
   const { negocio } = useAcceso();
+  // La identidad real del recibo es el negocio activo. Si ya está disponible,
+  // no hace falta esperar `settings` (que sólo aporta fallbacks de perfil).
+  const negocioConIdentidad = Boolean(
+    negocio.nombre?.trim() ||
+      negocio.telefono?.trim() ||
+      negocio.logoUrl?.trim(),
+  );
+  const datosListos = !cargandoPerfil || negocioConIdentidad;
+  const esperandoDatos = cargandoPerfil && !negocioConIdentidad;
   const perfilRef = useRef(settings);
   perfilRef.current = settings;
   const reciboRef = useRef(recibo);
@@ -127,7 +146,11 @@ export function ReciboPreviewModal({
       setGenerando(true);
       setError(null);
       try {
-        const resultado = await generarImagenRecibo(conPerfil(datos));
+        const resultado = await conTimeout(
+          generarImagenRecibo(conPerfil(datos)),
+          RECIBO_TIMEOUT_MS,
+          RECIBO_TIMEOUT_MENSAJE,
+        );
         // Si mientras tanto se pidió otro tema, ignoramos este resultado.
         if (solicitud !== solicitudRef.current) return;
         setBlob(resultado);
@@ -148,13 +171,20 @@ export function ReciboPreviewModal({
     if (datos) await generarCon(datos);
   }, [datosFinales, generarCon]);
 
+  // Si el negocio ya tiene identidad, se puede generar el comprobante sin
+  // esperar `settings`. Cuando `settings` no está, el perfil cae a los fallbacks
+  // locales; el watchdog evita que una generación colgada deje el modal eterno.
+  useEffect(() => {
+    if (open) precargarHtml2Canvas();
+  }, [open]);
+
   // Genera al abrir y cada vez que cambia el tema global (color o día/noche).
   useEffect(() => {
     const actual = reciboRef.current;
-    if (!open || !actual || cargandoPerfil) return;
+    if (!open || !actual || !datosListos) return;
 
-    // `useSettings` puede pasar de cargando a listo y disparar este efecto más
-    // de una vez con el mismo comprobante. Una clave estable evita regenerar
+    // Un re-render de `useSettings` o de `useAcceso` puede disparar este efecto
+    // más de una vez con el mismo comprobante. Una clave estable evita regenerar
     // la misma imagen (y volver a esperar fuentes/logo/html2canvas).
     const clave = `${actual.comprobanteId}|${colorTheme}|${resolvedTheme}`;
     if (generacionRef.current === clave) return;
@@ -168,6 +198,7 @@ export function ReciboPreviewModal({
     open,
     recibo?.comprobanteId,
     cargandoPerfil,
+    datosListos,
     colorTheme,
     resolvedTheme,
     generarCon,
@@ -210,7 +241,13 @@ export function ReciboPreviewModal({
     const datos = datosFinales();
     if (!datos) return;
     try {
-      const archivo = blob ?? (await generarImagenRecibo(conPerfil(datos)));
+      const archivo =
+        blob ??
+        (await conTimeout(
+          generarImagenRecibo(conPerfil(datos)),
+          RECIBO_TIMEOUT_MS,
+          RECIBO_TIMEOUT_MENSAJE,
+        ));
       if (!blob) setBlob(archivo);
       await descargarRecibo(archivo, datos.comprobanteId);
     } catch (e: unknown) {
@@ -288,7 +325,15 @@ export function ReciboPreviewModal({
 
         {/* Vista previa */}
         <div className="rounded-lg border border-line bg-surface-2/60 p-2 sm:p-3">
-          {generando ? (
+          {esperandoDatos ? (
+            <div
+              className="flex min-h-[240px] w-full items-center justify-center gap-2 text-sm text-ink-3"
+              role="status"
+            >
+              <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
+              Cargando datos del negocio…
+            </div>
+          ) : generando ? (
             <div
               className="flex min-h-[240px] w-full items-center justify-center gap-2 text-sm text-ink-3"
               role="status"
@@ -388,7 +433,7 @@ export function ReciboPreviewModal({
             variant="primary"
             fullWidth
             onClick={compartir}
-            disabled={!blob || generando}
+            disabled={!blob || generando || esperandoDatos}
             iconLeft={<MessageCircle className="h-4 w-4" aria-hidden="true" />}
             className="min-h-12"
           >
@@ -398,7 +443,7 @@ export function ReciboPreviewModal({
             variant="outline"
             fullWidth
             onClick={descargar}
-            disabled={generando}
+            disabled={generando || esperandoDatos}
             iconLeft={<Download className="h-4 w-4" aria-hidden="true" />}
             className="min-h-12"
           >

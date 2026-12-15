@@ -50,11 +50,13 @@ import {
   useProductos,
 } from "@/hooks/useData";
 import { NuevoClienteModal } from "@/components/clientes/NuevoClienteModal";
+import { NuevaVentaCargando } from "@/components/ventas/nueva-venta-cargando";
 import {
   calcularPlanCuotas,
   describirVencimientos,
 } from "@/lib/cuotasCalculator";
 import { esUuid, planParaVenta, precioParaVenta } from "@/lib/catalogo";
+import { dependenciasPrecargaVenta } from "@/lib/ventaPrecarga";
 import { consultarPromosActivas } from "@/lib/promoNube";
 import {
   calcularDescuentoPromo,
@@ -347,14 +349,33 @@ export default function NuevaVentaPage() {
       );
   }, [itemsUrl]);
 
+  const dependenciasPrecarga = useMemo(
+    () =>
+      dependenciasPrecargaVenta({
+        clienteIdUrl,
+        productoIdUrl,
+        cantidadItemsPrecargados: itemsUrlPrecarga.length,
+      }),
+    [clienteIdUrl, productoIdUrl, itemsUrlPrecarga.length],
+  );
+  const [precargaLista, setPrecargaLista] = useState(
+    !dependenciasPrecarga.hay,
+  );
+
   useEffect(() => {
     if (precargaHecha.current) return;
 
-    if (!productoIdUrl && !clienteIdUrl && itemsUrlPrecarga.length === 0) {
+    if (!dependenciasPrecarga.hay) {
       precargaHecha.current = true;
+      setPrecargaLista(true);
       return;
     }
-    if (cargandoProductos || cargandoClientes) return;
+    if (
+      (dependenciasPrecarga.clientes && cargandoClientes) ||
+      (dependenciasPrecarga.productos && cargandoProductos)
+    ) {
+      return;
+    }
 
     const clienteValido = clienteIdUrl
       ? clientes.find((fila) => fila.id === clienteIdUrl)
@@ -427,9 +448,11 @@ export default function NuevaVentaPage() {
     if (clienteValido) setPaso(2);
     else setPaso(1);
     precargaHecha.current = true;
+    setPrecargaLista(true);
   }, [
     cargandoClientes,
     cargandoProductos,
+    dependenciasPrecarga,
     clienteIdUrl,
     clientes,
     productoIdUrl,
@@ -804,6 +827,10 @@ export default function NuevaVentaPage() {
     );
   }
 
+  if (!precargaLista) {
+    return <NuevaVentaCargando />;
+  }
+
   return (
     <div className="min-w-0 space-y-6 overflow-x-clip pb-8">
       <PageHeader
@@ -1012,8 +1039,8 @@ export default function NuevaVentaPage() {
 
           {/* PASO 2 — PRODUCTOS (venta) */}
           {paso === 2 && !esPrestamo ? (
-            <Card>
-              <div className="p-4 md:p-5 space-y-4">
+            <Card className="min-w-0">
+              <div className="min-w-0 space-y-4 p-4 md:p-5">
                 <div className="flex min-w-0 items-center justify-between gap-2">
                   <h2 className="min-w-0 flex-1 text-h2 text-ink">¿Qué se lleva?</h2>
                   <Badge tone="outline" className="shrink-0">
@@ -1168,9 +1195,9 @@ export default function NuevaVentaPage() {
                         return (
                           <li
                             key={item.productoId}
-                            className="flex min-w-0 flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center"
+                            className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-x-3"
                           >
-                            <div className="min-w-0 flex-1">
+                            <div className="col-start-1 row-start-1 min-w-0">
                               <p className="truncate font-semibold text-ink">
                                 {item.nombre}
                               </p>
@@ -1202,7 +1229,7 @@ export default function NuevaVentaPage() {
                                 </div>
                               ) : null}
                             </div>
-                            <div className="flex w-full min-w-0 shrink-0 items-center justify-between gap-2 sm:w-auto sm:justify-end">
+                            <div className="col-span-2 row-start-2 flex min-w-0 items-center gap-2 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:justify-end sm:gap-3">
                               <div className="flex shrink-0 items-center gap-1">
                                 <Button
                                   size="icon"
@@ -1225,18 +1252,22 @@ export default function NuevaVentaPage() {
                                   <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                                 </Button>
                               </div>
-                              <span className="w-20 shrink-0 text-right font-semibold text-ink tabular sm:w-24">
+                              <span
+                                className="min-w-0 flex-1 whitespace-nowrap text-right font-semibold text-ink tabular sm:w-24 sm:flex-none"
+                                title={formatMoney(item.precioUnitario * item.cantidad)}
+                              >
                                 {formatMoney(item.precioUnitario * item.cantidad)}
                               </span>
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                onClick={() => quitarProducto(item.productoId)}
-                                aria-label={`Quitar ${item.nombre} de la venta`}
-                              >
-                                <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                              </Button>
                             </div>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => quitarProducto(item.productoId)}
+                              aria-label={`Quitar ${item.nombre} de la venta`}
+                              className="col-start-2 row-start-1 shrink-0 self-start justify-self-end sm:col-start-3 sm:self-center"
+                            >
+                              <Trash2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                            </Button>
                           </li>
                         );
                       })}
@@ -1811,8 +1842,8 @@ export default function NuevaVentaPage() {
         </div>
 
         {/* Resumen pegajoso */}
-        <aside className="space-y-3 lg:sticky lg:top-6">
-          <Card>
+        <aside className="min-w-0 space-y-3 lg:sticky lg:top-6">
+          <Card className="min-w-0">
             <div className="p-4 md:p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-h2 text-ink">Resumen</h2>

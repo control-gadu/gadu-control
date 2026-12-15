@@ -1103,17 +1103,33 @@ export function useAdminMetrics(): {
   };
 }
 
+export interface UseSettingsOptions {
+  /** Tiempo máximo de espera de la lectura local. Por defecto, 10 s. */
+  timeoutMs?: number;
+  /** Reintentos de la lectura. Por defecto, 2. El recibo usa 0. */
+  maxRetries?: number;
+}
+
 /** Ajustes persistidos (negocio, plantillas de WhatsApp y tema). */
-export function useSettings(): {
+export function useSettings(options: UseSettingsOptions = {}): {
   settings: Settings;
   updateSettings: (parcial: Partial<Settings>) => Promise<Settings>;
   isLoading: boolean;
   error: string | null;
 } {
   const dbStatus = useDbStatus();
-  const fila = useLiveQuery(
+  const {
+    data: fila,
+    isLoading,
+    error: errorLectura,
+  } = useDexieLiveQueryWithTimeout(
     async () => (await db.settings.get(SETTINGS_KEY)) ?? null,
     [],
+    {
+      timeoutMs: options.timeoutMs ?? 10_000,
+      maxRetries: options.maxRetries ?? 2,
+      retryDelayMs: 1_000,
+    },
   );
 
   const settings = decodificarSettings(fila?.value);
@@ -1154,8 +1170,8 @@ export function useSettings(): {
   return {
     settings,
     updateSettings,
-    isLoading: fila === undefined && !dbStatus.error,
-    error: dbStatus.error,
+    isLoading: isLoading && !dbStatus.error,
+    error: errorLectura?.message ?? dbStatus.error,
   };
 }
 
@@ -1532,7 +1548,7 @@ export async function crearVentaACreditoLocal(params: {
     throw new Error("La operación necesita al menos un concepto.");
   }
 
-  return db.transaction(
+  const resultado = await db.transaction(
     "rw",
     [
       db.clientes,
@@ -1603,9 +1619,6 @@ export async function crearVentaACreditoLocal(params: {
         ),
       );
       await db.venta_items.bulkPut(ventaItems);
-      for (const item of ventaItems) {
-        await encolarOperacion("venta_items", "INSERT", item.id, item);
-      }
 
       const cuotasParaGuardar: Cuota[] = params.cuotas.map((c, index) =>
         estamparEscritura(
@@ -1628,32 +1641,75 @@ export async function crearVentaACreditoLocal(params: {
       );
 
       await db.cuotas.bulkPut(cuotasParaGuardar);
-      for (const cuota of cuotasParaGuardar) {
-        await encolarOperacion("cuotas", "INSERT", cuota.id, cuota);
-      }
 
       // Descontar stock de cada producto vendido. Los préstamos (sin producto)
-      // no tocan inventario. Si el stock cambió entre la UI y la escritura, se
-      // aborta la transacción completa.
-      for (const item of params.items) {
-        if (!item.productoId) continue;
-        const producto = await db.productos.get(item.productoId);
-        if (!producto) continue;
-        if (producto.stock_actual < item.cantidad) {
-          throw new Error(`No hay stock suficiente de ${producto.nombre}.`);
+      // no tocan inventario. Se leen todos los productos de una sola vez y se
+      // agrupan las cantidades por producto; si el stock no alcanza, se aborta
+      // la transacción completa antes de escribir stock.
+      const pedidosStock = params.items.filter((item) => Boolean(item.productoId));
+      if (pedidosStock.length > 0) {
+        const ids = Array.from(
+          new Set(
+            pedidosStock
+              .map((item) => item.productoId)
+              .filter((id): id is string => Boolean(id)),
+          ),
+        );
+        const productos = await db.productos.bulkGet(ids);
+        const porId = new Map<string, Producto>();
+        for (const producto of productos) {
+          if (producto) porId.set(producto.id, producto);
         }
-        await db.productos.update(item.productoId, {
-          stock_actual: producto.stock_actual - item.cantidad,
-          updated_at: new Date().toISOString(),
-        });
+
+        const cantidades = new Map<string, number>();
+        for (const item of pedidosStock) {
+          const productoId = item.productoId;
+          if (!productoId) continue;
+          cantidades.set(
+            productoId,
+            (cantidades.get(productoId) ?? 0) + item.cantidad,
+          );
+        }
+
+        const actualizados: Producto[] = [];
+        for (const [productoId, cantidad] of cantidades) {
+          const producto = porId.get(productoId);
+          if (!producto) continue;
+          if (producto.stock_actual < cantidad) {
+            throw new Error(`No hay stock suficiente de ${producto.nombre}.`);
+          }
+          actualizados.push({
+            ...producto,
+            stock_actual: producto.stock_actual - cantidad,
+            updated_at: new Date().toISOString(),
+          });
+        }
+        if (actualizados.length > 0) {
+          await db.productos.bulkPut(actualizados);
+        }
       }
 
-      await encolarOperacion("ventas", "INSERT", ventaId, venta);
-      intentarSincronizarEnSegundoPlano();
+      // Las operaciones de cola son independientes entre sí. Se disparan juntas
+      // dentro de la misma transacción para que la venta, los ítems y las
+      // cuotas sigan siendo atómicos y durables. El orden real del push lo
+      // resuelve syncEngine (padres antes que hijos), no el orden de inserción.
+      await Promise.all([
+        ...ventaItems.map((item) =>
+          encolarOperacion("venta_items", "INSERT", item.id, item),
+        ),
+        ...cuotasParaGuardar.map((cuota) =>
+          encolarOperacion("cuotas", "INSERT", cuota.id, cuota),
+        ),
+        encolarOperacion("ventas", "INSERT", ventaId, venta),
+      ]);
 
       return { venta, cuotas: cuotasParaGuardar };
-    });
-  }
+    },
+  );
+
+  intentarSincronizarEnSegundoPlano();
+  return resultado;
+}
 
 export async function registrarPagoCuotaLocal(params: {
   cuotaId: string;

@@ -35,6 +35,7 @@ import { useToast } from "@/components/ui/toast";
 import { PlanUpgradeModal } from "@/components/suscripcion/PlanProModal";
 import { CodigoQr } from "@/components/landing/codigo-qr";
 import { LandingPublicaView } from "@/components/landing/landing-publica-view";
+import { MiPaginaCargando } from "@/components/landing/mi-pagina-cargando";
 import { PortadaEditor } from "@/components/landing/portada-editor";
 import { VideoLanding } from "@/components/landing/video-landing";
 import { useAcceso } from "@/components/auth/AccesoProvider";
@@ -206,6 +207,8 @@ export default function MiPaginaPage() {
   const [cargando, setCargando] = useState(true);
   const cargandoEstado =
     cargando || cargandoAcceso || cargandoSuscripcion;
+  /** La preview necesita la config y los productos; no se muestra a medias. */
+  const vistaPreviaLista = !cargandoEstado && !cargandoProductos;
   const mostrarAvisoNoPublicada =
     !cargandoEstado &&
     debeMostrarAvisoNoPublicada({
@@ -251,7 +254,6 @@ export default function MiPaginaPage() {
     (async () => {
       const resultado = await consultarLandingPropia();
       if (!activo) return;
-      setCargando(false);
 
       if (!resultado.ok) {
         if (resultado.motivo === "sin_sql") {
@@ -263,9 +265,11 @@ export default function MiPaginaPage() {
             logoUrl: actual.logoUrl || negocio.logoUrl || "",
             whatsapp: actual.whatsapp || telefono || "",
           }));
+          setCargando(false);
           return;
         }
         setError(resultado.error ?? "No pudimos cargar tu página web.");
+        setCargando(false);
         return;
       }
 
@@ -277,6 +281,7 @@ export default function MiPaginaPage() {
       };
       setConfig(configInicial);
       setConfigOriginal(configInicial);
+      setCargando(false);
     })();
 
     return () => {
@@ -809,6 +814,10 @@ export default function MiPaginaPage() {
     }
   };
 
+  if (cargandoAcceso) {
+    return <MiPaginaCargando />;
+  }
+
   if (!esAdmin) {
     return (
       <div className="space-y-5">
@@ -869,7 +878,7 @@ export default function MiPaginaPage() {
               variant="outline"
               size="sm"
               onClick={() => setVerPreview(true)}
-              disabled={cargandoEstado}
+              disabled={!vistaPreviaLista}
               iconLeft={<Eye className="h-4 w-4" />}
             >
               Vista previa
@@ -2248,13 +2257,21 @@ export default function MiPaginaPage() {
             productos es otra vista pública (`/catalogo/tu-negocio`).
           </p>
 
-          <LandingPublicaView
-            landing={vistaPrevia}
-            preview
-            sinPublicar={mostrarAvisoNoPublicada && !verPreview}
-            onPublicar={() => setPlanProAbierto(true)}
-            className="shadow-paper"
-          />
+          {vistaPreviaLista ? (
+            <LandingPublicaView
+              landing={vistaPrevia}
+              preview
+              sinPublicar={mostrarAvisoNoPublicada && !verPreview}
+              onPublicar={() => setPlanProAbierto(true)}
+              className="shadow-paper"
+            />
+          ) : (
+            <Card className="min-w-0">
+              <div className="p-4 md:p-5">
+                <ListSkeleton rows={4} />
+              </div>
+            </Card>
+          )}
 
           <Sheet
             open={verPreview}
@@ -2263,13 +2280,17 @@ export default function MiPaginaPage() {
             description="Así verán a tu clienta la landing"
             size="lg"
           >
-            <LandingPublicaView
-              landing={vistaPrevia}
-              preview
-              sinPublicar={mostrarAvisoNoPublicada}
-              onPublicar={() => setPlanProAbierto(true)}
-              className="w-full"
-            />
+            {vistaPreviaLista ? (
+              <LandingPublicaView
+                landing={vistaPrevia}
+                preview
+                sinPublicar={mostrarAvisoNoPublicada}
+                onPublicar={() => setPlanProAbierto(true)}
+                className="w-full"
+              />
+            ) : (
+              <ListSkeleton rows={4} />
+            )}
           </Sheet>
 
           {publicada && urlPublica ? (

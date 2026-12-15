@@ -30,8 +30,11 @@ test("la migración de stock y su espejo son idénticos", () => {
 
 test("la venta no encola productos: el trigger es la única fuente de stock", () => {
   const useData = leer("src/hooks/useData.ts");
-  assert.match(useData, /stock_actual: producto\.stock_actual - item\.cantidad/);
-  // No debe aparecer un encolado de productos dentro de la venta.
+  // Tramo 2: la lectura/actualización local se hace en bloque, agrupando
+  // cantidades por producto, pero sin encolar `productos` (manda el trigger).
+  assert.match(useData, /stock_actual: producto\.stock_actual - cantidad/);
+  assert.match(useData, /db\.productos\.bulkGet\(ids\)/);
+  assert.match(useData, /db\.productos\.bulkPut\(actualizados\)/);
   assert.doesNotMatch(
     useData,
     /encolarOperacion\("productos", "UPDATE", item\.productoId/,
