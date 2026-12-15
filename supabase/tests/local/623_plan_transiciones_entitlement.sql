@@ -83,8 +83,8 @@ begin
            fecha_vencimiento = timezone('utc'::text, now()) + interval '40 days'
      where s.negocio_id = v_negocio;
 
-    -- 120 productos activos: Premium los permite; Pro no.
-    for i in 1..120 loop
+    -- 320 productos activos: Premium los permite; Pro (300) pausa 20.
+    for i in 1..320 loop
         insert into public.productos (
             user_id, negocio_id, nombre, categoria, precio_costo,
             precio_venta, stock_actual, activo
@@ -121,7 +121,7 @@ begin
       from public.productos pr
      where pr.negocio_id = v_negocio;
 
-    perform pg_temp.t142_ok(v_activos = 100, 'quedan 100 productos activos en Pro');
+    perform pg_temp.t142_ok(v_activos = 300, 'quedan 300 productos activos en Pro');
     perform pg_temp.t142_ok(v_pausados = 20, '20 productos quedan pausados');
 
     -- 3. Entitlement: visible vencida, corte real vigente.
