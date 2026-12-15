@@ -42,7 +42,7 @@ export default function RegistroPage() {
           href="/inicio"
           className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-md px-1"
         >
-          <LogoGadu alt="" className="h-7 w-auto shrink-0" />
+          <LogoGadu alt="" className="h-8 w-auto shrink-0" />
           <span className="font-display text-[1.0625rem] font-semibold tracking-tight text-ink">
             GADU Control
           </span>

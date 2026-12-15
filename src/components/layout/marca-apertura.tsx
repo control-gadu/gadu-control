@@ -37,7 +37,7 @@ export function MarcaApertura({ className }: MarcaAperturaProps) {
         className,
       )}
     >
-      <LogoGadu alt="" className="h-16 w-auto sm:h-20" />
+      <LogoGadu alt="" className="h-20 w-auto sm:h-24" />
       <p className="font-display text-lg font-semibold leading-tight tracking-tight text-ink text-balance sm:text-xl">
         {MARCA.nombre}
       </p>

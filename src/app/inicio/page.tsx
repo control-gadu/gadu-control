@@ -31,7 +31,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format";
 import { cargarPlanesLanding, cargarVideosLanding } from "@/lib/landingCache";
 import { cargarContadorPro } from "@/lib/contadorProServidor";
-import { MARCA } from "@/lib/marca";
+import { MARCA, urlPublica } from "@/lib/marca";
 import { combinarPlanes, type PlanComercial } from "@/lib/planesComerciales";
 import {
   etiquetaOrigen,
@@ -66,12 +66,21 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "GADU Control",
     locale: "es_AR",
+    images: [
+      {
+        url: urlPublica(MARCA.logoCompartir),
+        width: 1200,
+        height: 630,
+        alt: "GADU Control — PWA de ventas y cobros para boutiques",
+      },
+    ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "GADU Control — PWA de ventas y cobros para boutiques",
     description:
       "Catálogo vivo, link de venta por WhatsApp, cuotas, comisiones, stock en consignación, devoluciones y soporte auditado. Empezá gratis con el Plan Freemium.",
+    images: [urlPublica(MARCA.logoCompartir)],
   },
 };
 
@@ -501,7 +510,7 @@ export default async function InicioPage({
             href={inicioHref}
             className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-md px-1"
           >
-            <LogoGadu alt="" className="h-7 w-auto shrink-0" />
+            <LogoGadu alt="" className="h-8 w-auto shrink-0" />
             <span className="font-display text-[1.0625rem] font-semibold tracking-tight text-ink">
               GADU Control
             </span>
@@ -1511,7 +1520,7 @@ export default async function InicioPage({
         <footer className="mt-12 border-t border-line pt-6 sm:mt-16">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2 text-ink-2">
-              <LogoGadu alt="" className="h-6 w-auto" />
+              <LogoGadu alt="" className="h-7 w-auto" />
               <span className="text-xs font-semibold">GADU Control</span>
             </div>
 

@@ -218,7 +218,7 @@ export function OnboardingNegocio() {
       className="mx-auto w-full max-w-md py-4 sm:py-8"
     >
       <div className="mb-5 flex items-center justify-center gap-2 text-accent">
-        <LogoGadu alt="" className="h-7 w-auto" />
+        <LogoGadu alt="" className="h-8 w-auto" />
         <span className="font-display text-[1.0625rem] font-semibold tracking-tight text-ink">
           GADU Control
         </span>

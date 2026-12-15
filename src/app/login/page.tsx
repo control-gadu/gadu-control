@@ -345,7 +345,7 @@ export default function LoginPage() {
 
       <header className="space-y-4">
         <div className="flex items-center gap-3">
-          <LogoGadu alt="GADU Control" className="h-9 w-auto" />
+          <LogoGadu alt="GADU Control" className="h-10 w-auto" />
           <span className="font-display text-lg font-semibold text-ink">
             GADU Control
           </span>
@@ -504,9 +504,12 @@ export default function LoginPage() {
                 <div
                   role="status"
                   aria-label="Abriendo tu libreta"
-                  className="flex justify-center py-1"
+                  className="flex flex-col items-center gap-2 py-1"
                 >
-                  <LogoGadu alt="" className="h-8 w-auto animate-pulse-subtle" />
+                  <LogoGadu alt="" className="h-9 w-auto animate-pulse-subtle" />
+                  <span className="font-display text-base font-semibold tracking-tight text-ink">
+                    GADU Control
+                  </span>
                 </div>
 
                 <div className="flex flex-wrap gap-2">

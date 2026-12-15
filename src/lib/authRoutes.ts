@@ -39,6 +39,7 @@ export const RUTAS_PUBLICAS: readonly string[] = [
 const PREFIJOS_PUBLICOS: readonly string[] = [
   "/auth/",
   "/icons/",
+  "/marca/",
   "/catalogo/",
   "/invitacion/",
   "/founder/",

@@ -120,7 +120,12 @@ export function MfaEnrolar({
       <Card className="w-full max-w-md">
         <div className="space-y-5 p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <LogoGadu className="h-8 w-auto" />
+            <div className="flex items-center gap-3">
+              <LogoGadu alt="" className="h-9 w-auto" />
+              <span className="font-display text-base font-semibold tracking-tight text-ink">
+                GADU Control
+              </span>
+            </div>
             <Badge tone="amber">2FA pendiente</Badge>
           </div>
 

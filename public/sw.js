@@ -5,7 +5,7 @@
    - Resto (RSC/payloads): red primero con respaldo en caché.
    Los datos viven en IndexedDB; el SW sólo se ocupa del shell de la app. */
 
-const VERSION = "cc-v14";
+const VERSION = "cc-v15";
 const TIMEOUT_RED_MS = 8000;
 const SHELL_CACHE = `credi-shell-${VERSION}`;
 const RUNTIME_CACHE = `credi-runtime-${VERSION}`;
@@ -26,8 +26,7 @@ const SHELL_ASSETS = [
   "/icons/icon-192x192.png",
   "/icons/icon-512x512.png",
   "/icons/apple-touch-icon.png",
-  "/logo%20azul%20gadu%20para%20fondo%20blanco.png",
-  "/logo%20blanco%20gadu%20para%20fondo%20oscuro.png",
+  "/marca/gadu-control-mark.png",
 ];
 
 self.addEventListener("install", (event) => {

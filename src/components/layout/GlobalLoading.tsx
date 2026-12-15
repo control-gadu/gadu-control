@@ -118,10 +118,15 @@ export function GlobalLoadingIndicator() {
       )}
       style={{ transitionDuration: `${FADE_MS}ms` }}
     >
-      <LogoGadu
-        alt=""
-        className="h-16 w-auto px-4 sm:h-20 animate-pulse-subtle"
-      />
+      <div className="flex flex-col items-center gap-3">
+        <LogoGadu
+          alt=""
+          className="h-20 w-auto animate-pulse-subtle sm:h-24"
+        />
+        <span className="font-display text-base font-semibold tracking-tight text-ink">
+          GADU Control
+        </span>
+      </div>
     </div>
   );
 }

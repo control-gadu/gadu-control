@@ -50,7 +50,7 @@ function MarcoInvitacion({ children }: { children: ReactNode }) {
       <Card className="w-full max-w-md">
         <div className="space-y-4 p-5 text-center sm:p-6">
           <div className="flex items-center justify-center gap-2 text-accent">
-            <LogoGadu alt="" className="h-7 w-auto" />
+            <LogoGadu alt="" className="h-8 w-auto" />
             <span className="font-display text-[1.0625rem] font-semibold tracking-tight text-ink">
               GADU Control
             </span>

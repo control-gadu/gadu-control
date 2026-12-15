@@ -1,13 +1,9 @@
 /**
  * Identidad de marca de la aplicación (GADU Control).
  *
- * Fuente única del nombre visible y de las rutas de los logos. Las rutas se
- * guardan ya codificadas (`%20`) porque los archivos originales tienen espacios
- * y así funcionan igual en `<img>`, en el manifest y en CSS.
- *
- * Los assets son dos variantes del mismo lockup:
- *  - día:   `logo azul gadu para fondo blanco.png`
- *  - noche: `logo blanco gadu para fondo oscuro.png`
+ * Fuente única del nombre visible y de las rutas de los logos. El isotipo es
+ * un solo PNG 1:1; el contraste en modo noche se resuelve en `LogoGadu` con un
+ * chip claro, no duplicando archivos.
  */
 
 /**
@@ -52,10 +48,10 @@ export const MARCA = {
   turnosSuperadminUrl: urlHttpsSegura(
     process.env.NEXT_PUBLIC_GADU_TURNOS_SUPERADMIN_URL,
   ),
-  /** Logo para fondo claro (modo día). */
-  logoDia: "/logo%20azul%20gadu%20para%20fondo%20blanco.png",
-  /** Logo para fondo oscuro (modo noche). */
-  logoNoche: "/logo%20blanco%20gadu%20para%20fondo%20oscuro.png",
+  /** Isotipo maestro 1:1, transparente. */
+  logo: "/marca/gadu-control-mark.png",
+  /** Tarjeta 1200×630 para Open Graph y Twitter. */
+  logoCompartir: "/marca/og-gadu-control.png",
 } as const;
 
 /** URL absoluta de una ruta interna sobre el dominio público. */

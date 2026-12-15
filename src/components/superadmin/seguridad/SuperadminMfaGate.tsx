@@ -69,7 +69,12 @@ export function SuperadminMfaGate({
     return (
       <div className="grid min-h-dvh place-items-center bg-paper px-4">
         <div className="text-center">
-          <LogoGadu className="mx-auto h-10 w-auto" />
+          <div className="flex flex-col items-center gap-2">
+            <LogoGadu alt="" className="h-11 w-auto" />
+            <span className="font-display text-base font-semibold tracking-tight text-ink">
+              GADU Control
+            </span>
+          </div>
           <p
             role="status"
             className="mt-5 flex items-center justify-center gap-2 text-sm text-ink-2"
@@ -90,7 +95,12 @@ export function SuperadminMfaGate({
       <div className="grid min-h-dvh place-items-center bg-paper px-4 py-10">
         <Card className="w-full max-w-md">
           <div className="space-y-5 p-6">
-            <LogoGadu className="h-8 w-auto" />
+            <div className="flex items-center gap-3">
+              <LogoGadu alt="" className="h-9 w-auto" />
+              <span className="font-display text-base font-semibold tracking-tight text-ink">
+                GADU Control
+              </span>
+            </div>
             <div className="flex items-start gap-2 rounded-md border border-danger/30 bg-danger-soft/40 px-3 py-2.5 text-sm text-ink-2">
               <ShieldAlert
                 aria-hidden="true"

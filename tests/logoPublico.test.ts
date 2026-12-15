@@ -26,6 +26,6 @@ test("la landing exige una URL compartible y medidas Open Graph", () => {
   assert.match(page, /imagenParaCompartir/);
   assert.match(page, /width: 1200/);
   assert.match(page, /height: 630/);
-  assert.match(page, /urlPublica\(MARCA\.logoDia\)/);
+  assert.match(page, /urlPublica\(MARCA\.logoCompartir\)/);
   assert.match(helpers, /data:image/);
 });

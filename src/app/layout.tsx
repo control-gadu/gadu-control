@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { displayFont, sansFont } from "@/lib/fonts";
-import { MARCA } from "@/lib/marca";
+import { MARCA, urlPublica } from "@/lib/marca";
 import { scriptArranqueTema } from "@/lib/temaArranque";
 import { AppShell } from "@/components/layout/app-shell";
 import { ToastProvider } from "@/components/ui/toast";
@@ -30,8 +30,19 @@ export const metadata: Metadata = {
   applicationName: MARCA.nombre,
   manifest: "/manifest.json",
   icons: {
-    icon: "/favicon.ico",
-    apple: "/icons/apple-touch-icon.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icons/icon-192x192.png", type: "image/png", sizes: "192x192" },
+      { url: "/icons/icon-512x512.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [
+      {
+        url: "/icons/apple-touch-icon.png",
+        type: "image/png",
+        sizes: "180x180",
+      },
+    ],
+    shortcut: "/favicon.ico",
   },
   appleWebApp: {
     capable: true,
@@ -45,12 +56,21 @@ export const metadata: Metadata = {
     title: `${MARCA.nombre} — Catálogo, landing y control de ventas`,
     description:
       "Publicá tu catálogo y tu landing page, cobrá cuotas y controlá tu comercio desde el celular.",
+    images: [
+      {
+        url: urlPublica(MARCA.logoCompartir),
+        width: 1200,
+        height: 630,
+        alt: `${MARCA.nombre} — Catálogo, landing y control de ventas`,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: `${MARCA.nombre} — Catálogo, landing y control de ventas`,
     description:
       "Publicá tu catálogo y tu landing page, cobrá cuotas y controlá tu comercio desde el celular.",
+    images: [urlPublica(MARCA.logoCompartir)],
   },
   formatDetection: {
     telephone: false,

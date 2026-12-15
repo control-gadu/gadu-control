@@ -55,7 +55,7 @@ export default function FounderInvitacionPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-4 p-5">
       <Link href="/inicio" className="focus-ring inline-flex items-center gap-2 self-start rounded-md">
-        <LogoGadu alt="" className="h-8 w-auto" />
+        <LogoGadu alt="" className="h-9 w-auto" />
         <span className="font-display text-base font-semibold text-ink">GADU Control</span>
       </Link>
 

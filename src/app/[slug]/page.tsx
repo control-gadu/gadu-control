@@ -48,13 +48,13 @@ export async function generateMetadata({
     landing.nombreNegocio,
     landing.descripcion,
   );
-  const imagen =
-    imagenParaCompartir(
-      [landing.logoUrl, landing.portadaUrl].concat(
-        landing.portadaMovilUrl ? [landing.portadaMovilUrl] : [],
-      ),
-      MARCA.siteUrl,
-    ) ?? urlPublica(MARCA.logoDia);
+  const imagenNegocio = imagenParaCompartir(
+    [landing.logoUrl, landing.portadaUrl].concat(
+      landing.portadaMovilUrl ? [landing.portadaMovilUrl] : [],
+    ),
+    MARCA.siteUrl,
+  );
+  const imagen = imagenNegocio ?? urlPublica(MARCA.logoCompartir);
   const canonical = urlLandingComercio(landing.slug) ?? undefined;
 
   return {
@@ -67,11 +67,13 @@ export async function generateMetadata({
       type: "website",
       siteName: landing.nombreNegocio,
       locale: "es_AR",
-      images: [{ url: imagen, alt: landing.nombreNegocio }].map((imagenOg) => ({
-        ...imagenOg,
-        width: 1200,
-        height: 630,
-      })),
+      images: [
+        {
+          url: imagen,
+          alt: landing.nombreNegocio,
+          ...(imagenNegocio ? {} : { width: 1200, height: 630 }),
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
@@ -88,9 +90,12 @@ function NoDisponible({ motivo }: { motivo?: string }) {
 
   return (
     <div className="flex min-h-[62vh] flex-col items-center justify-center py-10 text-center">
-      <LogoGadu alt="GADU Control" className="h-10 w-auto" />
+      <LogoGadu alt="" className="h-12 w-auto" />
+      <span className="mt-2 font-display text-lg font-semibold tracking-tight text-ink">
+        GADU Control
+      </span>
 
-      <p className="eyebrow mt-8">Página web</p>
+      <p className="eyebrow mt-6">Página web</p>
       <h1 className="mt-3 max-w-xl font-display text-display-sm text-ink">
         {esInexistente
           ? "No encontramos esta página"

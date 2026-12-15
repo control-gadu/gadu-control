@@ -238,7 +238,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-dvh place-items-center bg-paper px-4">
       <div className="flex max-w-sm flex-col items-center gap-4 text-center">
-        <LogoGadu alt="GADU Control" className="h-14 w-auto" />
+        <LogoGadu alt="" className="h-16 w-auto" />
+        <span className="font-display text-lg font-semibold tracking-tight text-ink">
+          GADU Control
+        </span>
 
         <p className="text-sm font-semibold text-ink">
           Necesitás iniciar sesión

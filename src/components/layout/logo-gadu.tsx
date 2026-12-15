@@ -2,63 +2,50 @@ import { MARCA } from "@/lib/marca";
 import { cn } from "@/lib/utils";
 
 export interface LogoGaduProps {
-  /** Clases de tamaño (alto). El ancho se calcula por la proporción 2:1. */
+  /** Clases de tamaño (alto). El ancho sigue la proporción 1:1. */
   className?: string;
   /** Texto accesible. Vacío = decorativo. */
   alt?: string;
   /**
-   * Variante del logo. `auto` (default) sigue el tema activo con `.dark`;
-   * `dia` y `noche` la fuerzan para fondos propios (ej. sidebar oscuro).
+   * Fondo sobre el que se apoya el isotipo. `auto` (default) sigue el tema
+   * activo; en `.dark` agrega un chip claro para que el azul no se pierda.
+   * `noche` fuerza ese chip en fondos oscuros propios (ej. sidebar).
+   * `dia` deja el isotipo transparente.
    */
   variant?: "auto" | "dia" | "noche";
 }
 
 /**
- * Logo de GADU Control con variante automática día/noche.
+ * Isotipo de GADU Control.
  *
- * No usa estado ni JS: renderiza las dos imágenes y deja que la clase `.dark`
- * de `<html>` (la aplica el script anti-flash del tema) muestre la correcta.
- * Así no hay parpadeo ni desajuste de hidratación entre servidor y cliente.
+ * Un solo PNG 1:1 compartido por Día y Noche. El contraste se resuelve con
+ * CSS, sin estado ni parpadeo: en modo noche el azul petróleo del isotipo
+ * necesita un fondo claro, así que se envuelve en un chip crema.
  */
 export function LogoGadu({
   className,
   alt = MARCA.nombre,
   variant = "auto",
 }: LogoGaduProps) {
-  const verDia = variant !== "noche";
-  const verNoche = variant !== "dia";
-
   return (
     <span
       role={alt ? "img" : undefined}
       aria-label={alt || undefined}
       aria-hidden={alt ? undefined : true}
-      className={cn("inline-flex items-center", className)}
+      className={cn(
+        "inline-flex items-center justify-center",
+        variant === "auto" && "dark:rounded-xl dark:bg-[#F4F1E9] dark:p-1",
+        variant === "noche" && "rounded-xl bg-[#F4F1E9] p-1",
+        className,
+      )}
     >
-      {verDia ? (
-        <img
-          src={MARCA.logoDia}
-          alt=""
-          aria-hidden="true"
-          decoding="async"
-          className={cn(
-            "h-full w-auto max-w-none object-contain",
-            variant === "auto" && "dark:hidden",
-          )}
-        />
-      ) : null}
-      {verNoche ? (
-        <img
-          src={MARCA.logoNoche}
-          alt=""
-          aria-hidden="true"
-          decoding="async"
-          className={cn(
-            "h-full w-auto max-w-none object-contain",
-            variant === "auto" && "hidden dark:block",
-          )}
-        />
-      ) : null}
+      <img
+        src={MARCA.logo}
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        className="h-full w-auto max-w-none object-contain"
+      />
     </span>
   );
 }

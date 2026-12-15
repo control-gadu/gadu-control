@@ -62,7 +62,7 @@ test("contraste por tokens y sin desbordes horizontales", () => {
   assert.match(marca, /flex-col items-center/);
   // El texto no se parte en varias líneas raras y el logo escala.
   assert.match(marca, /text-balance/);
-  assert.match(marca, /h-16 w-auto sm:h-20/);
+  assert.match(marca, /h-20 w-auto sm:h-24/);
 });
 
 test("los tres estados de apertura montan el mismo bloque", () => {

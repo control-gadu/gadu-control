@@ -72,7 +72,7 @@ export async function generateMetadata({
     imagenParaCompartir(
       [negocio.logo_url, producto.imagen_url, producto.imagenes?.[0]],
       MARCA.siteUrl,
-    ) ?? urlPublica(MARCA.logoDia);
+    ) ?? urlPublica(MARCA.logoCompartir);
 
   return {
     title: titulo,
