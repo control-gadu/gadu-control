@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { CarruselLanding } from "@/components/landing/carrusel-landing";
+import { GaleriaFotosLanding } from "@/components/landing/galeria-fotos-landing";
 import { LandingNav } from "@/components/landing/landing-nav";
 import { PortadaLanding } from "@/components/landing/portada-landing";
 import { VideoLanding } from "@/components/landing/video-landing";
@@ -533,7 +534,7 @@ function ProductosSeccion({
             href={landing.catalogoUrl}
             className="focus-ring shrink-0 text-sm font-semibold text-accent underline-offset-4 hover:underline"
           >
-            Ver todo
+            Ver todo el catálogo
           </Link>
         ) : null}
       </div>
@@ -729,38 +730,7 @@ function GaleriaLanding({ landing }: { landing: LandingPublica }) {
         </h2>
       </div>
 
-      <CarruselLanding label="Galería del comercio" className="mt-5">
-        {landing.galeria.map((item) => (
-          <article
-            key={item.id}
-            className="w-[80%] shrink-0 snap-start overflow-hidden rounded-lg border border-line bg-surface sm:w-[46%] lg:w-[32%]"
-          >
-            <div className="aspect-[4/3] overflow-hidden bg-surface-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={item.imagenUrl}
-                alt={item.titulo || "Foto del comercio"}
-                loading="lazy"
-                className="h-full w-full object-cover object-top"
-              />
-            </div>
-            {item.titulo || item.descripcion ? (
-              <div className="space-y-1 p-3">
-                {item.titulo ? (
-                  <h3 className="break-words font-semibold text-ink">
-                    {item.titulo}
-                  </h3>
-                ) : null}
-                {item.descripcion ? (
-                  <p className="break-words text-sm leading-relaxed text-ink-2">
-                    {item.descripcion}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-          </article>
-        ))}
-      </CarruselLanding>
+      <GaleriaFotosLanding items={landing.galeria} />
     </div>
   );
 }
@@ -1430,33 +1400,30 @@ function FooterLanding({
   return (
     <footer
       aria-label={`Pie de página de ${landing.nombreNegocio}`}
-      className="relative z-10 flex flex-col items-center gap-2 border-t border-line px-5 py-4 text-center text-xs text-ink-3 sm:flex-row sm:justify-between sm:px-6 sm:text-left"
+      className="relative z-10 flex flex-col items-center gap-3 border-t border-line px-5 pb-24 pt-4 text-center text-xs text-ink-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:pb-20 sm:text-left"
     >
       <span className="min-w-0 break-words">
         GADU Control, todos los derechos reservados.
       </span>
-      <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 sm:justify-end">
+      <div className="flex min-w-0 w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:w-auto sm:justify-end">
         <Link
           href="/terminos"
           className="focus-ring text-[11px] text-ink-3 underline-offset-4 transition-colors hover:text-ink hover:underline"
         >
           Términos
         </Link>
-        <span aria-hidden="true" className="text-ink-3/70">·</span>
         <Link
           href="/privacidad"
           className="focus-ring text-[11px] text-ink-3 underline-offset-4 transition-colors hover:text-ink hover:underline"
         >
           Privacidad
         </Link>
-        <span aria-hidden="true" className="text-ink-3/70">·</span>
         <Link
           href="/cookies"
           className="focus-ring text-[11px] text-ink-3 underline-offset-4 transition-colors hover:text-ink hover:underline"
         >
           Cookies
         </Link>
-        <span aria-hidden="true" className="text-ink-3/70">·</span>
         <Link
           href="/aviso-legal"
           className="focus-ring text-[11px] text-ink-3 underline-offset-4 transition-colors hover:text-ink hover:underline"
@@ -1472,44 +1439,21 @@ function FooterLanding({
           creado por Jacinto Cards
         </a>
         {MARCA.turnosUrl && !preview ? (
-          <>
-            <span aria-hidden="true" className="text-ink-3/70">
-              ·
-            </span>
-            <a
-              href={urlTurnosDesdeControl(MARCA.turnosUrl) ?? undefined}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="focus-ring text-[11px] text-ink-3 underline-offset-4 transition-colors hover:text-ink hover:underline"
-            >
-              GADU Turnos
-            </a>
-          </>
+          <a
+            href={urlTurnosDesdeControl(MARCA.turnosUrl) ?? undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="focus-ring text-[11px] text-ink-3 underline-offset-4 transition-colors hover:text-ink hover:underline"
+          >
+            GADU Turnos
+          </a>
         ) : null}
-        <span aria-hidden="true" className="text-ink-3/70">
-          ·
-        </span>
         <Link
           href="/inicio"
           className="focus-ring inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-surface px-3 text-[11px] font-semibold text-ink-2 transition-colors hover:border-line-strong hover:text-accent"
         >
           Creá el tuyo
           <ArrowRight className="h-3 w-3" aria-hidden="true" />
-        </Link>
-        <span aria-hidden="true" className="text-ink-3/70">
-          ·
-        </span>
-        <Link href="/terminos" className="hover:text-ink hover:underline">
-          Términos
-        </Link>
-        <Link href="/privacidad" className="hover:text-ink hover:underline">
-          Privacidad
-        </Link>
-        <Link href="/cookies" className="hover:text-ink hover:underline">
-          Cookies
-        </Link>
-        <Link href="/aviso-legal" className="hover:text-ink hover:underline">
-          Aviso legal
         </Link>
         {preview ? (
           <span className="rounded-full border border-line bg-surface-2/60 px-2 py-0.5 text-[10px] font-semibold text-ink-3">
