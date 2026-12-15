@@ -32,6 +32,11 @@ export interface PlanUpgradeModalProps {
   negocioId?: string | null;
   /** Plan actual, para no ofrecer el mismo. */
   planActual?: "freemium" | "pro" | "premium" | null;
+  /**
+   * F-03/mi-pagina: mostrar también la tarjeta del plan actual para comparar
+   * Pro y Premium. Por defecto se conserva el comportamiento de upgrade.
+   */
+  mostrarActual?: boolean;
 }
 
 function TarjetaPlan({
@@ -46,9 +51,11 @@ function TarjetaPlan({
   tramoPro,
   cuenta,
   slug,
+  esActual = false,
   onClose,
 }: {
   plan: PlanUpgrade;
+  esActual?: boolean;
   nombreComercio?: string | null;
   negocioId?: string | null;
   alias?: string | null;
@@ -104,7 +111,11 @@ function TarjetaPlan({
         <h3 className="font-display text-xl text-ink">
           {esPremium ? "Premium" : "Pro"}
         </h3>
-        {esPremium ? <Badge tone="accent">Más completo</Badge> : null}
+        {esActual ? (
+          <Badge tone="neutral">Tu plan actual</Badge>
+        ) : esPremium ? (
+          <Badge tone="accent">Más completo</Badge>
+        ) : null}
       </div>
       <p className="mt-1 text-sm text-ink-2">
         <span className="font-semibold text-ink">
@@ -143,19 +154,31 @@ function TarjetaPlan({
         ))}
       </ul>
 
-      <a
-        href={whatsapp}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={onClose}
-        className={cn(
-          buttonVariants({ variant: esPremium ? "primary" : "outline" }),
-          "mt-4 gap-2",
-        )}
-      >
-        <MessageCircle className="h-4 w-4" aria-hidden="true" />
-        Activar {esPremium ? "Premium" : "Pro"}
-      </a>
+      {esActual ? (
+        <span
+          className={cn(
+            buttonVariants({ variant: "outline" }),
+            "mt-4 cursor-default justify-center opacity-60",
+          )}
+          aria-disabled="true"
+        >
+          Tu plan actual
+        </span>
+      ) : (
+        <a
+          href={whatsapp}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={onClose}
+          className={cn(
+            buttonVariants({ variant: esPremium ? "primary" : "outline" }),
+            "mt-4 gap-2",
+          )}
+        >
+          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+          Activar {esPremium ? "Premium" : "Pro"}
+        </a>
+      )}
     </div>
   );
 }
@@ -174,12 +197,13 @@ export function PlanUpgradeModal({
   nombreComercio,
   negocioId,
   planActual = "freemium",
+  mostrarActual = false,
 }: PlanUpgradeModalProps) {
   const configCobro = useConfiguracionCobro();
   const contador = useContadorPro(open);
   const acceso = useAcceso();
-  const mostrarPro = planActual !== "pro";
-  const mostrarPremium = planActual !== "premium";
+  const mostrarPro = planActual !== "pro" || mostrarActual;
+  const mostrarPremium = planActual !== "premium" || mostrarActual;
   const cuenta = acceso.acceso?.email ?? null;
   const slug = acceso.slug;
   const precioPro = contador.contador?.precioArs ?? null;
@@ -205,6 +229,7 @@ export function PlanUpgradeModal({
         {mostrarPro ? (
           <TarjetaPlan
             plan="pro"
+            esActual={planActual === "pro"}
             nombreComercio={nombreComercio}
             negocioId={negocioId}
             alias={configCobro.alias}
@@ -221,6 +246,7 @@ export function PlanUpgradeModal({
         {mostrarPremium ? (
           <TarjetaPlan
             plan="premium"
+            esActual={planActual === "premium"}
             nombreComercio={nombreComercio}
             negocioId={negocioId}
             alias={configCobro.alias}

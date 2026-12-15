@@ -7,7 +7,7 @@ import { formatearArs, LIMITE_ILIMITADO } from "./suscripcion.ts";
  * Reglas de límites y upgrade del modelo Freemium / Pro / Premium.
  *
  * - Freemium: 30 productos, 1 empleado, 1 revendedor.
- * - Pro: 100 productos, 2 empleados, 2 revendedores + landing + QR.
+ * - Pro: 300 productos, 2 empleados, 2 revendedores + landing + QR.
  * - Premium: 1.000 productos, 10 empleados, 10 revendedores + landing + QR.
  *
  * La fuente de los topes es `planesComerciales.ts` / `planes` en Supabase.
@@ -61,8 +61,8 @@ export function textoPrecioProDesde(
 
 export const BENEFICIOS_PRO: readonly BeneficioUpgrade[] = [
   {
-    titulo: "Hasta 100 productos",
-    detalle: "Cargá 100 productos activos en tu catálogo.",
+    titulo: "Hasta 300 productos",
+    detalle: "Cargá 300 productos activos en tu catálogo.",
   },
   {
     titulo: "Hasta 2 empleados y 2 revendedores",
@@ -107,7 +107,7 @@ export function limiteProductosDe(
  * `planCodigo`/`planPro` no distinguen por sí solos una prueba Pro de un Pro
  * pago: durante la prueba el plan real sigue siendo Freemium, pero el acceso
  * marca `planPro`. Por eso el llamador debe pasar `esPruebaPro` cuando lo sepa.
- * Sin ese dato, Pro pago usa 100 y la prueba usa 50.
+ * Sin ese dato, Pro pago usa 300 y la prueba usa 50.
  */
 export function limiteProductosFallback(
   planCodigo?: string | null,
@@ -116,7 +116,7 @@ export function limiteProductosFallback(
 ): number {
   if (planCodigo === "premium") return 1_000;
   if (esPruebaPro === true) return 50;
-  if (planPro || planCodigo === "pro") return 100;
+  if (planPro || planCodigo === "pro") return 300;
   return LIMITE_PRODUCTOS_FREEMIUM;
 }
 
@@ -161,7 +161,7 @@ export function puedeAgregarProducto(
   return total < tope;
 }
 
-/** `12 / 100 productos usados` o `1.000 productos · Premium`. */
+/** `12 / 300 productos usados` o `1.000 productos · Premium`. */
 export function textoUsoProductos(
   limite: number,
   cantidadActual: number,

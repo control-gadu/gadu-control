@@ -542,7 +542,7 @@ export function DetalleNegocio({ negocioId }: DetalleNegocioProps) {
                   {(
                     [
                       ["freemium", "Freemium", "30 productos · 1/1"],
-                      ["pro", "Pro", "100 productos · 2/2"],
+                      ["pro", "Pro", "300 productos · 2/2"],
                       ["premium", "Premium", "1.000 productos · 10/10"],
                     ] as const
                   ).map(([codigo, label, detalle]) => {

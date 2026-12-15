@@ -33,7 +33,7 @@ test("el fallback de suscripción distingue Pro pago, prueba y Freemium", () => 
   assert.equal(limiteProductosFallback("premium", false), 1_000);
   assert.equal(limiteProductosFallback("freemium", true, true), 50);
   assert.equal(limiteProductosFallback("pro", true, true), 50);
-  assert.equal(limiteProductosFallback("pro", true), 100);
+  assert.equal(limiteProductosFallback("pro", true), 300);
   assert.equal(limiteProductosFallback("freemium", false), 30);
   assert.equal(limiteProductosFallback(null, false), 30);
 });
@@ -46,6 +46,8 @@ test("puedeAgregarProducto respeta cada tope", () => {
   assert.equal(puedeAgregarProducto(100, 100), false);
   assert.equal(puedeAgregarProducto(1000, 999), true);
   assert.equal(puedeAgregarProducto(1000, 1000), false);
+  assert.equal(puedeAgregarProducto(300, 299), true);
+  assert.equal(puedeAgregarProducto(300, 300), false);
 });
 
 test("el indicador muestra el tope o el nombre del plan pago", () => {
@@ -60,6 +62,7 @@ test("los precios y beneficios de Pro/Premium están definidos", () => {
   assert.equal(PRECIOS_PLAN.premium, 70_000);
   assert.equal(BENEFICIOS_PRO.length, 3);
   assert.equal(BENEFICIOS_PREMIUM.length, 3);
+  assert.match(BENEFICIOS_PRO[0]?.titulo ?? "", /300 productos/);
   for (const motivo of ["productos", "landing", "revendedoras", "general"] as const) {
     assert.ok(tituloUpgrade(motivo).length > 0);
     assert.ok(bajadaUpgrade(motivo).length > 0);

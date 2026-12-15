@@ -29,7 +29,7 @@ export const PRECIO_MINIMO_USD = 25;
  * Modelo comercial de GADU Control: Freemium, Pro y Premium.
  *
  * - Freemium ($0): 30 productos, 1 empleado, 1 revendedor. Sin landing pública.
- * - Pro ($35.000 ARS): 100 productos, 2 empleados, 2 revendedores. Landing
+ * - Pro ($35.000 ARS): 300 productos, 2 empleados, 2 revendedores. Landing
  *   pública con QR y variedad limitada de temas/diseños.
  * - Premium ($70.000 ARS): 1.000 productos, 10 empleados, 10 revendedores.
  *   Landing pública con QR y catálogo completo de temas/diseños.
@@ -286,7 +286,7 @@ const PLANES_BASE: ReadonlyArray<
     para: "Para crecer y publicar tu web",
     precioArs: 35_000,
     precioUsdRef: 35,
-    limiteProductos: 100,
+    limiteProductos: 300,
     limiteEmpleados: 2,
     limiteRevendedores: 2,
     liberaLanding: true,

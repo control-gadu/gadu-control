@@ -2320,6 +2320,7 @@ export default function MiPaginaPage() {
         nombreComercio={nombreComercio}
         negocioId={negocio.id}
         planActual={planCodigo}
+        mostrarActual
       />
     </div>
   );

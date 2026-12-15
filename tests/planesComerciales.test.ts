@@ -58,7 +58,7 @@ test("cada plan tiene sus topes de productos y equipo", () => {
       pro.limiteRevendedores,
       pro.liberaLanding,
     ],
-    [100, 2, 2, true],
+    [300, 2, 2, true],
   );
   assert.deepEqual(
     [
@@ -134,6 +134,17 @@ test("las etiquetas usan singular y plural correctos", () => {
   );
 });
 
+test("la migración de Pro actualiza el tope a 300 productos", () => {
+  const sql = leer(
+    "supabase/migrations/20270141920000_plan_pro_300_productos.sql",
+  );
+
+  assert.match(sql, /set limite_productos = 300/);
+  assert.match(sql, /coalesce\(v_plan_pro\.limite_productos, 300\)/);
+  assert.match(sql, /where codigo = 'pro'/);
+  assert.match(sql, /f4_aplicar_credito_json/);
+});
+
 test("sin datos de la nube, no se inventa un tarifario hardcodeado", () => {
   assert.deepEqual(combinarPlanes(null), []);
   assert.deepEqual(combinarPlanes([]), []);
@@ -160,7 +171,7 @@ test("combinarPlanes cruza Pro de la base y conserva sus topes", () => {
       precioArs: 35_000,
       limiteEmpleados: 2,
       limiteRevendedores: 2,
-      limiteProductos: 100,
+      limiteProductos: 300,
       liberaLanding: true,
       temasLanding: ["libreta", "noir", "rose"],
       disenosLanding: ["clasico", "editorial"],
@@ -171,7 +182,7 @@ test("combinarPlanes cruza Pro de la base y conserva sus topes", () => {
   assert.equal(planes.length, 1);
   assert.equal(planes[0].nombre, "Pro");
   assert.equal(planes[0].precioArs, 35_000);
-  assert.equal(planes[0].limiteProductos, 100);
+  assert.equal(planes[0].limiteProductos, 300);
   assert.equal(planes[0].liberaLanding, true);
 });
 
