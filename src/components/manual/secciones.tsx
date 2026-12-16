@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 import {
+  ILUSTRACIONES_SECCION,
   AREAS_ROLES,
   FILAS_ROLES,
   NOTA_VISITANTE,
@@ -256,6 +257,7 @@ function textoPara(seccion: SeccionManual): string {
 }
 
 export function SeccionManual({ seccion }: { seccion: SeccionManual }) {
+  const ilustracion = ILUSTRACIONES_SECCION[seccion.id];
   return (
     <section
       id={seccion.id}
@@ -263,16 +265,28 @@ export function SeccionManual({ seccion }: { seccion: SeccionManual }) {
       className="scroll-mt-24 break-inside-avoid"
     >
       <Card className="p-4 md:p-5 print:shadow-none">
-        <p className="eyebrow">{seccion.eyebrow}</p>
-        <h2
-          id={`${seccion.id}-titulo`}
-          className="mt-1 font-display text-h2 text-ink"
-        >
-          {seccion.titulo}
-        </h2>
-        <p className="mt-1.5 max-w-prose text-sm leading-relaxed text-ink-2">
-          {seccion.paraQue}
-        </p>
+        <div className="flex items-start gap-3">
+          {ilustracion ? (
+            <div className="flex-shrink-0" aria-hidden="true">
+              <div
+                className="w-10 h-10 flex items-center justify-center rounded-lg bg-accent-soft/30"
+                dangerouslySetInnerHTML={{ __html: ILUSTRACIONES_SECCION[seccion.id] }}
+              />
+            </div>
+          ) : null}
+          <div className="min-w-0">
+            <p className="eyebrow">{seccion.eyebrow}</p>
+            <h2
+              id={`${seccion.id}-titulo`}
+              className="mt-1 font-display text-h2 text-ink"
+            >
+              {seccion.titulo}
+            </h2>
+            <p className="mt-1.5 max-w-prose text-sm leading-relaxed text-ink-2">
+              {seccion.paraQue}
+            </p>
+          </div>
+        </div>
 
         <div className="mt-2.5">
           <Badge tone="outline">{textoPara(seccion)}</Badge>

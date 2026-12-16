@@ -1,22 +1,33 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BookOpen, Printer, Search, X } from "lucide-react";
+import {
+  BookOpen,
+  Filter,
+  FilterX,
+  Printer,
+  Search,
+  X,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 import {
+  CATEGORIAS_MANUAL,
   PERFILES,
   SECCIONES_MANUAL,
   SUGERENCIAS_BUSQUEDA,
+  ILUSTRACIONES_SECCION,
+  type CategoriaManual,
   type PerfilManual,
   type SeccionManual as DatosSeccion,
 } from "./contenido";
 import { SeccionManual } from "./secciones";
 
 type FiltroPerfil = "todos" | PerfilManual;
+type FiltroCategoria = CategoriaManual;
 
-const FILTROS: readonly { id: FiltroPerfil; etiqueta: string }[] = [
+const FILTROS_PERFIL: readonly { id: FiltroPerfil; etiqueta: string }[] = [
   { id: "todos", etiqueta: "Todos" },
   ...PERFILES.map((perfil) => ({ id: perfil.id, etiqueta: perfil.etiqueta })),
 ];
@@ -43,12 +54,19 @@ function textoBuscable(seccion: DatosSeccion): string {
   ].join(" ");
 }
 
-function coincide(seccion: DatosSeccion, filtro: FiltroPerfil, texto: string) {
+function coincide(
+  seccion: DatosSeccion,
+  filtroPerfil: FiltroPerfil,
+  filtroCategoria: FiltroCategoria,
+  texto: string,
+) {
   const porPerfil =
-    filtro === "todos" ||
+    filtroPerfil === "todos" ||
     seccion.para === "todos" ||
-    seccion.para.includes(filtro);
-  if (!porPerfil) return false;
+    seccion.para.includes(filtroPerfil);
+  const porCategoria =
+    filtroCategoria === "todos" || seccion.categoria === filtroCategoria;
+  if (!porPerfil || !porCategoria) return false;
   if (!texto) return true;
   return normalizar(textoBuscable(seccion)).includes(normalizar(texto));
 }
@@ -57,22 +75,28 @@ function coincide(seccion: DatosSeccion, filtro: FiltroPerfil, texto: string) {
  * Manual Operativo: recorrido didáctico de la libreta.
  *
  * Se lee como una serie de situaciones reales (para qué sirve, cómo se usa en
- * el día a día, qué evitar). El filtro por perfil deja sólo lo que le toca a
- * cada rol, y la búsqueda busca en todo el texto, no sólo en los títulos.
+ * el día a día, qué evitar). Filtra por perfil Y por categoría temática.
+ * La búsqueda busca en todo el texto, no sólo en los títulos.
  */
 export function ManualOperativo() {
   const [perfil, setPerfil] = useState<FiltroPerfil>("todos");
+  const [categoria, setCategoria] = useState<FiltroCategoria>("todos");
   const [busqueda, setBusqueda] = useState("");
 
   const visibles = useMemo(
-    () => SECCIONES_MANUAL.filter((seccion) => coincide(seccion, perfil, busqueda)),
-    [perfil, busqueda],
+    () =>
+      SECCIONES_MANUAL.filter((seccion) =>
+        coincide(seccion, perfil, categoria, busqueda),
+      ),
+    [perfil, categoria, busqueda],
   );
 
-  const hayFiltro = perfil !== "todos" || busqueda.trim().length > 0;
+  const hayFiltro =
+    perfil !== "todos" || categoria !== "todos" || busqueda.trim().length > 0;
 
   const limpiar = () => {
     setPerfil("todos");
+    setCategoria("todos");
     setBusqueda("");
   };
 
@@ -80,12 +104,26 @@ export function ManualOperativo() {
     window.print();
   };
 
+  // Render simple inline SVG illustration from string
+  function IlustracionSeccion({ id }: { id: string }) {
+    const svgString = ILUSTRACIONES_SECCION[id];
+    if (!svgString) return null;
+    return (
+      <div className="flex-shrink-0" aria-hidden="true">
+        <div
+          className="w-10 h-10 flex items-center justify-center rounded-lg bg-accent-soft/30"
+          dangerouslySetInnerHTML={{ __html: svgString }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       {/* Controles: no se imprimen. */}
       <div className="space-y-3 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="eyebrow">Filtrar por perfil</p>
+          <p className="eyebrow">Filtrar el manual</p>
           <button
             type="button"
             onClick={imprimir}
@@ -96,12 +134,41 @@ export function ManualOperativo() {
           </button>
         </div>
 
+        {/* Categoría temática */}
+        <div
+          role="group"
+          aria-label="Filtrar el manual por categoría"
+          className="flex flex-wrap gap-2"
+        >
+          {CATEGORIAS_MANUAL.map((cat) => {
+            const activo = categoria === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                aria-pressed={activo}
+                onClick={() => setCategoria(cat.id)}
+                className={cn(
+                  "focus-ring min-h-11 rounded-full border px-3.5 text-sm font-semibold transition-colors flex items-center gap-1.5",
+                  activo
+                    ? "border-accent/40 bg-accent-soft text-accent-ink"
+                    : "border-line bg-surface text-ink-2 hover:bg-surface-2 hover:text-ink",
+                )}
+              >
+                <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+                {cat.etiqueta}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Perfil */}
         <div
           role="group"
           aria-label="Filtrar el manual por perfil"
           className="flex flex-wrap gap-2"
         >
-          {FILTROS.map((filtro) => {
+          {FILTROS_PERFIL.map((filtro) => {
             const activo = perfil === filtro.id;
             return (
               <button
@@ -122,6 +189,7 @@ export function ManualOperativo() {
           })}
         </div>
 
+        {/* Búsqueda */}
         <div className="relative">
           <Search
             aria-hidden="true"
@@ -158,9 +226,14 @@ export function ManualOperativo() {
           {hayFiltro ? (
             <button
               type="button"
-              onClick={limpiar}
-              className="focus-ring rounded-sm font-semibold text-accent underline-offset-4 hover:underline"
+              onClick={() => {
+                setPerfil("todos");
+                setCategoria("todos");
+                setBusqueda("");
+              }}
+              className="focus-ring rounded-sm font-semibold text-accent underline-offset-4 hover:underline flex items-center gap-1"
             >
+              <FilterX className="h-3 w-3" aria-hidden="true" />
               Limpiar filtros
             </button>
           ) : null}
@@ -195,7 +268,7 @@ export function ManualOperativo() {
       ) : (
         <div className="rounded-md border border-dashed border-line bg-surface/60 p-6 text-center print:hidden">
           <p className="text-sm font-semibold text-ink">
-            No encontramos “{busqueda || perfil}” en el manual
+            No encontramos "{busqueda || categoria || perfil}" en el manual
           </p>
           <p className="mt-1 text-sm text-ink-2">
             Probá con una palabra más corta o con uno de estos atajos:
@@ -207,6 +280,7 @@ export function ManualOperativo() {
                 type="button"
                 onClick={() => {
                   setPerfil("todos");
+                  setCategoria("todos");
                   setBusqueda(sugerencia);
                 }}
                 className="focus-ring min-h-9 rounded-full border border-line bg-surface px-3 text-xs font-semibold text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
@@ -217,7 +291,11 @@ export function ManualOperativo() {
           </div>
           <button
             type="button"
-            onClick={limpiar}
+            onClick={() => {
+              setPerfil("todos");
+              setCategoria("todos");
+              setBusqueda("");
+            }}
             className="focus-ring mt-3 text-xs font-semibold text-accent underline-offset-4 hover:underline"
           >
             Ver todo el manual

@@ -28,6 +28,30 @@ export const PERFILES: readonly PerfilDefinicion[] = [
   { id: "revendedora", etiqueta: "Revendedora/or", nombreReal: "Revendedor/a" },
 ] as const;
 
+/** Categorías temáticas para filtrar el manual por tema, no solo por rol. */
+export type CategoriaManual =
+  | "todos"
+  | "empezar"
+  | "catalogo"
+  | "ventas"
+  | "equipo"
+  | "cuenta"
+  | "seguridad";
+
+export const CATEGORIAS_MANUAL: readonly {
+  id: CategoriaManual;
+  etiqueta: string;
+  icono: string; // nombre del icono de lucide-react
+}[] = [
+  { id: "todos", etiqueta: "Todo el manual", icono: "BookOpen" },
+  { id: "empezar", etiqueta: "Primeros pasos", icono: "PlayCircle" },
+  { id: "catalogo", etiqueta: "Catálogo y stock", icono: "Package" },
+  { id: "ventas", etiqueta: "Ventas y cuotas", icono: "ShoppingCart" },
+  { id: "equipo", etiqueta: "Equipo y revendedoras", icono: "Users" },
+  { id: "cuenta", etiqueta: "Mi cuenta y perfil", icono: "User" },
+  { id: "seguridad", etiqueta: "Seguridad y respaldo", icono: "Shield" },
+] as const;
+
 export interface PasoManual {
   titulo: string;
   detalle: string;
@@ -35,13 +59,16 @@ export interface PasoManual {
 
 export interface SeccionManual {
   id: string;
+  /** Categoría temática para filtrar (además del filtro por perfil). */
+  categoria: CategoriaManual;
+  /** Eyebrow contextual: "Primeros pasos", "Catálogo", "Ventas", etc. */
   eyebrow: string;
   titulo: string;
   /** A quién le sirve: "todos" o la lista de perfiles. */
   para: "todos" | readonly PerfilManual[];
   /** Una o dos frases: para qué sirve, en lenguaje de negocio. */
   paraQue: string;
-  /** La situación real, paso a paso. */
+  /** La situación real, paso a paso, con verbo de acción inicial. */
   diaADia: readonly PasoManual[];
   /** Errores típicos que conviene no repetir. */
   evitar: readonly string[];
@@ -53,19 +80,31 @@ export interface SeccionManual {
   bloqueRoles?: boolean;
 }
 
+/** Ilustración SVG simple por sección (inline, sin dependencias externas). */
+export const ILUSTRACIONES_SECCION: Record<string, string> = {
+  "primeros-pasos": `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true"><rect x="8" y="16" width="48" height="36" rx="6" stroke="currentColor" stroke-width="2"/><rect x="12" y="20" width="20" height="4" rx="1" fill="currentColor"/><rect x="12" y="26" width="36" height="3" rx="1" fill="currentColor" opacity="0.5"/><rect x="12" y="32" width="28" height="3" rx="1" fill="currentColor" opacity="0.5"/><circle cx="48" cy="20" r="6" stroke="currentColor" stroke-width="2"/><path d="M46 18 L50 22 M50 18 L46 22" stroke="currentColor" stroke-width="2"/></svg>`,
+  "roles-permisos": `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true"><rect x="10" y="10" width="20" height="44" rx="4" stroke="currentColor" stroke-width="2"/><rect x="34" y="10" width="20" height="44" rx="4" stroke="currentColor" stroke-width="2"/><path d="M20 18 L30 18 M20 30 L30 30 M20 42 L30 42" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  "duena": `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true"><circle cx="32" cy="20" r="10" stroke="currentColor" stroke-width="2"/><path d="M10 54 Q10 38 22 38 Q32 38 32 30 Q32 38 42 38 Q54 38 54 54" stroke="currentColor" stroke-width="2"/><path d="M32 10 L32 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  "empleada": `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true"><rect x="14" y="10" width="36" height="12" rx="4" stroke="currentColor" stroke-width="2"/><rect x="14" y="26" width="36" height="24" rx="4" stroke="currentColor" stroke-width="2"/><rect x="18" y="30" width="8" height="8" rx="2" fill="currentColor" opacity="0.4"/><rect x="38" y="30" width="8" height="8" rx="2" fill="currentColor" opacity="0.4"/></svg>`,
+  "revendedora": `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true"><path d="M18 46 L46 46" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="34" r="8" stroke="currentColor" stroke-width="2"/><path d="M32 18 L32 26 M24 34 L40 34" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18 46 L18 40 M46 46 L46 40" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  "catalogo-publico": `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true"><rect x="8" y="10" width="48" height="40" rx="6" stroke="currentColor" stroke-width="2"/><rect x="12" y="14" width="20" height="4" rx="1" fill="currentColor"/><rect x="12" y="22" width="36" height="3" rx="1" fill="currentColor" opacity="0.5"/><rect x="12" y="28" width="28" height="3" rx="1" fill="currentColor" opacity="0.5"/><circle cx="52" cy="18" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M50 16 L54 20 M54 16 L50 20" stroke="currentColor" stroke-width="1.5"/></svg>`,
+  "seguridad-respaldo": `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden="true"><path d="M32 8 L32 16 M56 32 L48 32 M32 56 L32 48 M8 32 L16 32" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M32 32 m-16 0 a16 16 0 1 0 32 0 a16 16 0 1 0 -32 0" stroke="currentColor" stroke-width="2"/><path d="M32 26 L32 38 M26 32 L38 32" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+} as const;
+
 export const SECCIONES_MANUAL: readonly SeccionManual[] = [
   {
     id: "primeros-pasos",
-    eyebrow: "Empezar",
+    categoria: "empezar",
+    eyebrow: "Primeros pasos",
     titulo: "Abrí la libreta y dejá todo listo",
     para: "todos",
     paraQue:
       "Dejar la libreta funcionando en el teléfono de cada persona del equipo, con o sin internet, antes de la primera venta.",
     diaADia: [
       {
-        titulo: "Entrá con Google",
+        titulo: "Entrá con tu cuenta de Google",
         detalle:
-          "Una cuenta de Google es un negocio. Si te equivocaste de cuenta, cerrá sesión desde Cuenta y volvé a entrar con la correcta.",
+          "Una cuenta de Google = un negocio. Si te equivocaste de cuenta, cerrá sesión desde Cuenta y volvé a entrar con la correcta.",
       },
       {
         titulo: "Aceptá la invitación del equipo",
@@ -85,7 +124,7 @@ export const SECCIONES_MANUAL: readonly SeccionManual[] = [
       {
         titulo: "Completá tu perfil",
         detalle:
-          "Nombre y WhatsApp en Perfil. Ahí también elegís las etiquetas de género: se guardan sólo en este dispositivo, no viajan a otros.",
+          "Nombre y WhatsApp en Perfil. Ahí también elegís las etiquetas de género: se guardan solo en este dispositivo, no viajan a otros.",
       },
     ],
     evitar: [
@@ -99,7 +138,8 @@ export const SECCIONES_MANUAL: readonly SeccionManual[] = [
   },
   {
     id: "roles-permisos",
-    eyebrow: "Permisos",
+    categoria: "equipo",
+    eyebrow: "Equipo y permisos",
     titulo: "Quién puede qué (y dónde está el candado)",
     para: "todos",
     paraQue:
@@ -123,16 +163,17 @@ export const SECCIONES_MANUAL: readonly SeccionManual[] = [
     ],
     evitar: [
       "Mostrar la pantalla del precio de costo a una empleada o revendedora.",
-      "Prestar la cuenta de la dueña para “una venta rápida”.",
+      "Prestar la cuenta de la dueña para \"una venta rápida\".",
     ],
     ojo:
       "El precio de costo, los márgenes, el arqueo de caja y la Bóveda son exclusivos de la dueña. La Bóveda protege el Balance, no el catálogo.",
     tip:
-      "Para capacitar a alguien nuevo, abrí esta página con el filtro de su perfil: ve sólo lo que le corresponde.",
+      "Para capacitar a alguien nuevo, abrí esta página con el filtro de su perfil: ve solo lo que le corresponde.",
     bloqueRoles: true,
   },
   {
     id: "duena",
+    categoria: "ventas",
     eyebrow: "Dueña",
     titulo: "Tu día en la libreta, de la apertura al cierre",
     para: ["duena"],
@@ -152,12 +193,12 @@ export const SECCIONES_MANUAL: readonly SeccionManual[] = [
       {
         titulo: "Cargá o ajustá un producto",
         detalle:
-          "En Catálogo: foto, nombre, precio de contado y plan de cuotas. El precio de costo sólo lo ves vos. Al crear o duplicar, la app sugiere un SKU correlativo (PREFIJO-001, PREFIJO-002…) que nunca choca con el original.",
+          "En Catálogo: foto, nombre, precio de contado y plan de cuotas. El precio de costo solo lo ves vos. Al crear o duplicar, la app sugiere un SKU correlativo (PREFIJO-001, PREFIJO-002…) que nunca choca con el original.",
       },
       {
         titulo: "Ocultá lo que no querés mostrar",
         detalle:
-          "Ícono de ojo más vencimiento: indefinido, 1 semana, 1 mes o una fecha elegida. Cuando vence, el producto vuelve a mostrarse solo.",
+          "Icono de ojo más vencimiento: indefinido, 1 semana, 1 mes o una fecha elegida. Cuando vence, el producto vuelve a mostrarse solo.",
       },
       {
         titulo: "Armá un combo o una promo relámpago",
@@ -167,7 +208,7 @@ export const SECCIONES_MANUAL: readonly SeccionManual[] = [
       {
         titulo: "Revisá qué falta y qué no se mueve",
         detalle:
-          "En Catálogo, los productos sin foto o marcados para revisión salen en rojo, y “Revisar catálogo” los agrupa. El stock bajo (1 o 2 unidades) aparece en el Radar. Las etiquetas de “más vendido” y “temporada” las ponés a mano: sirven para empujar lo que sí rota.",
+          "En Catálogo, los productos sin foto o marcados para revisión salen en rojo, y \"Revisar catálogo\" los agrupa. El stock bajo (1 o 2 unidades) aparece en el Radar. Las etiquetas de \"más vendido\" y \"temporada\" las ponés a mano: sirven para empujar lo que sí rota.",
       },
       {
         titulo: "Entregá tenencia a una revendedora",
@@ -181,7 +222,7 @@ export const SECCIONES_MANUAL: readonly SeccionManual[] = [
       },
     ],
     evitar: [
-      "Lanzar una promoción sin mirar el stock bajo del Radar.",
+      "Lanzar una promo sin mirar el stock bajo del Radar.",
       "Registrar una devolución sin motivo: sin motivo no queda trazable.",
     ],
     ojo:
@@ -191,6 +232,7 @@ export const SECCIONES_MANUAL: readonly SeccionManual[] = [
   },
   {
     id: "empleada",
+    categoria: "ventas",
     eyebrow: "Empleada",
     titulo: "Atender, cargar y compartir sin pisar la plata del negocio",
     para: ["empleada"],
@@ -205,7 +247,7 @@ export const SECCIONES_MANUAL: readonly SeccionManual[] = [
       {
         titulo: "Revisá el catálogo del día",
         detalle:
-          "En Catálogo mirá los productos que salen en rojo: están sin foto o marcados para revisión urgente. “Revisar catálogo” los lista juntos para no ir uno por uno.",
+          "En Catálogo mirá los productos que salen en rojo: están sin foto o marcados para revisión urgente. \"Revisar catálogo\" los lista juntos para no ir uno por uno.",
       },
       {
         titulo: "Compartí a nombre del negocio",
@@ -234,6 +276,7 @@ export const SECCIONES_MANUAL: readonly SeccionManual[] = [
   },
   {
     id: "revendedora",
+    categoria: "equipo",
     eyebrow: "Revendedora",
     titulo: "Tu catálogo, tus clientas y tu rendimiento",
     para: ["revendedora"],
@@ -258,7 +301,7 @@ export const SECCIONES_MANUAL: readonly SeccionManual[] = [
       {
         titulo: "Cargá tus clientas y tus ventas",
         detalle:
-          "Ves y cargás sólo tus propios clientes. Cada venta queda a tu nombre, con su cuota y su forma de pago.",
+          "Ves y cargás solo tus propios clientes. Cada venta queda a tu nombre, con su cuota y su forma de pago.",
       },
       {
         titulo: "Mirá tus números",
@@ -271,13 +314,14 @@ export const SECCIONES_MANUAL: readonly SeccionManual[] = [
       "Prometer cuotas que ese producto no tiene cargadas.",
     ],
     ojo:
-      "El catálogo es sólo lectura: no podés editar productos, precios ni la identidad del negocio. Tampoco ves Balance, caja ni precios de costo.",
+      "El catálogo es solo lectura: no podés editar productos, precios ni la identidad del negocio. Tampoco ves Balance, caja ni precios de costo.",
     tip:
       "Guardá el link con tu referencia en los destacados de tu WhatsApp: lo repetís sin buscarlo cada vez.",
   },
   {
     id: "catalogo-publico",
-    eyebrow: "Catálogo",
+    categoria: "catalogo",
+    eyebrow: "Catálogo público",
     titulo: "Lo que ve tu clienta cuando abre el link",
     para: "todos",
     paraQue:
@@ -315,7 +359,8 @@ export const SECCIONES_MANUAL: readonly SeccionManual[] = [
   },
   {
     id: "seguridad-respaldo",
-    eyebrow: "Cuidado",
+    categoria: "seguridad",
+    eyebrow: "Seguridad y respaldo",
     titulo: "Sincronizar, respaldar y pedir soporte",
     para: "todos",
     paraQue:
@@ -324,7 +369,7 @@ export const SECCIONES_MANUAL: readonly SeccionManual[] = [
       {
         titulo: "Mirá el semáforo",
         detalle:
-          "Verde: todo subido. Naranja: está subiendo. Rojo: hubo errores; tocá “Sincronizar ahora” antes de seguir.",
+          "Verde: todo subido. Naranja: está subiendo. Rojo: hubo errores; tocá \"Sincronizar ahora\" antes de seguir.",
       },
       {
         titulo: "Antes de cerrar sesión o borrar datos",
