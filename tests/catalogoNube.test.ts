@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   interpretarRespuestaCatalogo,
   interpretarRespuestaProducto,
+  parseProducto,
 } from "../src/lib/catalogoNube.ts";
 
 /**
@@ -124,7 +125,6 @@ test("producto: error, inexistente y válido", () => {
     assert.equal(conError.codigo, "42703");
   }
 
-  // `null` = no publicado / agotado / de otro negocio → 404 legítimo.
   assert.deepEqual(interpretarRespuestaProducto(null), { estado: "no_existe" });
 
   const ok = interpretarRespuestaProducto({
@@ -139,4 +139,81 @@ test("producto: error, inexistente y válido", () => {
   // Un JSON sin producto válido es error, no "no existe".
   const sinProducto = interpretarRespuestaProducto({ negocio: NEGOCIO });
   assert.equal(sinProducto.estado, "error");
+});
+
+test("parseProducto incluye foto_estado y foto_actualizada_en (Fase 158)", () => {
+  const producto = parseProducto({
+    id: "prod-1",
+    nombre: "Test",
+    categoria: "Test",
+    descripcion: null,
+    codigo: "TEST-1",
+    variantes: [],
+    etiquetas: [],
+    precio_oferta: null,
+    precio_cuotas: 1500,
+    cantidad_cuotas: 3,
+    guia_talles: null,
+    precio_venta: 1000,
+    stock_actual: 5,
+    imagen_url: "https://example.com/foto.jpg",
+    imagenes: ["https://example.com/foto.jpg"],
+    foto_estado: "verde",
+    foto_actualizada_en: "2026-11-15T10:00:00.000Z",
+  });
+
+  assert.ok(producto);
+  assert.equal(producto.foto_estado, "verde");
+  assert.equal(producto.foto_actualizada_en, "2026-11-15T10:00:00.000Z");
+});
+
+test("parseProducto maneja campos semáforo ausentes o nulos", () => {
+  const producto = parseProducto({
+    id: "prod-1",
+    nombre: "Test",
+    categoria: "Test",
+    descripcion: null,
+    codigo: null,
+    variantes: [],
+    etiquetas: [],
+    precio_oferta: null,
+    precio_cuotas: null,
+    cantidad_cuotas: null,
+    guia_talles: null,
+    precio_venta: 1000,
+    stock_actual: 5,
+    imagen_url: "https://example.com/foto.jpg",
+    imagenes: ["https://example.com/foto.jpg"],
+    // foto_estado y foto_actualizada_en ausentes
+  });
+
+  assert.ok(producto);
+  assert.equal(producto.foto_estado, null);
+  assert.equal(producto.foto_actualizada_en, null);
+});
+
+test("parseProducto normaliza foto_estado inválido a null", () => {
+  const producto = parseProducto({
+    id: "prod-1",
+    nombre: "Test",
+    categoria: "Test",
+    descripcion: null,
+    codigo: null,
+    variantes: [],
+    etiquetas: [],
+    precio_oferta: null,
+    precio_cuotas: null,
+    cantidad_cuotas: null,
+    guia_talles: null,
+    precio_venta: 1000,
+    stock_actual: 5,
+    imagen_url: "https://example.com/foto.jpg",
+    imagenes: ["https://example.com/foto.jpg"],
+    foto_estado: "invalido",
+    foto_actualizada_en: "2026-11-15T10:00:00.000Z",
+  });
+
+  assert.ok(producto);
+  assert.equal(producto.foto_estado, null);
+  assert.equal(producto.foto_actualizada_en, "2026-11-15T10:00:00.000Z");
 });

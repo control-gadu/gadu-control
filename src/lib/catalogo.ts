@@ -119,6 +119,10 @@ export interface ProductoCatalogo {
    */
   oculto?: boolean;
   oculto_hasta?: string | null;
+  /** Fase 158: semáforo de fotos (solo informativo, el filtro verde ya lo hace la RPC). */
+  foto_estado?: "rojo" | "amarillo" | "verde" | null;
+  /** Fase 158: timestamp de última actualización de foto (para verde automático). */
+  foto_actualizada_en?: string | null;
   stock_actual: number;
   imagen_url: string | null;
   /** Fase 62: galería de hasta 10 fotos. */

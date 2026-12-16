@@ -149,6 +149,13 @@ export function parseProducto(valor: unknown): ProductoCatalogo | null {
     stock_actual: Math.max(0, Math.trunc(numero(fila.stock_actual))),
     imagen_url: texto(fila.imagen_url),
     imagenes: normalizarGaleria(fila.imagenes, fila.imagen_url),
+    // Fase 158: semáforo de fotos (informativo; el filtro verde lo hace la RPC)
+    foto_estado: ((): "rojo" | "amarillo" | "verde" | null => {
+      const v = texto(fila.foto_estado);
+      if (v === "rojo" || v === "amarillo" || v === "verde") return v;
+      return null;
+    })(),
+    foto_actualizada_en: texto(fila.foto_actualizada_en),
   };
 }
 
