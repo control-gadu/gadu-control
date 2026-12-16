@@ -119,6 +119,8 @@ test("TraficoGlobal reintenta y recarga al recuperar foco/visibilidad", () => {
   assert.match(global, /window\.removeEventListener\("focus"/);
   // Un error interno se muestra con su detalle real, no como "falta Fase 108".
   assert.match(global, /role="alert"[\s\S]*\{error\}/);
+  assert.match(global, /setSinSql\(Boolean\(resultado\.sinSql\)\)/);
+  assert.match(global, /if \(!resultado\.sinSql\) setError\(resultado\.error\)/);
 });
 
 test("traficoNube clasifica con código y muestra el detalle del error interno", () => {
@@ -129,6 +131,7 @@ test("traficoNube clasifica con código y muestra el detalle del error interno",
     nube,
     /No pudimos leer la analítica global: \$\{detalleError\(error\)\}/,
   );
+  assert.match(nube, /mensajeRpcNoOk\(data\)/);
   assert.match(nube, /function detalleError\(/);
   assert.doesNotMatch(nube, /esFaltaSql\(error\.message\)/);
 });
