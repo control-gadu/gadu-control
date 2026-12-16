@@ -50,3 +50,23 @@ test("F-01: existe test SQL local con dos negocios y PIN cruzado", () => {
   assert.match(sql, /negocio_requerido/);
   assert.match(sql, /rollback;/i);
 });
+
+test("Fase 157: las RPC de PIN incluyen extensions en el search_path", () => {
+  const sql = leer(
+    "supabase/migrations/20270141980000_boveda_pin_search_path.sql",
+  );
+  const espejo = leer("supabase/sql/fase157-boveda-pin-search-path.sql");
+
+  assert.equal(sql, espejo, "el espejo debe ser idéntico a la migración");
+  assert.match(sql, /create extension if not exists pgcrypto with schema extensions;/);
+  assert.match(
+    sql,
+    /alter function public\.verificar_pin_seguridad\(text, uuid\)\s+set search_path = public, extensions, pg_temp;/,
+  );
+  assert.match(
+    sql,
+    /alter function public\.actualizar_pin_seguridad\(text, uuid\)\s+set search_path = public, extensions, pg_temp;/,
+  );
+  assert.match(sql, /notify pgrst, 'reload schema';/);
+  assert.doesNotMatch(sql, /set search_path = public, pg_temp;/);
+});
