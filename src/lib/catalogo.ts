@@ -1,4 +1,8 @@
 import { formatearMoneda, type Moneda } from "./monedas.ts";
+import {
+  bloqueDatosComprador,
+  type DatosComprador,
+} from "./comprador.ts";
 
 /**
  * Helpers puros del catálogo público.
@@ -665,6 +669,7 @@ export function mensajeCompraProducto(
   /** @deprecated La ruta interna /ventas/nueva no se expone en WhatsApp. */
   _urlVentaLink?: string | null,
   moneda: Moneda | null | undefined = "ARS",
+  comprador?: Partial<DatosComprador> | null,
 ): string {
   const nombre = nombreProducto.trim();
   const sku = (codigo ?? "").trim();
@@ -692,13 +697,18 @@ export function mensajeCompraProducto(
   const interna = limpiarNombreVendedor(referenciaInterna);
   const conInterna = interna ? `${atribuido} Link de: ${interna}.` : atribuido;
 
+  const bloqueComprador = bloqueDatosComprador(comprador);
+  const conComprador = bloqueComprador
+    ? `${conInterna}\n\n${bloqueComprador}`
+    : conInterna;
+
   // Fase 119: para que la dueña/revendedora pueda volver a cargar la venta,
   // el mensaje lleva la ficha pública con `vender=1` (nunca la ruta interna
   // `/ventas/nueva`). El banner de la ficha resuelve sesión y abre Nueva venta.
   const urlCarga = String(urlPublica ?? "").trim();
-  if (!esEnlaceProductoVendedora(urlCarga)) return conInterna;
+  if (!esEnlaceProductoVendedora(urlCarga)) return conComprador;
 
-  return `${conInterna}\n\nPara cargar la venta: ${urlCarga}`;
+  return `${conComprador}\n\nPara cargar la venta: ${urlCarga}`;
 }
 
 /** Link de WhatsApp para cerrar la compra desde la ficha pública. */
@@ -714,6 +724,7 @@ export function linkWhatsappCompraProducto(
   resumenCuotas?: string | null,
   referenciaInterna?: string | null,
   urlVentaLink?: string | null,
+  comprador?: Partial<DatosComprador> | null,
 ): string | null {
   return linkWhatsapp(
     telefono,
@@ -728,6 +739,8 @@ export function linkWhatsappCompraProducto(
       resumenCuotas,
       referenciaInterna,
       urlVentaLink,
+      undefined,
+      comprador,
     ),
   );
 }

@@ -50,6 +50,7 @@ import {
   useProductos,
 } from "@/hooks/useData";
 import { NuevoClienteModal } from "@/components/clientes/NuevoClienteModal";
+import { ClienteDelPedido } from "@/components/ventas/cliente-del-pedido";
 import { NuevaVentaCargando } from "@/components/ventas/nueva-venta-cargando";
 import {
   calcularPlanCuotas,
@@ -65,7 +66,7 @@ import {
 import { FRECUENCIAS } from "@/lib/constants";
 import { listarEquipo } from "@/lib/negocioNube";
 import { formatDateShort, formatMoney, formatPhone } from "@/lib/format";
-import type { FrecuenciaCuota, Producto } from "@/types/models";
+import type { Cliente, FrecuenciaCuota, Producto } from "@/types/models";
 import type { MiembroEquipo } from "@/lib/negocioNube";
 
 type Modo = "producto" | "prestamo";
@@ -912,6 +913,19 @@ export default function NuevaVentaPage() {
 
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="min-w-0 space-y-4">
+          {paso === 1 && items.length > 0 && !clienteId ? (
+            <ClienteDelPedido
+              clientes={clientes}
+              onClienteListo={(cliente: Cliente) => {
+                setClienteId(cliente.id);
+                setBuscarCliente("");
+                // El cliente ya está elegido/creado: si el pedido venía
+                // precargado, seguimos directo a los productos.
+                if (items.length > 0) setPaso(2);
+              }}
+            />
+          ) : null}
+
           {/* PASO 1 — CLIENTE */}
           {paso === 1 ? (
             <Card>

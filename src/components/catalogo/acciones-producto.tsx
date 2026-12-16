@@ -24,6 +24,11 @@ import {
 } from "@/lib/catalogo";
 import { cn } from "@/lib/utils";
 import {
+  DATOS_COMPRADOR_VACIO,
+  type DatosComprador,
+} from "@/lib/comprador";
+import { DatosCompradorCampos } from "@/components/catalogo/datos-comprador-campos";
+import {
   esRefVendedor,
   obtenerDatosVendedor,
   type DatosVendedor,
@@ -97,6 +102,7 @@ export function AccionesProducto({
   const [vendedor, setVendedor] = useState<DatosVendedor | null>(null);
   /** Barrera: WhatsApp no se abre hasta que la clienta confirma. */
   const [confirmandoCompra, setConfirmandoCompra] = useState(false);
+  const [comprador, setComprador] = useState<DatosComprador>(DATOS_COMPRADOR_VACIO);
 
   useEffect(() => {
     setOrigen(window.location.origin);
@@ -187,8 +193,13 @@ export function AccionesProducto({
     referenciaInterna,
     null,
     negocio.moneda,
+    comprador,
   );
   const whatsapp = destino ? linkWhatsapp(destino.telefono, mensaje) : null;
+
+  const cambiarComprador = (campo: keyof DatosComprador, valor: string) => {
+    setComprador((actual) => ({ ...actual, [campo]: valor }));
+  };
 
   function abrirWhatsapp() {
     if (!whatsapp) return;
@@ -277,6 +288,12 @@ export function AccionesProducto({
 
   return (
     <div className="space-y-3">
+      <DatosCompradorCampos
+        idPrefix="producto"
+        value={comprador}
+        onChange={cambiarComprador}
+      />
+
       {whatsapp ? (
         <a
           href={whatsapp}

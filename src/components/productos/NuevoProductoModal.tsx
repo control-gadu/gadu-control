@@ -7,7 +7,18 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
-import { AlertTriangle, Camera, ChevronDown, Star, X } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  Camera,
+  ChevronDown,
+  Crop,
+  LoaderCircle,
+  Plus,
+  Star,
+  X,
+} from "lucide-react";
 
 import { useAcceso } from "@/components/auth/AccesoProvider";
 import { Sheet } from "@/components/ui/sheet";
@@ -16,6 +27,7 @@ import { Field, Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { Monograma } from "@/components/productos/Monograma";
 import { construirCategorias } from "@/components/productos/categorias";
+import { EditorFotoProducto } from "@/components/productos/editor-foto-producto";
 import {
   actualizarProductoLocal,
   crearProductoLocal,
@@ -45,6 +57,11 @@ import {
 } from "@/lib/producto";
 import { combosConProducto } from "@/lib/combosNube";
 import {
+  combinarSugerenciasEtiquetas,
+  etiquetasSugeridasDeProductos,
+} from "@/lib/etiquetasComerciales";
+import { listarEtiquetasComerciales } from "@/lib/etiquetasComercialesNube";
+import {
   OCASIONES_INTERNAS,
   etiquetaOcasionInterna,
 } from "@/lib/calendarioEstacional";
@@ -59,10 +76,16 @@ import {
   MAX_FOTOS_PRODUCTO,
   agregarFoto,
   hacerPrincipal,
+  moverFoto,
   normalizarGaleria,
   quitarFoto,
 } from "@/lib/galeriaProducto";
-import { subirImagenProducto, eliminarImagenProductoAnterior } from "@/lib/storageProductos";
+import {
+  eliminarImagenProductoAnterior,
+  subirImagenProductoProcesada,
+} from "@/lib/storageProductos";
+import { cargarBlobFoto } from "@/lib/fotosEdicion";
+import { validarArchivoImagen } from "@/lib/imagenes";
 import {
   AVISO_FOTO_VERTICAL,
   esFotoVertical,
@@ -78,9 +101,13 @@ interface NuevoProductoModalProps {
   onSuccess?: (producto: Producto) => void;
 }
 
+type EdicionFoto =
+  | { tipo: "nueva"; archivo: File; restantes: File[] }
+  | { tipo: "guardada"; indice: number; blob: Blob };
+
 const CATEGORIA_INICIAL = CATEGORIAS_PRODUCTO[0] ?? "Ropa";
 
-/** Mismo tope que valida `subirImagenProducto`: 8 MB. */
+/** Tope de selección en UI; el archivo se valida además como imagen real (5 MB). */
 const MAX_FOTO_BYTES = 8 * 1024 * 1024;
 
 function numeroDe(valor: string): number {
@@ -173,6 +200,7 @@ export function NuevoProductoModal({
     normalizarEtiquetas(producto?.etiquetas),
   );
   const [nuevaEtiqueta, setNuevaEtiqueta] = useState("");
+  const [sugerenciasCompartidas, setSugerenciasCompartidas] = useState<string[]>([]);
   const [nuevaOcasion, setNuevaOcasion] = useState("");
   const [ocasionesPersonalizadas, setOcasionesPersonalizadas] = useState<
     OcasionInternaPersonalizada[]
@@ -183,6 +211,21 @@ export function NuevoProductoModal({
   useEffect(() => {
     setOcasionesPersonalizadas(leerOcasionesPersonalizadas());
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    let activo = true;
+    void listarEtiquetasComerciales()
+      .then((resultado) => {
+        if (activo && resultado.ok) {
+          setSugerenciasCompartidas(resultado.etiquetas);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      activo = false;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!categoriasAbiertas) return;
@@ -258,6 +301,11 @@ export function NuevoProductoModal({
   });
   const [guiaTalles, setGuiaTalles] = useState(producto?.guia_talles ?? "");
   const [subiendoFoto, setSubiendoFoto] = useState(false);
+  const [fotoEnEdicion, setFotoEnEdicion] = useState<EdicionFoto | null>(null);
+  const [cargandoFoto, setCargandoFoto] = useState<number | null>(null);
+  const subidasLoteRef = useRef(0);
+  const guardadaLocalLoteRef = useRef(false);
+  const avisoOrientacionLoteRef = useRef(false);
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
 
@@ -281,6 +329,15 @@ export function NuevoProductoModal({
     ...productos.map((fila) => fila.categoria),
     producto?.categoria,
   ]);
+
+  const sugerenciasEtiquetas = combinarSugerenciasEtiquetas(
+    [
+      ...etiquetasSugeridasDeProductos(productos),
+      ...sugerenciasCompartidas,
+    ],
+    etiquetas,
+    nuevaEtiqueta,
+  );
 
   const margen =
     ventaNumero > 0
@@ -378,7 +435,11 @@ export function NuevoProductoModal({
     setError("");
   };
 
-  const ocupado = guardando || subiendoFoto;
+  const ocupado =
+    guardando ||
+    subiendoFoto ||
+    Boolean(fotoEnEdicion) ||
+    cargandoFoto !== null;
 
   const cerrar = () => {
     if (ocupado) return;
@@ -390,14 +451,37 @@ export function NuevoProductoModal({
     archivoRef.current?.click();
   };
 
+  const finalizarLoteFotos = () => {
+    const subidas = subidasLoteRef.current;
+    if (subidas > 0) {
+      toast({
+        title: subidas === 1 ? "Foto agregada" : `${subidas} fotos agregadas`,
+        description: guardadaLocalLoteRef.current
+          ? "Se guardaron localmente; se subirán cuando configures Supabase."
+          : "La primera foto es la principal del catálogo.",
+        tone: guardadaLocalLoteRef.current ? "info" : "success",
+      });
+      if (avisoOrientacionLoteRef.current) {
+        toast({
+          title: "Foto cuadrada u horizontal",
+          description: AVISO_FOTO_VERTICAL,
+          tone: "info",
+        });
+      }
+    }
+    subidasLoteRef.current = 0;
+    guardadaLocalLoteRef.current = false;
+    avisoOrientacionLoteRef.current = false;
+  };
+
   const subirFoto = async (evento: ChangeEvent<HTMLInputElement>) => {
     const archivos = Array.from(evento.target.files ?? []);
     // Permite volver a elegir el mismo archivo si la primera subida falló.
     evento.target.value = "";
-    if (archivos.length === 0) return;
+    if (archivos.length === 0 || ocupado) return;
 
-    let total = imagenes.length;
-    if (total >= MAX_FOTOS_PRODUCTO) {
+    const cupo = MAX_FOTOS_PRODUCTO - imagenes.length;
+    if (cupo <= 0) {
       toast({
         title: "Llegaste al máximo",
         description: `Un producto puede tener hasta ${MAX_FOTOS_PRODUCTO} fotos.`,
@@ -406,83 +490,140 @@ export function NuevoProductoModal({
       return;
     }
 
-    setSubiendoFoto(true);
-    let subidas = 0;
-    let guardadaLocal = false;
+    const validos: File[] = [];
     let avisoOrientacion = false;
+    let excedidos = false;
 
-    try {
-      for (const archivo of archivos) {
-        if (total >= MAX_FOTOS_PRODUCTO) break;
-
-        if (!archivo.type.startsWith("image/")) {
-          toast({
-            title: "Archivo no válido",
-            description: "Elegí una imagen JPG, PNG o WebP.",
-            tone: "error",
-          });
-          continue;
-        }
-        if (archivo.size > MAX_FOTO_BYTES) {
-          toast({
-            title: "La foto es muy grande",
-            description: "Usá una imagen de hasta 8 MB.",
-            tone: "error",
-          });
-          continue;
-        }
-
-        const dimensiones = await medirFoto(archivo);
-        if (
-          dimensiones &&
-          !esFotoVertical(dimensiones.ancho, dimensiones.alto)
-        ) {
-          avisoOrientacion = true;
-        }
-
-        const resultado = await subirImagenProducto(archivo, negocioId);
-        if (!resultado.ok || !resultado.url) {
-          toast({
-            title: "No pudimos subir una foto",
-            description: resultado.error ?? "Probá de nuevo en unos segundos.",
-            tone: "error",
-          });
-          continue;
-        }
-
-        setImagenes((previas) => agregarFoto(previas, resultado.url));
-        total += 1;
-        subidas += 1;
-        if (resultado.local) guardadaLocal = true;
+    for (const archivo of archivos) {
+      if (validos.length >= cupo) {
+        excedidos = true;
+        break;
       }
-
-      if (subidas > 0) {
-        // Verde automático: la foto se subió/cambió desde este dispositivo.
-        setFotoActualizadaEn(new Date().toISOString());
+      if (!archivo.type.startsWith("image/")) {
         toast({
-          title:
-            subidas === 1 ? "Foto agregada" : `${subidas} fotos agregadas`,
-          description: guardadaLocal
-            ? "Se guardaron localmente; se subirán cuando configures Supabase."
-            : "La primera foto es la principal del catálogo.",
-          tone: guardadaLocal ? "info" : "success",
+          title: "Archivo no válido",
+          description: "Elegí una imagen JPG, PNG o WebP.",
+          tone: "error",
         });
-        if (avisoOrientacion) {
-          toast({
-            title: "Foto cuadrada u horizontal",
-            description: AVISO_FOTO_VERTICAL,
-            tone: "info",
-          });
-        }
+        continue;
       }
+      if (archivo.size > MAX_FOTO_BYTES) {
+        toast({
+          title: "La foto es muy grande",
+          description: "Usá una imagen de hasta 8 MB.",
+          tone: "error",
+        });
+        continue;
+      }
+
+      const validacion = await validarArchivoImagen(archivo);
+      if (!validacion.ok) {
+        toast({
+          title: "Archivo no válido",
+          description: validacion.error ?? "Elegí una imagen JPG, PNG o WebP válida.",
+          tone: "error",
+        });
+        continue;
+      }
+
+      const dimensiones = await medirFoto(archivo);
+      if (
+        dimensiones &&
+        !esFotoVertical(dimensiones.ancho, dimensiones.alto)
+      ) {
+        avisoOrientacion = true;
+      }
+      validos.push(archivo);
+    }
+
+    if (excedidos) {
+      toast({
+        title: "Ya tenés el máximo de fotos",
+        description: `Solo agregamos las primeras ${cupo} para no superar las ${MAX_FOTOS_PRODUCTO}.`,
+        tone: "info",
+      });
+    }
+    if (validos.length === 0) return;
+
+    subidasLoteRef.current = 0;
+    guardadaLocalLoteRef.current = false;
+    avisoOrientacionLoteRef.current = avisoOrientacion;
+    setFotoEnEdicion({
+      tipo: "nueva",
+      archivo: validos[0],
+      restantes: validos.slice(1),
+    });
+  };
+
+  const confirmarFoto = async (recorte: Blob) => {
+    if (!fotoEnEdicion) return;
+    setSubiendoFoto(true);
+    try {
+      const subida = await subirImagenProductoProcesada(recorte, negocioId);
+      if (!subida.ok || !subida.url) {
+        throw new Error(subida.error ?? "Probá de nuevo en unos segundos.");
+      }
+      const url = subida.url;
+
+      if (fotoEnEdicion.tipo === "guardada") {
+        setImagenes((actuales) =>
+          actuales.map((actual, indice) =>
+            indice === fotoEnEdicion.indice ? url : actual,
+          ),
+        );
+        setFotoActualizadaEn(new Date().toISOString());
+        setFotoEnEdicion(null);
+        toast({
+          title: "Foto actualizada",
+          description: subida.local
+            ? "Se guardó localmente; se subirá cuando configures Supabase."
+            : "El recorte se aplicó. Guardá el producto para publicarlo.",
+          tone: subida.local ? "info" : "success",
+        });
+        return;
+      }
+
+      setImagenes((previas) => agregarFoto(previas, url));
+      // Verde automático: la foto se subió/cambió desde este dispositivo.
+      setFotoActualizadaEn(new Date().toISOString());
+      subidasLoteRef.current += 1;
+      if (subida.local) guardadaLocalLoteRef.current = true;
+
+      if (fotoEnEdicion.restantes.length > 0) {
+        const [siguiente, ...resto] = fotoEnEdicion.restantes;
+        setFotoEnEdicion({ tipo: "nueva", archivo: siguiente, restantes: resto });
+        return;
+      }
+
+      setFotoEnEdicion(null);
+      finalizarLoteFotos();
+    } finally {
+      setSubiendoFoto(false);
+    }
+  };
+
+  const cerrarEditorFoto = () => {
+    if (subiendoFoto) return;
+    if (fotoEnEdicion?.tipo === "nueva") finalizarLoteFotos();
+    setFotoEnEdicion(null);
+  };
+
+  const ajustarFotoGuardada = async (indice: number) => {
+    if (ocupado) return;
+    const url = imagenes[indice];
+    if (!url) return;
+    setCargandoFoto(indice);
+    try {
+      const blob = await cargarBlobFoto(url);
+      setFotoEnEdicion({ tipo: "guardada", indice, blob });
     } catch (fallo) {
       toast({
-        title: "No pudimos subir la foto",
+        title: "No pudimos abrir la foto",
         description: mensajeDeError(fallo),
         tone: "error",
       });
     } finally {
-      setSubiendoFoto(false);
+      setCargandoFoto(null);
     }
   };
 
@@ -492,6 +633,14 @@ export function NuevoProductoModal({
       setError("Escribí una etiqueta nueva de 2 a 32 caracteres.");
       return;
     }
+    setEtiquetas(siguientes);
+    setNuevaEtiqueta("");
+    setError("");
+  };
+
+  const agregarEtiquetaSugerida = (sugerencia: string) => {
+    const siguientes = agregarEtiquetaComercial(etiquetas, sugerencia);
+    if (siguientes.length === etiquetas.length) return;
     setEtiquetas(siguientes);
     setNuevaEtiqueta("");
     setError("");
@@ -695,6 +844,7 @@ export function NuevoProductoModal({
   };
 
   return (
+    <>
     <Sheet
       open={open}
       onClose={cerrar}
@@ -713,7 +863,7 @@ export function NuevoProductoModal({
             type="submit"
             form="form-producto"
             loading={guardando}
-            disabled={subiendoFoto}
+            disabled={ocupado}
           >
             {guardando
               ? "Guardando…"
@@ -747,7 +897,8 @@ export function NuevoProductoModal({
             </p>
             <p className="text-xs text-ink-3">
               La primera es la principal. Se muestran en el catálogo público y
-              en la ficha. Si no subís ninguna, mostramos las iniciales.
+              en la ficha. Cada foto se recorta a 4:5: podés moverla y ajustarla
+              antes de guardar. Si no subís ninguna, mostramos las iniciales.
             </p>
             <p className="text-[11px] font-medium leading-snug text-amber">
               {AVISO_FOTO_VERTICAL}
@@ -777,7 +928,7 @@ export function NuevoProductoModal({
               size="sm"
               onClick={elegirFoto}
               loading={subiendoFoto}
-              disabled={guardando || imagenes.length >= MAX_FOTOS_PRODUCTO}
+              disabled={ocupado || imagenes.length >= MAX_FOTOS_PRODUCTO}
               iconLeft={<Camera className="h-4 w-4" />}
             >
               {imagenes.length > 0 ? "Agregar foto" : "Subir foto"}
@@ -809,8 +960,8 @@ export function NuevoProductoModal({
                   aria-hidden="true"
                   className={
                     indice === 0
-                      ? "h-16 w-16 rounded-md border border-emerald-400 object-cover ring-2 ring-emerald-200"
-                      : "h-16 w-16 rounded-md border border-line object-cover"
+                      ? "h-20 w-20 rounded-md border border-emerald-400 object-cover ring-2 ring-emerald-200"
+                      : "h-20 w-20 rounded-md border border-line object-cover"
                   }
                 />
                 <span className="absolute left-0 top-0 rounded-br-md rounded-tl-md bg-ink/80 px-1 py-0.5 text-[9px] font-bold text-paper">
@@ -845,6 +996,53 @@ export function NuevoProductoModal({
                 >
                   <X className="h-3 w-3" aria-hidden="true" />
                 </button>
+                <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-0.5 rounded-b-md bg-ink/80 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setImagenes((actuales) =>
+                        moverFoto(actuales, indice, -1),
+                      )
+                    }
+                    disabled={ocupado || indice === 0}
+                    title="Mover a la izquierda"
+                    aria-label="Mover foto a la izquierda"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded text-paper transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void ajustarFotoGuardada(indice)}
+                    disabled={ocupado}
+                    title="Ajustar foto"
+                    aria-label="Ajustar foto"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded text-paper transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    {cargandoFoto === indice ? (
+                      <LoaderCircle
+                        className="h-3.5 w-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Crop className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setImagenes((actuales) =>
+                        moverFoto(actuales, indice, 1),
+                      )
+                    }
+                    disabled={ocupado || indice === imagenes.length - 1}
+                    title="Mover a la derecha"
+                    aria-label="Mover foto a la derecha"
+                    className="inline-flex h-6 w-6 items-center justify-center rounded text-paper transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-35"
+                  >
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -1442,8 +1640,39 @@ export function NuevoProductoModal({
                   ))}
               </div>
             ) : null}
+            {sugerenciasEtiquetas.length > 0 ? (
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium text-ink-2">
+                  Sugerencias compartidas
+                </p>
+                <div
+                  className="flex flex-wrap gap-1.5"
+                  role="group"
+                  aria-label="Sugerencias de etiquetas compartidas"
+                >
+                  {sugerenciasEtiquetas.slice(0, 12).map((sugerencia) => (
+                    <button
+                      key={sugerencia}
+                      type="button"
+                      onClick={() => agregarEtiquetaSugerida(sugerencia)}
+                      aria-label={`Agregar etiqueta ${sugerencia}`}
+                      className="focus-ring inline-flex items-center gap-1 rounded-full border border-dashed border-line-strong bg-surface px-2 py-1 text-xs font-medium text-ink-2 transition hover:border-accent hover:text-accent"
+                    >
+                      <Plus aria-hidden="true" className="h-3 w-3" />
+                      {sugerencia}
+                    </button>
+                  ))}
+                </div>
+                {sugerenciasEtiquetas.length > 12 ? (
+                  <p className="text-[11px] text-ink-3">
+                    Escribí arriba para filtrar entre todas las sugerencias.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
             <p className="text-xs text-ink-3">
               Se guardan y se muestran como sello en el catálogo y en destacados.
+              Las sugerencias se comparten entre negocios.
             </p>
           </div>
           <div className="space-y-3 rounded-lg border border-line bg-surface-2/30 p-3">
@@ -1579,5 +1808,23 @@ export function NuevoProductoModal({
         ) : null}
       </form>
     </Sheet>
+    <EditorFotoProducto
+      open={Boolean(fotoEnEdicion)}
+      origen={
+        fotoEnEdicion
+          ? fotoEnEdicion.tipo === "nueva"
+            ? fotoEnEdicion.archivo
+            : fotoEnEdicion.blob
+          : null
+      }
+      titulo={
+        fotoEnEdicion?.tipo === "guardada"
+          ? "Ajustar foto guardada"
+          : "Ajustar nueva foto"
+      }
+      onClose={cerrarEditorFoto}
+      onConfirm={confirmarFoto}
+    />
+    </>
   );
 }

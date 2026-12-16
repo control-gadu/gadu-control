@@ -1,0 +1,405 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  DATOS_COMPRADOR_VACIO,
+  bloqueDatosComprador,
+  buscarClientesSimilares,
+  normalizarDatosComprador,
+  normalizarNombrePersona,
+  normalizarTelefonoComprador,
+  nombreCompletoComprador,
+  parsearDatosComprador,
+  tieneDatosComprador,
+} from "../src/lib/comprador.ts";
+import type { ClienteBuscable } from "../src/lib/comprador.ts";
+
+/**
+ * Datos del comprador del catálogo: normalización, bloque de WhatsApp, parser
+ * para /ventas/nueva y detección de clientes parecidos.
+ */
+
+const DATOS_ANA = {
+  nombre: "Ana",
+  apellido: "Pérez",
+  whatsapp: "11 5555-0101",
+};
+
+/* -------------------------------------------------------------------------- */
+/* Normalización                                                              */
+/* -------------------------------------------------------------------------- */
+
+test("normalizarDatosComprador devuelve siempre un objeto completo", () => {
+  assert.deepEqual(DATOS_COMPRADOR_VACIO, {
+    nombre: "",
+    apellido: "",
+    whatsapp: "",
+  });
+  assert.deepEqual(normalizarDatosComprador(null), DATOS_COMPRADOR_VACIO);
+  assert.deepEqual(normalizarDatosComprador(undefined), DATOS_COMPRADOR_VACIO);
+  assert.deepEqual(normalizarDatosComprador({}), DATOS_COMPRADOR_VACIO);
+  assert.deepEqual(normalizarDatosComprador({ nombre: "Ana" }), {
+    nombre: "Ana",
+    apellido: "",
+    whatsapp: "",
+  });
+});
+
+test("normaliza espacios, controles y HTML", () => {
+  assert.deepEqual(
+    normalizarDatosComprador({
+      nombre: "  Ana   María ",
+      apellido: "<b>Pérez</b>\u0000",
+      whatsapp: "\t11  5555-0101\n",
+    }),
+    { nombre: "Ana María", apellido: "Pérez", whatsapp: "11 5555-0101" },
+  );
+});
+
+test("quita etiquetas, bloques y entidades HTML", () => {
+  assert.deepEqual(
+    normalizarDatosComprador({
+      nombre: '<script>alert("x")</script>Ana',
+      apellido: "<i>Pérez</i> &amp; Gómez",
+      whatsapp:
+        '<a href="https://wa.me/5491155550101">011 5555-0101</a>',
+    }),
+    {
+      nombre: "Ana",
+      apellido: "Pérez & Gómez",
+      whatsapp: "011 5555-0101",
+    },
+  );
+
+  // Etiquetas que venían codificadas también se limpian.
+  assert.deepEqual(
+    normalizarDatosComprador({ nombre: "&lt;b&gt;Ana&lt;/b&gt;" }),
+    { nombre: "Ana", apellido: "", whatsapp: "" },
+  );
+});
+
+test("topa nombres a 60 caracteres y WhatsApp a 30", () => {
+  const limpio = normalizarDatosComprador({
+    nombre: "N".repeat(80),
+    apellido: "A".repeat(80),
+    whatsapp: "1".repeat(80),
+  });
+
+  assert.equal(limpio.nombre, "N".repeat(60));
+  assert.equal(limpio.apellido, "A".repeat(60));
+  assert.equal(limpio.whatsapp, "1".repeat(30));
+});
+
+test("tieneDatosComprador distingue datos útiles de basura", () => {
+  assert.equal(tieneDatosComprador(null), false);
+  assert.equal(tieneDatosComprador(undefined), false);
+  assert.equal(tieneDatosComprador({}), false);
+  assert.equal(
+    tieneDatosComprador({
+      nombre: "   ",
+      apellido: "<b></b>",
+      whatsapp: "\u0000",
+    }),
+    false,
+  );
+  assert.equal(tieneDatosComprador({ nombre: "Ana" }), true);
+  assert.equal(tieneDatosComprador({ apellido: "Pérez" }), true);
+  assert.equal(tieneDatosComprador({ whatsapp: "11 5555-0101" }), true);
+});
+
+test("nombreCompletoComprador une las partes limpias", () => {
+  assert.equal(nombreCompletoComprador(DATOS_ANA), "Ana Pérez");
+  assert.equal(nombreCompletoComprador({ nombre: "  Ana  ", apellido: "" }), "Ana");
+  assert.equal(nombreCompletoComprador({ apellido: "Pérez" }), "Pérez");
+  assert.equal(nombreCompletoComprador({}), "");
+  assert.equal(nombreCompletoComprador(null), "");
+});
+
+/* -------------------------------------------------------------------------- */
+/* Bloque de WhatsApp                                                         */
+/* -------------------------------------------------------------------------- */
+
+test("bloqueDatosComprador arma el bloque exacto y omite campos vacíos", () => {
+  assert.equal(
+    bloqueDatosComprador(DATOS_ANA),
+    "Datos del comprador:\nNombre: Ana\nApellido: Pérez\nWhatsApp: 11 5555-0101",
+  );
+  assert.equal(
+    bloqueDatosComprador({ nombre: "Ana" }),
+    "Datos del comprador:\nNombre: Ana",
+  );
+  assert.equal(
+    bloqueDatosComprador({ apellido: "Pérez", whatsapp: "11 5555-0101" }),
+    "Datos del comprador:\nApellido: Pérez\nWhatsApp: 11 5555-0101",
+  );
+  assert.equal(bloqueDatosComprador({}), "");
+  assert.equal(bloqueDatosComprador(null), "");
+  assert.equal(bloqueDatosComprador({ nombre: "<b></b>" }), "");
+});
+
+test("el bloque se puede parsear de vuelta", () => {
+  assert.deepEqual(
+    parsearDatosComprador(bloqueDatosComprador(DATOS_ANA)),
+    DATOS_ANA,
+  );
+});
+
+/* -------------------------------------------------------------------------- */
+/* Parser                                                                     */
+/* -------------------------------------------------------------------------- */
+
+test("parsearDatosComprador extrae el bloque desde un mensaje completo", () => {
+  const mensaje = [
+    "Hola, quiero hacer este pedido:",
+    "",
+    "Datos del comprador:",
+    "Nombre: Ana",
+    "Apellido: Pérez",
+    "WhatsApp: 11 5555-0101",
+    "",
+    "Productos:",
+    "• Anillo de plata x1 — $ 15.000",
+    "• Pulsera x2 — $ 8.000",
+    "",
+    "Precio: $ 23.000",
+    "Total: $ 23.000",
+    "Link: https://gadu.app/catalogo/demo",
+  ].join("\r\n");
+
+  assert.deepEqual(parsearDatosComprador(mensaje), DATOS_ANA);
+});
+
+test("parsearDatosComprador tolera viñetas, mayúsculas, espacios y negritas", () => {
+  const texto = [
+    "•  NOMBRE : Ana",
+    "- APELLIDO:   Pérez  ",
+    "▪  *WhatsApp:*  11 5555-0101",
+    "",
+  ].join("\n");
+
+  assert.deepEqual(parsearDatosComprador(texto), DATOS_ANA);
+
+  // El asterisco como viñeta de WhatsApp también se tolera.
+  assert.deepEqual(
+    parsearDatosComprador(
+      "* Nombre: Ana\n* Apellido: Pérez\n* WhatsApp: 11 5555-0101",
+    ),
+    DATOS_ANA,
+  );
+});
+
+test("parsearDatosComprador acepta Teléfono como alias y prioriza WhatsApp", () => {
+  assert.deepEqual(
+    parsearDatosComprador(
+      "Nombre: Ana\nApellido: Pérez\nTeléfono: 011 5555-0101",
+    ),
+    { nombre: "Ana", apellido: "Pérez", whatsapp: "011 5555-0101" },
+  );
+
+  assert.deepEqual(
+    parsearDatosComprador(
+      "Nombre: Ana\nApellido: Pérez\nTeléfono: 011 4444-2222\nWhatsApp: 11 5555-0101",
+    ),
+    DATOS_ANA,
+  );
+});
+
+test("parsearDatosComprador devuelve vacío si no encuentra el bloque", () => {
+  const textos = [
+    null,
+    undefined,
+    "",
+    "   \n\t ",
+    "Hola",
+    "Datos del comprador:",
+    "Producto: Anillo\nNombre del producto: Anillo\nPrecio: $ 1.000\nTotal: $ 1.000",
+    "Datos del comprador:\nNombre:\nApellido:   \nWhatsApp:",
+  ];
+
+  for (const texto of textos) {
+    assert.deepEqual(
+      parsearDatosComprador(texto),
+      DATOS_COMPRADOR_VACIO,
+      String(texto),
+    );
+  }
+
+  // Un bloque incompleto conserva sólo lo que sí vino con valor.
+  assert.deepEqual(
+    parsearDatosComprador(
+      "Datos del comprador:\nNombre: Ana\nApellido:\nWhatsApp:",
+    ),
+    { nombre: "Ana", apellido: "", whatsapp: "" },
+  );
+});
+
+/* -------------------------------------------------------------------------- */
+/* Coincidencias                                                              */
+/* -------------------------------------------------------------------------- */
+
+test("normalizarNombrePersona ignora mayúsculas, acentos y espacios", () => {
+  assert.equal(normalizarNombrePersona("  ÁNA   PÉREZ "), "ana perez");
+  assert.equal(normalizarNombrePersona("Ana Peña"), "ana pena");
+  assert.equal(normalizarNombrePersona(""), "");
+  assert.equal(normalizarNombrePersona(null), "");
+});
+
+test("normalizarTelefonoComprador unifica los formatos argentinos", () => {
+  const esperado = "5491155550101";
+
+  for (const telefono of [
+    "11 5555-0101",
+    "+54 9 11 5555-0101",
+    "011 5555-0101",
+    "(011) 5555-0101",
+    "54 9 11 5555 0101",
+    "+54 11 5555-0101",
+    "11 15 5555 0101",
+    "011 15 5555 0101",
+    "+54 9 11 15 5555 0101",
+    "9 11 5555-0101",
+    "0054 9 11 5555-0101",
+    "5491155550101",
+  ]) {
+    assert.equal(
+      normalizarTelefonoComprador(telefono),
+      esperado,
+      `teléfono: ${telefono}`,
+    );
+  }
+
+  assert.equal(normalizarTelefonoComprador("sin número"), "");
+  assert.equal(normalizarTelefonoComprador(null), "");
+  assert.equal(normalizarTelefonoComprador(undefined), "");
+});
+
+test("buscarClientesSimilares coincide por teléfono aunque cambie el formato", () => {
+  const clientes = [
+    { id: "c1", nombre: "Otra Persona", telefono: "+54 9 11 5555-0101" },
+    { id: "c2", nombre: "Otra Persona", telefono: "011 5555-0101" },
+    { id: "c3", nombre: "Otra Persona", telefono: "11 5555-0102" },
+  ];
+
+  for (const whatsapp of [
+    "11 5555-0101",
+    "+54 9 11 5555-0101",
+    "011 5555-0101",
+    "11 15 5555 0101",
+  ]) {
+    const resultado = buscarClientesSimilares(clientes, { whatsapp });
+
+    assert.deepEqual(
+      resultado.map((coincidencia) => coincidencia.cliente.id),
+      ["c1", "c2"],
+      `whatsapp: ${whatsapp}`,
+    );
+    assert.deepEqual(
+      resultado.map((coincidencia) => coincidencia.motivos),
+      [["telefono"], ["telefono"]],
+      `whatsapp: ${whatsapp}`,
+    );
+  }
+});
+
+test("buscarClientesSimilares coincide por nombre ignorando acentos, mayúsculas y espacios", () => {
+  const clientes = [
+    { id: "acentos", nombre: "ANA   PÉREZ", telefono: null },
+    { id: "sin-acentos", nombre: "Ana Perez", telefono: "11 2222-3333" },
+    { id: "gomez", nombre: "Ana Gómez", telefono: null },
+    { id: "mariana", nombre: "Mariana Pérez", telefono: null },
+  ];
+
+  const resultado = buscarClientesSimilares(clientes, {
+    nombre: "Ana",
+    apellido: "Perez",
+  });
+
+  assert.deepEqual(
+    resultado.map((coincidencia) => coincidencia.cliente.id),
+    ["acentos", "sin-acentos"],
+  );
+  assert.deepEqual(
+    resultado.map((coincidencia) => coincidencia.motivos),
+    [["nombre"], ["nombre"]],
+  );
+});
+
+test("ordena primero por teléfono, combina motivos y no repite clientes", () => {
+  const clientes = [
+    { id: "solo-nombre", nombre: "Ana Pérez", telefono: "11 2222-3333" },
+    { id: "solo-telefono", nombre: "Otra Persona", telefono: "011 5555-0101" },
+    { id: "ambos", nombre: "ANA PEREZ", telefono: "+54 9 11 5555-0101" },
+    { id: "ajeno", nombre: "Ana Gómez", telefono: "11 9999-8888" },
+  ];
+
+  const resultado = buscarClientesSimilares(clientes, DATOS_ANA);
+
+  assert.deepEqual(
+    resultado.map((coincidencia) => coincidencia.cliente.id),
+    ["solo-telefono", "ambos", "solo-nombre"],
+  );
+  assert.deepEqual(
+    resultado.map((coincidencia) => coincidencia.motivos),
+    [["telefono"], ["telefono", "nombre"], ["nombre"]],
+  );
+});
+
+test("buscarClientesSimilares no devuelve nombres ni teléfonos parecidos", () => {
+  const clientes = [
+    { id: "otro-nombre", nombre: "Ana Gómez", telefono: "11 5555-0102" },
+    { id: "solo-pila", nombre: "Ana", telefono: "11 6666-7777" },
+    {
+      id: "apellido-similar",
+      nombre: "Mariana Pérez",
+      telefono: "+54 9 11 6666-7777",
+    },
+    {
+      id: "mismo-prefijo",
+      nombre: "Otra Persona",
+      telefono: "+54 9 11 5555-0102",
+    },
+  ];
+
+  assert.deepEqual(buscarClientesSimilares(clientes, DATOS_ANA), []);
+});
+
+test("buscarClientesSimilares devuelve [] si no hay datos para buscar", () => {
+  const clientes = [
+    { id: "c1", nombre: "Ana Pérez", telefono: "11 5555-0101" },
+  ];
+
+  assert.deepEqual(buscarClientesSimilares(clientes, null), []);
+  assert.deepEqual(buscarClientesSimilares(clientes, undefined), []);
+  assert.deepEqual(buscarClientesSimilares(clientes, {}), []);
+  assert.deepEqual(
+    buscarClientesSimilares(clientes, {
+      nombre: "  ",
+      apellido: "<b></b>",
+      whatsapp: "\u0000",
+    }),
+    [],
+  );
+  assert.deepEqual(buscarClientesSimilares([], DATOS_ANA), []);
+});
+
+test("buscarClientesSimilares no modifica la lista ni los clientes", () => {
+  const clientes: readonly ClienteBuscable[] = Object.freeze([
+    { id: "a", nombre: "Ana Pérez", telefono: "011 5555-0101" },
+    { id: "b", nombre: "Otro Cliente", telefono: "+54 9 11 5555-0101" },
+    { id: "c", nombre: "Ana Gómez", telefono: null },
+  ]);
+  const antes = clientes.map((cliente) => ({ ...cliente }));
+
+  const resultado = buscarClientesSimilares(clientes, DATOS_ANA);
+
+  assert.deepEqual(clientes, antes);
+  assert.notEqual(resultado, clientes);
+  assert.deepEqual(
+    resultado.map((coincidencia) => coincidencia.cliente.id),
+    ["a", "b"],
+  );
+  assert.deepEqual(
+    resultado.map((coincidencia) => coincidencia.motivos),
+    [["telefono", "nombre"], ["telefono"]],
+  );
+});

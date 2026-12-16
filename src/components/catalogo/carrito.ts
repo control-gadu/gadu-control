@@ -8,6 +8,10 @@ import {
   type ProductoCatalogo,
 } from "../../lib/catalogo.ts";
 import type { Moneda } from "../../lib/monedas.ts";
+import {
+  bloqueDatosComprador,
+  type DatosComprador,
+} from "../../lib/comprador.ts";
 
 /**
  * Carrito y consulta del catálogo público (Fase 51 / E3-E4).
@@ -256,6 +260,8 @@ export function mensajeConsultaCatalogo(opciones: {
   urlVenta?: string | null;
   /** Fase 85: moneda del negocio para los importes del mensaje. */
   moneda?: Moneda | null;
+  /** Datos opcionales del comprador que el vendedor podrá extraer/pegar. */
+  comprador?: Partial<DatosComprador> | null;
 }): string {
   const { items, negocio, vendedor, url } = opciones;
   const moneda = opciones.moneda ?? "ARS";
@@ -300,6 +306,9 @@ export function mensajeConsultaCatalogo(opciones: {
   if (consulta) {
     partes.push("", `Mi consulta: «${consulta}»`);
   }
+
+  const bloqueComprador = bloqueDatosComprador(opciones.comprador);
+  if (bloqueComprador) partes.push("", bloqueComprador);
 
   const interna = String(opciones.referenciaInterna ?? "").trim();
   if (interna) {

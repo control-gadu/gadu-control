@@ -27,12 +27,17 @@ import {
   type NegocioCatalogo,
 } from "@/lib/catalogo";
 import { proponerComboNube } from "@/lib/combosNube";
+import {
+  DATOS_COMPRADOR_VACIO,
+  type DatosComprador,
+} from "@/lib/comprador";
 import { registrarEventoCatalogo } from "@/lib/traficoNube";
 import {
   DESCUENTO_COMBO_SUGERIDO,
   nombrePropuestoCombo,
   resumenPropuestaCombo,
 } from "@/lib/propuestasCombo";
+import { DatosCompradorCampos } from "./datos-comprador-campos";
 
 export interface CarritoConsultaProps {
   open: boolean;
@@ -92,6 +97,7 @@ export function CarritoConsulta({
   const [copiado, setCopiado] = useState(false);
   const [proponiendo, setProponiendo] = useState(false);
   const [propuestaEnviada, setPropuestaEnviada] = useState(false);
+  const [comprador, setComprador] = useState<DatosComprador>(DATOS_COMPRADOR_VACIO);
   /** Honeypot: si un bot lo completa, descartamos el envío sin error visible. */
   const [trampa, setTrampa] = useState("");
 
@@ -101,6 +107,7 @@ export function CarritoConsulta({
       setCopiado(false);
       setProponiendo(false);
       setPropuestaEnviada(false);
+      setComprador(DATOS_COMPRADOR_VACIO);
     }
   }, [open]);
 
@@ -159,9 +166,14 @@ export function CarritoConsulta({
         url,
         urlVenta: linkVenta,
         moneda: negocio.moneda,
+        comprador,
       })}`
     : "";
   const whatsapp = validacion.ok && destino ? linkWhatsapp(destino.telefono, mensaje) : null;
+
+  const cambiarComprador = (campo: keyof DatosComprador, valor: string) => {
+    setComprador((actual) => ({ ...actual, [campo]: valor }));
+  };
 
   const enviarCopiando = async () => {
     if (trampa.trim().length > 0) return;
@@ -429,6 +441,12 @@ export function CarritoConsulta({
             </p>
           ) : null}
         </div>
+
+        <DatosCompradorCampos
+          idPrefix="carrito"
+          value={comprador}
+          onChange={cambiarComprador}
+        />
 
         <div className="rounded-md border border-amber/40 bg-amber-soft/50 px-3 py-2.5 text-sm text-ink-2">
           <p className="font-semibold text-ink">El catálogo no vende ni cobra</p>

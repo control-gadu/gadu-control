@@ -1,0 +1,313 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { ClipboardPaste, Search, UserPlus, Users } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field, Input, Textarea } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast";
+import { useSuscripcion } from "@/components/auth/SuscripcionProvider";
+import { crearClienteLocal } from "@/hooks/useData";
+import {
+  DATOS_COMPRADOR_VACIO,
+  buscarClientesSimilares,
+  nombreCompletoComprador,
+  normalizarDatosComprador,
+  parsearDatosComprador,
+  tieneDatosComprador,
+  type DatosComprador,
+} from "@/lib/comprador";
+import { formatPhone } from "@/lib/format";
+import type { Cliente } from "@/types/models";
+
+export interface ClienteDelPedidoProps {
+  /** Clientes visibles para el rol actual (la revendedora sólo ve los suyos). */
+  clientes: readonly Cliente[];
+  /** Se llama con el cliente elegido o recién creado. */
+  onClienteListo: (cliente: Cliente) => void;
+}
+
+const ID_PREFIJO = "cliente-del-pedido";
+
+/**
+ * Panel de recepción de un pedido de WhatsApp.
+ *
+ * El vendedor puede pegar el mensaje que envió la clienta (que incluye el
+ * bloque `Datos del comprador:`) y extraer Nombre/Apellido/WhatsApp. Antes de
+ * crear un cliente se buscan coincidencias por teléfono y nombre normalizados;
+ * si no hay, se guarda en un toque con `crearClienteLocal` (mismo camino
+ * local-first que el resto de la libreta).
+ */
+export function ClienteDelPedido({
+  clientes,
+  onClienteListo,
+}: ClienteDelPedidoProps) {
+  const { toast } = useToast();
+  const { abrirAviso, bloqueado } = useSuscripcion();
+  const [mensaje, setMensaje] = useState("");
+  const [datos, setDatos] = useState<DatosComprador>(DATOS_COMPRADOR_VACIO);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState("");
+
+  const coincidencias = useMemo(
+    () => buscarClientesSimilares(clientes, datos),
+    [clientes, datos],
+  );
+  const nombre = nombreCompletoComprador(datos);
+  const hayDatos = tieneDatosComprador(datos);
+  const puedeGuardar = nombre.length >= 2 && !guardando;
+
+  const extraerDelMensaje = (texto: string) => {
+    const encontrados = parsearDatosComprador(texto);
+    if (!tieneDatosComprador(encontrados)) {
+      toast({
+        title: "No encontramos datos del comprador",
+        description:
+          "El mensaje tiene que incluir Nombre, Apellido y WhatsApp del comprador.",
+        tone: "info",
+      });
+      return;
+    }
+    setDatos((actual) => ({
+      nombre: encontrados.nombre || actual.nombre,
+      apellido: encontrados.apellido || actual.apellido,
+      whatsapp: encontrados.whatsapp || actual.whatsapp,
+    }));
+    setError("");
+    toast({
+      title: "Datos del comprador cargados",
+      description: "Revisalos y elegí un cliente existente o guardalo en la libreta.",
+      tone: "success",
+    });
+  };
+
+  const cambiarCampo = (campo: keyof DatosComprador, valor: string) => {
+    setDatos((actual) => ({ ...actual, [campo]: valor }));
+    setError("");
+  };
+
+  const usarCliente = (cliente: Cliente) => {
+    onClienteListo(cliente);
+  };
+
+  const guardar = async () => {
+    if (guardando) return;
+    const limpios = normalizarDatosComprador(datos);
+    const nombreLimpio = nombreCompletoComprador(limpios);
+    if (nombreLimpio.length < 2) {
+      setError("Escribí el nombre del comprador.");
+      return;
+    }
+
+    setGuardando(true);
+    setError("");
+    try {
+      const creado = await crearClienteLocal({
+        nombre: nombreLimpio,
+        telefono: limpios.whatsapp || null,
+        direccion: null,
+        notas: null,
+      });
+      toast({
+        title: "Cliente agregado",
+        description: `${creado.nombre} ya está en tu libreta.`,
+        tone: "success",
+      });
+      onClienteListo(creado);
+    } catch (fallo) {
+      const mensajeError =
+        fallo instanceof Error && fallo.message ? fallo.message : "";
+      if (/carg[aá] saldo/i.test(mensajeError)) {
+        if (bloqueado) {
+          abrirAviso();
+        } else {
+          toast({
+            title: "Necesitás cargar saldo",
+            description: mensajeError,
+            tone: "error",
+          });
+        }
+      } else {
+        setError(
+          mensajeError || "No pudimos guardar el cliente. Probá de nuevo.",
+        );
+      }
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <Card tone="accent" className="border-accent/30">
+      <div className="space-y-4 p-4 md:p-5">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-accent/30 bg-surface text-accent">
+            <ClipboardPaste aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-h2 text-ink">Cliente del pedido</h2>
+            <p className="mt-1 text-sm text-ink-2">
+              Pegá el mensaje de WhatsApp y completá los datos. Si ya existe lo
+              detectamos; si no, lo guardás en tu libreta y seguimos con la venta.
+            </p>
+          </div>
+        </div>
+
+        <Field
+          label="Pegar mensaje de WhatsApp"
+          htmlFor={`${ID_PREFIJO}-mensaje`}
+          hint="Copiá el mensaje del comprador y pegalo acá; también podés escribir los datos a mano."
+        >
+          <div className="space-y-2">
+            <Textarea
+              id={`${ID_PREFIJO}-mensaje`}
+              value={mensaje}
+              onChange={(evento) => setMensaje(evento.target.value)}
+              onPaste={(evento) => {
+                const pegado = evento.clipboardData.getData("text");
+                if (!pegado.trim()) return;
+                evento.preventDefault();
+                setMensaje(pegado);
+                extraerDelMensaje(pegado);
+              }}
+              rows={3}
+              placeholder="Pegá acá el mensaje que te llegó..."
+              aria-label="Mensaje de WhatsApp del comprador"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => extraerDelMensaje(mensaje)}
+              disabled={!mensaje.trim() || guardando}
+              iconLeft={<Search aria-hidden="true" className="h-4 w-4" />}
+            >
+              Extraer datos del mensaje
+            </Button>
+          </div>
+        </Field>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Nombre" htmlFor={`${ID_PREFIJO}-nombre`}>
+            <Input
+              id={`${ID_PREFIJO}-nombre`}
+              name="cliente-pedido-nombre"
+              value={datos.nombre}
+              onChange={(evento) => cambiarCampo("nombre", evento.target.value)}
+              maxLength={60}
+              autoComplete="given-name"
+              placeholder="Ej. Ana"
+            />
+          </Field>
+          <Field label="Apellido" htmlFor={`${ID_PREFIJO}-apellido`}>
+            <Input
+              id={`${ID_PREFIJO}-apellido`}
+              name="cliente-pedido-apellido"
+              value={datos.apellido}
+              onChange={(evento) => cambiarCampo("apellido", evento.target.value)}
+              maxLength={60}
+              autoComplete="family-name"
+              placeholder="Ej. Pérez"
+            />
+          </Field>
+          <Field
+            label="WhatsApp"
+            htmlFor={`${ID_PREFIJO}-whatsapp`}
+            className="sm:col-span-2"
+          >
+            <Input
+              id={`${ID_PREFIJO}-whatsapp`}
+              name="cliente-pedido-whatsapp"
+              value={datos.whatsapp}
+              onChange={(evento) => cambiarCampo("whatsapp", evento.target.value)}
+              maxLength={30}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="Ej. 11 5555-0101"
+            />
+          </Field>
+        </div>
+
+        {coincidencias.length > 0 ? (
+          <div className="space-y-2 rounded-md border border-amber/40 bg-amber-soft/50 p-3">
+            <p className="text-sm font-semibold text-ink">
+              Ya existe en tu libreta
+            </p>
+            <p className="text-xs text-ink-2">
+              Revisá que sea la misma persona antes de guardar un cliente nuevo.
+            </p>
+            <ul className="space-y-2">
+              {coincidencias.slice(0, 4).map(({ cliente, motivos }) => (
+                <li
+                  key={cliente.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface px-3 py-2"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-ink">
+                      {cliente.nombre}
+                    </span>
+                    <span className="block text-xs text-ink-3">
+                      {cliente.telefono ? formatPhone(cliente.telefono) : "Sin teléfono"}
+                      {" · "}
+                      Coincide por {motivos.map((motivo) =>
+                        motivo === "telefono" ? "teléfono" : "nombre",
+                      ).join(" y ")}
+                    </span>
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => usarCliente(cliente)}
+                    disabled={guardando}
+                    iconLeft={<Users aria-hidden="true" className="h-4 w-4" />}
+                  >
+                    Usar este cliente
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            {coincidencias.length > 4 ? (
+              <p className="text-xs text-ink-3">
+                Hay más coincidencias. Afiná el nombre o el teléfono.
+              </p>
+            ) : null}
+            <p className="text-xs text-ink-3">
+              Si no es la misma persona, podés guardarlo igual como cliente nuevo.
+            </p>
+          </div>
+        ) : null}
+
+        {hayDatos && coincidencias.length === 0 ? (
+          <p className="text-sm text-ink-2">
+            No encontramos un cliente con esos datos. Podés guardarlo en un toque.
+          </p>
+        ) : null}
+
+        {error ? (
+          <p role="alert" className="text-sm font-medium text-danger">
+            {error}
+          </p>
+        ) : null}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => void guardar()}
+            loading={guardando}
+            disabled={!puedeGuardar}
+            iconLeft={<UserPlus aria-hidden="true" className="h-4 w-4" />}
+          >
+            Guardar en Clientes
+          </Button>
+          <span className="text-xs text-ink-3">
+            Guarda nombre y WhatsApp. La dirección y las notas se completan después.
+          </span>
+        </div>
+      </div>
+    </Card>
+  );
+}
