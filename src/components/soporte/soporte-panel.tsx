@@ -84,7 +84,7 @@ function tonoEstado(estado: string): BadgeTone {
 }
 
 export function SoportePanel() {
-  const { cargando: cargandoAcceso, esAdmin } = useAcceso();
+  const { cargando: cargandoAcceso, esAdmin, negocioId } = useAcceso();
   const [lista, setLista] = useState<MisTicketsResultado["tickets"]>([]);
   const [seleccionado, setSeleccionado] = useState<string | null>(null);
   const [detalle, setDetalle] = useState<MiTicketDetalle | null>(null);
@@ -114,7 +114,15 @@ export function SoportePanel() {
 
   useEffect(() => {
     if (!cargandoAcceso && esAdmin) void cargar();
-  }, [cargandoAcceso, esAdmin, cargar]);
+  }, [cargandoAcceso, esAdmin, negocioId, cargar]);
+
+  // Un cambio de negocio activo invalida el ticket abierto y la selección.
+  useEffect(() => {
+    setSeleccionado(null);
+    setDetalle(null);
+    setErrorDetalle("");
+    setNuevoAbierto(false);
+  }, [negocioId]);
 
   const abrir = useCallback(async (id: string) => {
     setSeleccionado(id);
