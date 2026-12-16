@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -27,6 +27,7 @@ import {
   type FiltroNegocios,
 } from "@/components/superadmin/suscripciones/panelHelpers";
 import { formatDateShort } from "@/lib/format";
+import { crearControlSecuenciaCarga } from "@/lib/controlSecuenciaCarga";
 import { formatearArs } from "@/lib/suscripcion";
 import {
   listarNegociosAdmin,
@@ -117,13 +118,18 @@ export default function NegociosPage() {
   const [guardandoModulos, setGuardandoModulos] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const secuenciaCarga = useRef(crearControlSecuenciaCarga());
 
   const cargar = useCallback(async () => {
+    const solicitud = secuenciaCarga.current.iniciar();
     setCargando(true);
     const [resultado, salud] = await Promise.all([
       listarNegociosAdmin(),
       listarSaludNegocios(),
     ]);
+    // Una respuesta de una carga anterior no debe pisar la recarga actual
+    // (por ejemplo, la que dispara confirmarFounder).
+    if (!secuenciaCarga.current.esVigente(solicitud)) return;
     setCargando(false);
     if (!resultado.ok) {
       setError(resultado.error ?? "No pudimos leer los negocios.");
@@ -144,6 +150,7 @@ export default function NegociosPage() {
 
   useEffect(() => {
     void cargar();
+    return () => secuenciaCarga.current.invalidar();
   }, [cargar]);
 
   const conteos = useMemo(() => {

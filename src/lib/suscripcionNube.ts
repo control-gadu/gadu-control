@@ -1,6 +1,16 @@
 import { db } from "@/db/dexie";
 import { getAccesoActual } from "@/lib/accesoActual";
-import { normalizarModulos, type ModulosNegocio } from "@/lib/modulosNube";
+import { parseNegocioAdmin, type NegocioAdmin } from "@/lib/negocioAdmin";
+import {
+  booleano,
+  comoObjeto,
+  estadoDe,
+  motivoDe,
+  numero,
+  planDe,
+  texto,
+  usoDe,
+} from "@/lib/suscripcionParsers";
 import {
   diasRestantesHasta,
   estaVencida,
@@ -24,6 +34,9 @@ import {
   getSupabaseSessionConTiempo,
 } from "@/lib/supabase/client";
 
+// El parser vive en un módulo puro para testearlo sin Supabase/Dexie.
+export type { NegocioAdmin } from "@/lib/negocioAdmin";
+
 /**
  * Lectura y operaciones de suscripciones contra Supabase (Fase 4).
  *
@@ -39,121 +52,6 @@ import {
 
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function comoObjeto(valor: unknown): Record<string, unknown> | null {
-  if (Array.isArray(valor)) return comoObjeto(valor[0]);
-  if (typeof valor === "object" && valor !== null) {
-    return valor as Record<string, unknown>;
-  }
-  return null;
-}
-
-function texto(valor: unknown): string | null {
-  return typeof valor === "string" && valor.trim() ? valor.trim() : null;
-}
-
-function numero(valor: unknown): number {
-  const n = typeof valor === "number" ? valor : Number(valor);
-  return Number.isFinite(n) ? n : 0;
-}
-
-function booleano(valor: unknown): boolean {
-  return valor === true || valor === "true";
-}
-
-function estadoDe(valor: unknown): EstadoSuscripcion {
-  return valor === "trial" ||
-    valor === "activo" ||
-    valor === "vencido" ||
-    valor === "cancelado"
-    ? valor
-    : "trial";
-}
-
-function motivoDe(valor: unknown): MotivoBloqueo {
-  return valor === "vencida" || valor === "sin_saldo" || valor === "sin_suscripcion"
-    ? valor
-    : "ok";
-}
-
-function planDe(valor: unknown): PlanSuscripcion | null {
-  const fila = comoObjeto(valor);
-  if (!fila) return null;
-  const id = texto(fila.id);
-  if (!id) return null;
-
-  const codigo = texto(fila.codigo ?? fila.plan_codigo) ?? undefined;
-  const precioUsd = numero(fila.precio_usd ?? fila.precioUsd);
-  const limiteProductosCrudo = Number(
-    fila.limite_productos ?? fila.limiteProductos,
-  );
-  const limiteProductos =
-    Number.isFinite(limiteProductosCrudo) && limiteProductosCrudo >= 0
-      ? Math.trunc(limiteProductosCrudo)
-      : codigo === "premium"
-        ? 1_000
-        : codigo === "pro"
-          ? 100
-          : 30;
-
-  return {
-    id,
-    codigo,
-    nombre: texto(fila.nombre) ?? "Plan",
-    precioUsd,
-    precioBaseUsd: (() => {
-      const crudo = Number(fila.precio_base_usd ?? fila.precioBaseUsd);
-      return Number.isFinite(crudo) && crudo > 0
-        ? Math.round(crudo * 100) / 100
-        : null;
-    })(),
-    limiteEmpleados: Math.max(
-      0,
-      Math.trunc(numero(fila.limite_empleados ?? fila.limiteEmpleados)),
-    ),
-    limiteRevendedores: Math.max(
-      0,
-      Math.trunc(numero(fila.limite_revendedores ?? fila.limiteRevendedores)),
-    ),
-    limiteProductos,
-    liberaLanding:
-      fila.libera_landing === true ||
-      fila.libera_landing === "true" ||
-      fila.liberaLanding === true,
-    temasLanding: Array.isArray(fila.temas_landing)
-      ? (fila.temas_landing as string[])
-      : Array.isArray(fila.temasLanding)
-        ? (fila.temasLanding as string[])
-        : [],
-    disenosLanding: Array.isArray(fila.disenos_landing)
-      ? (fila.disenos_landing as string[])
-      : Array.isArray(fila.disenosLanding)
-        ? (fila.disenosLanding as string[])
-        : [],
-    diasDuracion: Math.max(
-      1,
-      Math.trunc(numero(fila.dias_duracion ?? fila.diasDuracion)),
-    ),
-    activo: fila.activo === undefined ? undefined : booleano(fila.activo),
-    esGratis:
-      fila.es_gratis === true ||
-      fila.es_gratis === "true" ||
-      fila.esGratis === true ||
-      precioUsd === 0,
-  };
-}
-
-function usoDe(valor: unknown): UsoSuscripcion {
-  const fila = comoObjeto(valor);
-  return {
-    administradores: Math.max(
-      0,
-      Math.trunc(numero(fila?.administradores)),
-    ),
-    empleados: Math.max(0, Math.trunc(numero(fila?.empleados))),
-    revendedores: Math.max(0, Math.trunc(numero(fila?.revendedores))),
-  };
-}
 
 function esFuncionInexistente(error: {
   code?: string | null;
@@ -415,112 +313,6 @@ export function limpiarCacheMiSuscripcion(): void {
 /* -------------------------------------------------------------------------- */
 /* Superadmin: negocios, saldo y planes                                       */
 /* -------------------------------------------------------------------------- */
-
-export interface NegocioAdmin {
-  id: string;
-  nombreNegocio: string;
-  slug: string | null;
-  creadoEn: string | null;
-  modulos: ModulosNegocio;
-  dueno: {
-    userId: string | null;
-    email: string | null;
-    nombre: string | null;
-    telefono: string | null;
-  };
-  plan: PlanSuscripcion | null;
-  /** Código del plan vigente: freemium | pro | premium. */
-  planCodigo: string | null;
-  /** Plan Pro (freemium): landing pública, catálogo sin tope y revendedoras. */
-  planPro: boolean;
-  /** La landing está publicada (sólo puede ser true con Plan Pro). */
-  landingPublicada: boolean;
-  suscripcion: {
-    esLifetime: boolean;
-    esGratis: boolean;
-    lifetimeOtorgadoEn: string | null;
-    lifetimeMotivo: string | null;
-    limitesIlimitados: boolean;
-    estado: EstadoSuscripcion;
-    estadoEfectivo: EstadoSuscripcion;
-    fechaInicio: string | null;
-    fechaVencimiento: string | null;
-    saldoDisponible: number;
-    diasRestantes: number;
-    bloqueada: boolean;
-    motivo: MotivoBloqueo;
-  };
-  uso: UsoSuscripcion;
-}
-
-function parseNegocioAdmin(valor: unknown): NegocioAdmin | null {
-  const fila = comoObjeto(valor);
-  if (!fila) return null;
-  const id = texto(fila.id);
-  if (!id) return null;
-
-  const dueno = comoObjeto(fila.dueno);
-  const plan = planDe(fila.plan);
-  const sus = comoObjeto(fila.suscripcion);
-  const esLifetime = booleano(sus?.es_lifetime);
-  const esGratis =
-    booleano(fila.es_gratis) ||
-    plan?.esGratis === true ||
-    plan?.codigo === "freemium" ||
-    plan?.nombre.trim().toLowerCase() === "freemium";
-  const evaluado = evaluarSuscripcion({
-    estado: estadoDe(sus?.estado),
-    fechaVencimiento: texto(sus?.fecha_vencimiento),
-    saldoDisponible: Math.max(0, numero(sus?.saldo_disponible)),
-    esLifetime,
-    esGratis,
-    planCodigo: plan?.codigo ?? null,
-  });
-
-  return {
-    id,
-    nombreNegocio: texto(fila.nombre_negocio) ?? "Negocio",
-    slug: texto(fila.slug),
-    creadoEn: texto(fila.creado_en),
-    modulos: normalizarModulos(fila.modulos),
-    dueno: {
-      userId: texto(dueno?.user_id),
-      email: texto(dueno?.email),
-      nombre: texto(dueno?.nombre),
-      telefono: texto(dueno?.telefono),
-    },
-    plan,
-    planCodigo: texto(fila.plan_codigo) ?? plan?.codigo ?? null,
-    planPro: booleano(fila.plan_pro) || plan?.liberaLanding === true,
-    landingPublicada: booleano(fila.landing_publicada),
-    suscripcion: {
-      esLifetime,
-      esGratis,
-      lifetimeOtorgadoEn: texto(sus?.lifetime_otorgado_en),
-      lifetimeMotivo: texto(sus?.lifetime_motivo),
-      limitesIlimitados: booleano(sus?.limites_ilimitados) || esLifetime,
-      estado: estadoDe(sus?.estado),
-      estadoEfectivo:
-        texto(sus?.estado_efectivo) === null
-          ? evaluado.estadoEfectivo
-          : estadoDe(sus?.estado_efectivo),
-      fechaInicio: texto(sus?.fecha_inicio),
-      fechaVencimiento: texto(sus?.fecha_vencimiento),
-      saldoDisponible: Math.max(0, numero(sus?.saldo_disponible)),
-      diasRestantes:
-        esGratis || esLifetime
-          ? 0
-          : sus?.dias_restantes === undefined
-            ? evaluado.diasRestantes
-            : Math.max(0, Math.trunc(numero(sus?.dias_restantes))),
-      bloqueada:
-        sus?.bloqueada === undefined ? evaluado.bloqueada : booleano(sus?.bloqueada),
-      motivo:
-        sus?.motivo === undefined ? evaluado.motivo : motivoDe(sus?.motivo),
-    },
-    uso: usoDe(fila.uso),
-  };
-}
 
 export interface ResultadoNegociosAdmin {
   ok: boolean;

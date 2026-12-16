@@ -38,6 +38,8 @@ export interface PlanSuscripcion {
   activo?: boolean;
   /** `true` = plan Freemium (sin costo, sin vencimiento). */
   esGratis?: boolean;
+  /** `true` = licencia Founder/Lifetime (sin costo, sin vencimiento). */
+  esLifetime?: boolean;
 }
 
 export interface UsoSuscripcion {
