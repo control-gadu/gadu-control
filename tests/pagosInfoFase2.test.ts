@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  normalizarWhatsappCobro,
   datosDeCobro,
   linkComprobante,
   mensajeComprobante,
@@ -48,4 +49,15 @@ test("el link de WhatsApp codifica el mensaje unificado", () => {
   assert.match(texto, /Couture Boutique/);
   assert.match(texto, /#27/);
   assert.match(texto, /GADU-COUTURE-BOUTIQUE-20261211/);
+});
+
+test("normaliza el WhatsApp de cobro y descarta valores inválidos", () => {
+  assert.equal(normalizarWhatsappCobro("11 5555-0101"), "5491155550101");
+  assert.equal(
+    normalizarWhatsappCobro("+54 9 351 555-4444"),
+    "5493515554444",
+  );
+  assert.equal(normalizarWhatsappCobro(""), null);
+  assert.equal(normalizarWhatsappCobro("123"), null);
+  assert.equal(datosDeCobro({ NEXT_PUBLIC_WHATSAPP_COBRO: "abc" }).whatsapp, null);
 });

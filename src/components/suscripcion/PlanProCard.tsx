@@ -47,6 +47,7 @@ function OfertaPlanPro({
   slug,
   cuenta,
   cobro,
+  cobroCargando = false,
   contador,
   precioLista,
 }: {
@@ -54,6 +55,7 @@ function OfertaPlanPro({
   slug?: string | null;
   cuenta?: string | null;
   cobro: DatosCobro;
+  cobroCargando?: boolean;
   contador: ContadorPro | null;
   precioLista: number | null;
 }) {
@@ -123,18 +125,29 @@ function OfertaPlanPro({
           </p>
         </div>
 
-        <a
-          href={link}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(
-            buttonVariants({ variant: "primary", size: "sm" }),
-            "gap-2",
-          )}
-        >
-          <CreditCard className="h-4 w-4" aria-hidden="true" />
-          Solicitar activación
-        </a>
+        {link ? (
+          <a
+            href={link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              buttonVariants({ variant: "primary", size: "sm" }),
+              "gap-2",
+            )}
+          >
+            <CreditCard className="h-4 w-4" aria-hidden="true" />
+            Solicitar activación
+          </a>
+        ) : (
+          <p
+            role="status"
+            className="rounded-md border border-amber/40 bg-amber-soft/50 px-3 py-2 text-sm text-ink-2"
+          >
+            {cobroCargando
+              ? "Cargando el WhatsApp de cobro…"
+              : "No hay un WhatsApp de cobro configurado. Pedile a SuperAdmin que cargue el número."}
+          </p>
+        )}
       </div>
     </Card>
   );
@@ -146,6 +159,7 @@ export function PlanProCard({
   slug,
   cuenta,
   cobro,
+  cobroCargando = false,
   contador = null,
   precioLista = null,
 }: {
@@ -154,6 +168,7 @@ export function PlanProCard({
   slug?: string | null;
   cuenta?: string | null;
   cobro: DatosCobro;
+  cobroCargando?: boolean;
   /** Contador público para la oferta cuando el negocio todavía es Freemium. */
   contador?: ContadorPro | null;
   precioLista?: number | null;
@@ -174,6 +189,7 @@ export function PlanProCard({
         slug={slug}
         cuenta={cuenta}
         cobro={cobro}
+        cobroCargando={cobroCargando}
         contador={contador}
         precioLista={precioLista}
       />
@@ -339,18 +355,20 @@ export function PlanProCard({
                 {garantiaDias === 1 ? "día" : "días"}). Si cancelás dentro de
                 los primeros 20 días, te devolvemos un mes prorrateado.
               </p>
-              <a
-                href={linkGarantia}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "sm" }),
-                  "gap-2",
-                )}
-              >
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                Pedir devolución
-              </a>
+              {linkGarantia ? (
+                <a
+                  href={linkGarantia}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "gap-2",
+                  )}
+                >
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  Pedir devolución
+                </a>
+              ) : null}
             </div>
           </div>
         ) : datos.garantiaEstado === "rechazada" ? (
@@ -396,20 +414,36 @@ export function PlanProCard({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-line pt-3 sm:flex-row sm:flex-wrap">
-          <a
-            href={linkPago}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(
-              buttonVariants({ variant: "primary", size: "sm" }),
-              "gap-2",
-            )}
+        {cobroCargando ? (
+          <p
+            role="status"
+            className="rounded-md border border-line bg-surface-2/50 px-3 py-2 text-sm text-ink-2"
           >
-            <CreditCard className="h-4 w-4" aria-hidden="true" />
-            Pagar / renovar
-          </a>
-          {!cancelado ? (
+            Cargando el WhatsApp de cobro…
+          </p>
+        ) : !linkPago ? (
+          <p className="rounded-md border border-amber/40 bg-amber-soft/50 px-3 py-2 text-sm text-ink-2">
+            No hay un WhatsApp de cobro configurado. Pedile a SuperAdmin que
+            cargue el número.
+          </p>
+        ) : null}
+
+        <div className="flex flex-col gap-2 border-t border-line pt-3 sm:flex-row sm:flex-wrap">
+          {linkPago ? (
+            <a
+              href={linkPago}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(
+                buttonVariants({ variant: "primary", size: "sm" }),
+                "gap-2",
+              )}
+            >
+              <CreditCard className="h-4 w-4" aria-hidden="true" />
+              Pagar / renovar
+            </a>
+          ) : null}
+          {!cancelado && linkCancelar ? (
             <a
               href={linkCancelar}
               target="_blank"

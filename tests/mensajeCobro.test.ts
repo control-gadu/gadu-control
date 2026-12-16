@@ -60,10 +60,11 @@ test("link con destinatario y sin destinatario", () => {
   const conNumero = linkCobroPro("5491155550101", {
     comercio: "Boutique Sol",
   });
+  assert.ok(conNumero);
   assert.match(conNumero, /^https:\/\/wa\.me\/5491155550101\?text=/);
 
   const sinNumero = linkCobroPro(null, { comercio: "Boutique Sol" });
-  assert.match(sinNumero, /^https:\/\/wa\.me\/\?text=/);
+  assert.equal(sinNumero, null);
 });
 
 test("el pedido de cancelación explica el acceso hasta el fin del período", () => {
@@ -76,10 +77,10 @@ test("el pedido de cancelación explica el acceso hasta el fin del período", ()
   assert.match(mensaje, /Boutique Sol \(cupo #5\)/);
   assert.match(mensaje, /hasta el 10\/01\/2027/);
   assert.match(mensaje, /no se renueva automáticamente/);
-  assert.match(
-    linkSolicitud("5491155550101", mensaje),
-    /^https:\/\/wa\.me\/5491155550101\?text=/,
-  );
+  const link = linkSolicitud("5491155550101", mensaje);
+  assert.ok(link);
+  assert.match(link, /^https:\/\/wa\.me\/5491155550101\?text=/);
+  assert.equal(linkSolicitud(null, mensaje), null);
 });
 
 test("el pedido de garantía incluye activación y primer pago", () => {

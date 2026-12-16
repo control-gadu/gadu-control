@@ -266,7 +266,7 @@ export default function SuscripcionPage() {
     (enGraciaCiclo || diasCicloVisible <= 5);
   const limitesIlimitados =
     esFounder || suscripcion?.limitesIlimitados === true;
-  const whatsapp = cobro.whatsapp?.trim()
+  const whatsapp = !cobro.cargando && cobro.whatsapp?.trim()
     ? linkCobroPro(cobro.whatsapp, {
         comercio: nombreDelNegocio,
         slug,
@@ -405,6 +405,7 @@ export default function SuscripcionPage() {
         <ContratarPlan
           negocioNombre={nombreDelNegocio ?? null}
           cobro={cobro}
+          cobroCargando={cobro.cargando}
           slug={slug}
           cuenta={email}
           precioPro={precioContratar}
@@ -838,6 +839,7 @@ export default function SuscripcionPage() {
           slug={slug}
           cuenta={email}
           cobro={cobro}
+          cobroCargando={cobro.cargando}
           contador={contadorPublico.contador}
           precioLista={planActual?.precioUsd ?? null}
         />
@@ -862,13 +864,13 @@ export default function SuscripcionPage() {
               </p>
               <ul className="grid gap-1 font-mono text-xs text-ink sm:grid-cols-3">
                 <li className="rounded-xs border border-line bg-surface px-2 py-1">
-                  NEXT_PUBLIC_ALIAS_cobro
+                  NEXT_PUBLIC_ALIAS_COBRO
                 </li>
                 <li className="rounded-xs border border-line bg-surface px-2 py-1">
-                  NEXT_PUBLIC_CBU_cobro
+                  NEXT_PUBLIC_CBU_COBRO
                 </li>
                 <li className="rounded-xs border border-line bg-surface px-2 py-1">
-                  NEXT_PUBLIC_WHATSAPP_cobro
+                  NEXT_PUBLIC_WHATSAPP_COBRO
                 </li>
               </ul>
               <p className="text-sm text-ink-2">
@@ -930,9 +932,9 @@ export default function SuscripcionPage() {
                 en el repositorio:
               </p>
               <ul className="mt-2 space-y-1 font-mono text-xs text-ink">
-                <li>NEXT_PUBLIC_ALIAS_cobro</li>
-                <li>NEXT_PUBLIC_CBU_cobro</li>
-                <li>NEXT_PUBLIC_WHATSAPP_cobro</li>
+                <li>NEXT_PUBLIC_ALIAS_COBRO</li>
+                <li>NEXT_PUBLIC_CBU_COBRO</li>
+                <li>NEXT_PUBLIC_WHATSAPP_COBRO</li>
               </ul>
               <p className="mt-2 text-ink-2">
                 Mientras tanto, coordiná el pago con la dueña por el canal de
@@ -974,7 +976,7 @@ export default function SuscripcionPage() {
                 </ol>
               </div>
 
-              {!whatsapp ? (
+              {!cobro.cargando && !whatsapp ? (
                 <p className="text-sm text-amber">
                   No hay un WhatsApp de cobro configurado.
                 </p>

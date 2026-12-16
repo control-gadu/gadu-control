@@ -2,6 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+import {
+  combinarDatosCobro,
+  datosDeCobro,
+} from "../src/lib/pagosInfo.ts";
+
 const leer = (ruta: string) =>
   readFileSync(new URL(`../${ruta}`, import.meta.url), "utf8");
 
@@ -69,4 +74,62 @@ test("Founder no ve los botones de contratación de plan", () => {
     productos,
     /\{!esFounder && nombrePlan\.toLowerCase\(\) !== "premium" \? \(\s*<button[\s\S]{0,500}Mejorar plan/,
   );
+});
+
+test("la guía de cobro usa las variables de entorno en mayúsculas", () => {
+  const pagina = leer("src/app/suscripcion/page.tsx");
+
+  assert.match(pagina, /NEXT_PUBLIC_WHATSAPP_COBRO/);
+  assert.doesNotMatch(pagina, /NEXT_PUBLIC_WHATSAPP_cobro/);
+});
+
+test("la configuración de nube se completa campo a campo con el entorno", () => {
+  const entorno = datosDeCobro({
+    NEXT_PUBLIC_ALIAS_COBRO: "alias-entorno",
+    NEXT_PUBLIC_CBU_COBRO: "0000003100010000000001",
+    NEXT_PUBLIC_WHATSAPP_COBRO: "11 5555-0101",
+  });
+
+  const combinado = combinarDatosCobro(
+    { alias: "alias-nube", cbu: null, whatsapp: null },
+    entorno,
+  );
+  assert.equal(combinado.alias, "alias-nube");
+  assert.equal(combinado.cbu, "0000003100010000000001");
+  assert.equal(combinado.whatsapp, "5491155550101");
+  assert.equal(combinado.configurado, true);
+
+  const conWhatsAppNube = combinarDatosCobro(
+    { alias: null, cbu: null, whatsapp: "+54 9 351 555-4444" },
+    entorno,
+  );
+  assert.equal(conWhatsAppNube.whatsapp, "5493515554444");
+
+  const invalido = combinarDatosCobro(
+    { alias: null, cbu: null, whatsapp: "123" },
+    entorno,
+  );
+  assert.equal(invalido.whatsapp, "5491155550101");
+});
+
+test("useConfiguracionCobro expone cargando para no mostrar links vacíos", () => {
+  const hook = leer("src/hooks/useConfiguracionCobro.ts");
+
+  assert.match(hook, /cargando: boolean/);
+  assert.match(hook, /cargando: true/);
+  assert.match(hook, /cargando: false/);
+});
+
+test("sin WhatsApp de cobro no se muestran enlaces vacíos y sí un aviso", () => {
+  const modal = leer("src/components/suscripcion/PlanProModal.tsx");
+  const card = leer("src/components/suscripcion/PlanProCard.tsx");
+  const contratar = leer("src/components/suscripcion/contratar-plan.tsx");
+  const mensajes = leer("src/lib/mensajeCobro.ts");
+
+  assert.match(modal, /No hay un WhatsApp de cobro configurado/);
+  assert.match(card, /No hay un WhatsApp de cobro configurado/);
+  assert.match(contratar, /No hay un WhatsApp de cobro configurado/);
+  assert.doesNotMatch(modal, /wa\.me\/\?text/);
+  assert.doesNotMatch(card, /wa\.me\/\?text/);
+  assert.doesNotMatch(mensajes, /linkWhatsappCompartir/);
 });

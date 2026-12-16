@@ -47,6 +47,7 @@ function TarjetaPlan({
   negocioId,
   alias,
   whatsappCobro,
+  cobroCargando = false,
   mensajeBase,
   precioPro,
   cupoPro,
@@ -62,6 +63,7 @@ function TarjetaPlan({
   negocioId?: string | null;
   alias?: string | null;
   whatsappCobro?: string | null;
+  cobroCargando?: boolean;
   mensajeBase?: string | null;
   precioPro?: number | null;
   cupoPro?: number | null;
@@ -166,7 +168,7 @@ function TarjetaPlan({
         >
           Tu plan actual
         </span>
-      ) : (
+      ) : whatsapp ? (
         <a
           href={whatsapp}
           target="_blank"
@@ -180,6 +182,12 @@ function TarjetaPlan({
           <MessageCircle className="h-4 w-4" aria-hidden="true" />
           Activar {esPremium ? "Premium" : "Pro"}
         </a>
+      ) : (
+        <p className="mt-4 rounded-md border border-amber/40 bg-amber-soft/50 px-3 py-2 text-xs text-ink-2">
+          {cobroCargando
+            ? "Cargando el WhatsApp de cobro…"
+            : "No hay un WhatsApp de cobro configurado. Pedile a SuperAdmin que cargue el número."}
+        </p>
       )}
     </div>
   );
@@ -242,6 +250,7 @@ export function PlanUpgradeModal({
             negocioId={negocioId}
             alias={configCobro.alias}
             whatsappCobro={configCobro.whatsapp}
+            cobroCargando={configCobro.cargando}
             mensajeBase={configCobro.mensaje}
             precioPro={precioPro}
             cupoPro={cupoPro}
@@ -259,6 +268,7 @@ export function PlanUpgradeModal({
             negocioId={negocioId}
             alias={configCobro.alias}
             whatsappCobro={configCobro.whatsapp}
+            cobroCargando={configCobro.cargando}
             mensajeBase={configCobro.mensaje}
             cuenta={cuenta}
             slug={slug}

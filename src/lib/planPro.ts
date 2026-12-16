@@ -1,6 +1,9 @@
 import { PLAN_FREEMIUM } from "./planesComerciales.ts";
-import { linkWhatsappCompartir } from "./catalogo.ts";
-import { datosDeCobro } from "./pagosInfo.ts";
+import { linkWhatsapp } from "./catalogo.ts";
+import {
+  datosDeCobro,
+  normalizarWhatsappCobro,
+} from "./pagosInfo.ts";
 import { formatearArs, LIMITE_ILIMITADO } from "./suscripcion.ts";
 
 /**
@@ -298,9 +301,10 @@ export function linkActivacionSuperadmin(
 }
 
 /**
- * Link de WhatsApp para pedir un plan. Usa el WhatsApp comercial configurado
- * (`NEXT_PUBLIC_WHATSAPP_COBRO`) o el que se pase en `opciones.whatsapp`; si no
- * está, abre WhatsApp sin destinatario.
+ * Link de WhatsApp para pedir un plan. Prioriza el número que se pase en
+ * `opciones.whatsapp` (configuración de plataforma) y usa el entorno como
+ * respaldo. Si no hay un número válido devuelve `null`: la activación nunca
+ * debe abrir WhatsApp sin destinatario.
  */
 export interface OpcionesLinkUpgrade extends OpcionesMensajeUpgrade {
   whatsapp?: string | null;
@@ -311,15 +315,12 @@ export function linkUpgradeWhatsApp(
   nombreComercio?: string | null,
   entorno: Record<string, string | undefined> = process.env,
   opciones: OpcionesLinkUpgrade = {},
-): string {
+): string | null {
   const mensaje = mensajeUpgradeWhatsApp(plan, nombreComercio, opciones);
   const cobro = datosDeCobro(entorno);
-  const whatsapp = String(opciones.whatsapp ?? cobro.whatsapp ?? "").trim();
-  if (whatsapp) {
-    const numero = whatsapp.replace(/\D/g, "");
-    if (numero) {
-      return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
-    }
-  }
-  return linkWhatsappCompartir(mensaje);
+  const numero =
+    normalizarWhatsappCobro(opciones.whatsapp) ??
+    normalizarWhatsappCobro(cobro.whatsapp);
+  if (!numero) return null;
+  return linkWhatsapp(numero, mensaje);
 }

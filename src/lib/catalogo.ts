@@ -42,6 +42,19 @@ export function normalizarWhatsapp(telefono: string | null | undefined): string 
   return `549${digitos}`;
 }
 
+/**
+ * Normaliza el WhatsApp de cobro/activación al formato internacional que
+ * espera `wa.me`. Un valor vacío, sin dígitos o demasiado corto no es un
+ * destinatario válido y devuelve `null`.
+ */
+export function normalizarWhatsappCobro(
+  valor: string | null | undefined,
+): string | null {
+  const numero = normalizarWhatsapp(valor);
+  if (numero.length < 11 || numero.length > 15) return null;
+  return numero;
+}
+
 export const RUTA_CATALOGO = "/catalogo";
 
 /** Negocio tal como lo devuelve la RPC pública. */

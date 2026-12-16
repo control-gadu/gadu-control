@@ -36,6 +36,7 @@ import { cn } from "@/lib/utils";
 export function ContratarPlan({
   negocioNombre,
   cobro,
+  cobroCargando = false,
   slug = null,
   cuenta = null,
   precioPro = null,
@@ -48,6 +49,7 @@ export function ContratarPlan({
 }: {
   negocioNombre: string | null;
   cobro: DatosCobro;
+  cobroCargando?: boolean;
   slug?: string | null;
   cuenta?: string | null;
   /** Precio mensual del cupo Pro vigente, si la persona ya lo tiene. */
@@ -136,7 +138,7 @@ export function ContratarPlan({
     esPlanPro && precioPro && precioPro > 0
       ? precioTramoPeriodo(precioPro, dias, plan.descuentos)
       : precioPeriodo(plan, dias);
-  const whatsapp = cobro.whatsapp?.trim()
+  const whatsapp = !cobroCargando && cobro.whatsapp?.trim()
     ? linkCobroPro(cobro.whatsapp, {
         comercio: negocioNombre,
         slug,
@@ -227,7 +229,14 @@ export function ContratarPlan({
           </p>
         </div>
 
-        {cobro.configurado ? (
+        {cobroCargando ? (
+          <p
+            role="status"
+            className="rounded-md border border-line bg-surface-2/50 px-3 py-2 text-sm text-ink-2"
+          >
+            Cargando los datos de cobro…
+          </p>
+        ) : cobro.configurado ? (
           <div className="space-y-2 text-sm">
             <p className="font-semibold text-ink">
               Transferí y enviá el comprobante
@@ -247,6 +256,13 @@ export function ContratarPlan({
             el plan se activa con el código que te enviamos.
           </p>
         )}
+
+        {!cobroCargando && cobro.configurado && !whatsapp ? (
+          <p className="rounded-md border border-amber/40 bg-amber-soft/50 px-3 py-2 text-sm text-ink-2">
+            No hay un WhatsApp de cobro configurado. Pedile a SuperAdmin que
+            cargue el número.
+          </p>
+        ) : null}
 
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {whatsapp ? (

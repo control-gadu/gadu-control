@@ -1,5 +1,10 @@
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { datosDeCobro, type DatosCobro } from "@/lib/pagosInfo";
+import {
+  combinarDatosCobro,
+  datosDeCobro,
+  normalizarWhatsappCobro,
+  type DatosCobro,
+} from "@/lib/pagosInfo";
 
 /**
  * Configuración de cobro editable desde Superadmin.
@@ -36,7 +41,7 @@ function desdeFila(valor: unknown): ConfiguracionCobro | null {
 
   const alias = texto(fila.alias, 120);
   const cbu = texto(fila.cbu, 40);
-  const whatsapp = texto(fila.whatsapp, 40);
+  const whatsapp = normalizarWhatsappCobro(texto(fila.whatsapp, 40));
   return {
     alias,
     cbu,
@@ -51,7 +56,7 @@ export async function consultarConfiguracionCobro(): Promise<ConfiguracionCobro>
   if (cache && Date.now() < cache.vence) return cache.valor;
   if (enCurso) return enCurso;
 
-  enCurso = (async () => {
+  const promesa = (async () => {
     const fallback = desdeEntorno();
     const cliente = getSupabaseClient();
     if (!cliente) return fallback;
@@ -59,7 +64,13 @@ export async function consultarConfiguracionCobro(): Promise<ConfiguracionCobro>
     try {
       const { data, error } = await cliente.rpc("datos_cobro_plataforma");
       if (error) return fallback;
-      return desdeFila(data) ?? fallback;
+      const fila = desdeFila(data);
+      if (!fila) return fallback;
+      return {
+        ...combinarDatosCobro(fila, fallback),
+        mensaje: fila.mensaje ?? fallback.mensaje,
+        fuente: "nube" as const,
+      };
     } catch {
       return fallback;
     }
@@ -72,7 +83,8 @@ export async function consultarConfiguracionCobro(): Promise<ConfiguracionCobro>
       enCurso = null;
     });
 
-  return enCurso;
+  enCurso = promesa;
+  return promesa;
 }
 
 export async function guardarConfiguracionCobro(input: {

@@ -101,14 +101,20 @@ test("el mensaje agrega alias y link de activación cuando existen", () => {
   assert.equal(linkActivacionSuperadmin(null, "pro"), null);
 });
 
-test("el link usa el WhatsApp comercial configurado o abre sin destinatario", () => {
+test("el link usa el WhatsApp comercial configurado y no abre sin destinatario", () => {
   const sinNumero = linkUpgradeWhatsApp("pro", "Boutique Sol", {});
-  assert.match(sinNumero, /^https:\/\/wa\.me\/\?text=/);
-  assert.match(decodeURIComponent(sinNumero), /Boutique Sol/);
+  assert.equal(sinNumero, null);
 
   const conNumero = linkUpgradeWhatsApp("premium", "Boutique Sol", {
     NEXT_PUBLIC_WHATSAPP_COBRO: "+54 9 351 555-4444",
   });
+  assert.ok(conNumero);
   assert.match(conNumero, /^https:\/\/wa\.me\/5493515554444\?text=/);
   assert.match(decodeURIComponent(conNumero), /Plan Premium/);
+
+  const local = linkUpgradeWhatsApp("pro", "Boutique Sol", {
+    NEXT_PUBLIC_WHATSAPP_COBRO: "351 555-4444",
+  });
+  assert.ok(local);
+  assert.match(local, /^https:\/\/wa\.me\/5493515554444\?text=/);
 });

@@ -8,7 +8,7 @@
  * Omite las líneas sin dato: nunca escribe "null" ni inventa importes.
  */
 
-import { linkWhatsapp, linkWhatsappCompartir } from "./catalogo.ts";
+import { linkWhatsapp, normalizarWhatsappCobro } from "./catalogo.ts";
 import { formatearArs } from "./suscripcion.ts";
 
 export interface DatosMensajeCobro {
@@ -104,13 +104,13 @@ export function mensajeCobro(datos: DatosMensajeCobro): string {
   return partes.join("\n");
 }
 
-/** Link de WhatsApp con destinatario o, si no hay número, sin destinatario. */
+/** Link de WhatsApp con destinatario; `null` si no hay número válido. */
 export function linkCobroPro(
   whatsapp: string | null | undefined,
   datos: DatosMensajeCobro,
-): string {
-  const mensaje = mensajeCobro(datos);
-  return linkWhatsapp(whatsapp, mensaje) ?? linkWhatsappCompartir(mensaje);
+): string | null {
+  const numero = normalizarWhatsappCobro(whatsapp);
+  return numero ? linkWhatsapp(numero, mensajeCobro(datos)) : null;
 }
 
 /** Pedido de baja: el comercio conserva el acceso hasta el fin del período. */
@@ -164,10 +164,11 @@ export function mensajeSolicitudGarantia(
   return partes.join("\n");
 }
 
-/** Link de WhatsApp para un pedido (cancelación o garantía). */
+/** Link de WhatsApp para un pedido (cancelación o garantía); `null` sin número. */
 export function linkSolicitud(
   whatsapp: string | null | undefined,
   mensaje: string,
-): string {
-  return linkWhatsapp(whatsapp, mensaje) ?? linkWhatsappCompartir(mensaje);
+): string | null {
+  const numero = normalizarWhatsappCobro(whatsapp);
+  return numero ? linkWhatsapp(numero, mensaje) : null;
 }

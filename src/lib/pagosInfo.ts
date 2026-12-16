@@ -1,6 +1,11 @@
 // Import relativo con extensión `.ts` para que `node --test` también pueda
 // cargar este módulo (no resuelve el alias `@/`).
-import { linkWhatsapp } from "./catalogo.ts";
+import {
+  linkWhatsapp,
+  normalizarWhatsappCobro,
+} from "./catalogo.ts";
+
+export { normalizarWhatsappCobro };
 import {
   mensajeCobro,
   type DatosMensajeCobro,
@@ -27,16 +32,38 @@ export interface DatosCobro {
 
 type Entorno = Record<string, string | undefined>;
 
-function limpiar(valor: string | undefined): string | null {
+function limpiar(valor: string | null | undefined): string | null {
   const texto = (valor ?? "").trim();
   return texto.length > 0 ? texto : null;
+}
+
+/**
+ * Combina una fila de `configuracion_plataforma` con los valores de entorno.
+ * La nube tiene prioridad; si un campo viene nulo, se completa con el respaldo.
+ */
+export function combinarDatosCobro(
+  prioridad: Partial<DatosCobro> | null | undefined,
+  respaldo: DatosCobro,
+): DatosCobro {
+  const alias = limpiar(prioridad?.alias) ?? limpiar(respaldo.alias);
+  const cbu = limpiar(prioridad?.cbu) ?? limpiar(respaldo.cbu);
+  const whatsapp =
+    normalizarWhatsappCobro(prioridad?.whatsapp) ??
+    normalizarWhatsappCobro(respaldo.whatsapp);
+
+  return {
+    alias,
+    cbu,
+    whatsapp,
+    configurado: Boolean(alias || cbu || whatsapp),
+  };
 }
 
 /** Lee los datos de cobro del entorno (se puede inyectar un env en tests). */
 export function datosDeCobro(env: Entorno = process.env): DatosCobro {
   const alias = limpiar(env.NEXT_PUBLIC_ALIAS_COBRO);
   const cbu = limpiar(env.NEXT_PUBLIC_CBU_COBRO);
-  const whatsapp = limpiar(env.NEXT_PUBLIC_WHATSAPP_COBRO);
+  const whatsapp = normalizarWhatsappCobro(env.NEXT_PUBLIC_WHATSAPP_COBRO);
 
   return {
     alias,
@@ -81,8 +108,10 @@ export function linkComprobante(
   planNombre?: string | null,
   contexto?: ContextoMensajeCobro | null,
 ): string | null {
+  const numero = normalizarWhatsappCobro(cobro.whatsapp);
+  if (!numero) return null;
   return linkWhatsapp(
-    cobro.whatsapp,
+    numero,
     mensajeComprobante(negocioNombre, planNombre, contexto),
   );
 }
