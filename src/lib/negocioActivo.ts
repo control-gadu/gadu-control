@@ -96,3 +96,32 @@ export function elegirMembresiaActiva<T extends { negocio_id: string }>(
   }
   return membresias[0] ?? null;
 }
+
+/** ¿La preferencia está entre las membresías de una lista ya confirmada? */
+export function preferenciaSigueVigente(
+  preferido: string | null,
+  negocios: readonly { negocioId: string }[],
+): boolean {
+  const objetivo = String(preferido ?? "").trim().toLowerCase();
+  if (!objetivo) return false;
+  return negocios.some(
+    (negocio) =>
+      String(negocio.negocioId ?? "").trim().toLowerCase() === objetivo,
+  );
+}
+
+/**
+ * Decide si hay que limpiar la preferencia.
+ *
+ * Sólo limpia cuando la consulta de membresías fue confirmada y la lista
+ * resultante no contiene el negocio preferido. Una lista vacía por error de
+ * red/RLS no confirma nada y debe conservar la preferencia.
+ */
+export function debeLimpiarPreferencia(
+  preferido: string | null,
+  negocios: readonly { negocioId: string }[],
+  listaConfirmada: boolean,
+): boolean {
+  if (!listaConfirmada || !preferido) return false;
+  return !preferenciaSigueVigente(preferido, negocios);
+}

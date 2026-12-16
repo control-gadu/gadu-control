@@ -103,11 +103,12 @@ test("la consulta filtra por usuario y activo, y la UI no toca IndexedDB directo
   assert.match(nube, /\.eq\("usuario_id", objetivo\)/);
   assert.match(nube, /\.eq\("activo", true\)/);
   assert.match(nube, /normalizarNegociosAcceso\(respuesta\.data, objetivo\)/);
+  assert.match(nube, /export async function consultarNegociosAcceso/);
   assert.doesNotMatch(nube, /select\([^)]*email|select\([^)]*telefono/);
 
   assert.match(ui, /negocios\.length <= 1/);
   assert.match(ui, /cambiar\(negocio\.negocioId\)/);
   assert.match(ui, /cambiarNegocio\(id\)/);
   assert.doesNotMatch(ui, /localStorage|indexedDB\.deleteDatabase/);
-  assert.match(provider, /listarNegociosAcceso\(usuarioId\)/);
+  assert.match(provider, /consultarNegociosAcceso\(usuarioId\)/);
 });

@@ -160,18 +160,40 @@ export async function limpiarAccesoCache(): Promise<void> {
 /* -------------------------------------------------------------------------- */
 
 /**
+ * Resultado de la lista de negocios asociados.
+ *
+ * `ok: false` = no se pudo confirmar la lista (sin cliente, sin usuario, red
+ * o error de la consulta). `ok: true` con `negocios: []` = consulta
+ * confirmada sin membresías activas. El llamador no debe limpiar la
+ * preferencia cuando `ok` es false.
+ */
+export interface ResultadoNegociosAcceso {
+  ok: boolean;
+  negocios: NegocioAccesoResumen[];
+  error?: string;
+}
+
+/**
  * Lista informativa de los negocios activos de la cuenta.
  *
  * No cambia el negocio activo ni escribe cache: sólo lee las membresías del
  * `auth.uid()` actual. La RLS sigue siendo la frontera real; además filtramos
  * por `usuario_id` y el parser vuelve a validarlo.
  */
-export async function listarNegociosAcceso(
+export async function consultarNegociosAcceso(
   usuarioId: string,
-): Promise<NegocioAccesoResumen[]> {
+): Promise<ResultadoNegociosAcceso> {
   const cliente = getSupabaseClient();
   const objetivo = String(usuarioId ?? "").trim();
-  if (!cliente || !objetivo) return [];
+  if (!cliente || !objetivo) {
+    return {
+      ok: false,
+      negocios: [],
+      error: !cliente
+        ? "Supabase no configurado."
+        : "No hay un usuario activo.",
+    };
+  }
 
   const consultar = (campos: string) =>
     cliente
@@ -193,11 +215,39 @@ export async function listarNegociosAcceso(
       );
     }
 
-    if (respuesta.error) return [];
-    return normalizarNegociosAcceso(respuesta.data, objetivo);
-  } catch {
-    return [];
+    if (respuesta.error) {
+      return {
+        ok: false,
+        negocios: [],
+        error: respuesta.error.message,
+      };
+    }
+
+    return {
+      ok: true,
+      negocios: normalizarNegociosAcceso(respuesta.data, objetivo),
+    };
+  } catch (fallo) {
+    return {
+      ok: false,
+      negocios: [],
+      error:
+        fallo instanceof Error
+          ? fallo.message
+          : "No pudimos leer los negocios asociados.",
+    };
   }
+}
+
+/**
+ * Compatibilidad para consumidores que sólo necesitan la lista.
+ * Si la consulta falla devuelve `[]`; usar `consultarNegociosAcceso` cuando
+ * haya que distinguir una lista vacía confirmada de un error transitorio.
+ */
+export async function listarNegociosAcceso(
+  usuarioId: string,
+): Promise<NegocioAccesoResumen[]> {
+  return (await consultarNegociosAcceso(usuarioId)).negocios;
 }
 
 function negocioDeFila(fila: FilaMembresia): RelacionNegocio | null {

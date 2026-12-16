@@ -25,12 +25,13 @@ import {
 } from "@/lib/accesoActual";
 import {
   consultarAccesoNube,
+  consultarNegociosAcceso,
   leerAccesoCache,
-  listarNegociosAcceso,
   sincronizarAcceso,
 } from "@/lib/accesoNube";
 import type { NegocioAccesoResumen } from "@/lib/negociosAcceso";
 import {
+  debeLimpiarPreferencia,
   leerNegocioActivo,
   limpiarNegocioActivo,
   guardarNegocioActivo,
@@ -270,6 +271,7 @@ export function AccesoProvider({
   const candidatoTransferidoRef = React.useRef<string | null>(null);
   const limpiandoTransferenciaRef = React.useRef(false);
   const syncDisparado = React.useRef(false);
+  const negociosSeq = React.useRef(0);
   /** Emails para los que ya intentamos reclamar una invitación pendiente. */
   const invitacionReclamada = React.useRef<string | null>(null);
 
@@ -283,10 +285,57 @@ export function AccesoProvider({
     [],
   );
 
+  /**
+   * Lista informativa de negocios. No toca `acceso`, `negocioId`, IndexedDB
+   * ni la selección activa: sólo lee membresías para mostrarlas.
+   *
+   * Sólo limpia la preferencia si la consulta fue confirmada y la lista no
+   * contiene el negocio preferido. Un error transitorio no debe borrarla.
+   */
+  const cargarNegocios = React.useCallback(
+    async (usuarioId: string | null): Promise<void> => {
+      const solicitud = ++negociosSeq.current;
+      if (!usuarioId) {
+        setNegocios([]);
+        setCargandoNegocios(false);
+        return;
+      }
+
+      setCargandoNegocios(true);
+      try {
+        const resultado = await consultarNegociosAcceso(usuarioId);
+        if (solicitud !== negociosSeq.current) return;
+
+        setCargandoNegocios(false);
+        if (!resultado.ok) {
+          setNegocios([]);
+          return;
+        }
+
+        const preferido = leerNegocioActivo(usuarioId);
+        if (
+          debeLimpiarPreferencia(preferido, resultado.negocios, true)
+        ) {
+          limpiarNegocioActivo(usuarioId);
+        }
+        setNegocios(resultado.negocios);
+      } catch {
+        if (solicitud !== negociosSeq.current) return;
+        setCargandoNegocios(false);
+        setNegocios([]);
+      }
+    },
+    [],
+  );
+
   const refrescar = React.useCallback(async () => {
     setCargando(true);
     try {
-      aplicarResultado(await sincronizarAcceso());
+      const resultado = await sincronizarAcceso();
+      aplicarResultado(resultado);
+      // `refrescar` también actualiza la lista de negocios asociados. No se
+      // purga IndexedDB: la lista es sólo lectura.
+      await cargarNegocios(resultado.acceso?.userId ?? null);
     } catch (fallo) {
       setError(
         fallo instanceof Error ? fallo.message : "No pudimos leer tu acceso.",
@@ -294,7 +343,7 @@ export function AccesoProvider({
       setEstado("error");
       setCargando(false);
     }
-  }, [aplicarResultado]);
+  }, [aplicarResultado, cargarNegocios]);
 
   // Fase 150: al resolver el rol, el dispositivo no debe conservar costos de
   // una sesión no-admin (por ejemplo, un equipo compartido).
@@ -375,44 +424,16 @@ export function AccesoProvider({
   }, [aplicarResultado]);
 
   /**
-   * Lista informativa de negocios. No toca `acceso`, `negocioId`, IndexedDB
-   * ni la selección activa: sólo lee membresías para mostrarlas.
+   * Lista informativa de negocios. Se recarga al cambiar de usuario y cuando
+   * `refrescar()` lo solicita. La limpieza de preferencia se decide dentro de
+   * `cargarNegocios` sólo con una lista confirmada.
    */
   React.useEffect(() => {
-    const usuarioId = acceso?.userId ?? null;
-    if (!usuarioId) {
-      setNegocios([]);
-      setCargandoNegocios(false);
-      return;
-    }
-
-    let cancelado = false;
-    setCargandoNegocios(true);
-    void listarNegociosAcceso(usuarioId)
-      .then((lista) => {
-        if (cancelado) return;
-        const preferido = leerNegocioActivo(usuarioId);
-        if (
-          preferido &&
-          !lista.some(
-            (negocio) => negocio.negocioId.toLowerCase() === preferido,
-          )
-        ) {
-          limpiarNegocioActivo(usuarioId);
-        }
-        setNegocios(lista);
-      })
-      .catch(() => {
-        if (!cancelado) setNegocios([]);
-      })
-      .finally(() => {
-        if (!cancelado) setCargandoNegocios(false);
-      });
-
+    void cargarNegocios(acceso?.userId ?? null);
     return () => {
-      cancelado = true;
+      negociosSeq.current += 1;
     };
-  }, [acceso?.userId]);
+  }, [acceso?.userId, cargarNegocios]);
 
   React.useEffect(() => {
     const actual = acceso?.negocioId ?? null;

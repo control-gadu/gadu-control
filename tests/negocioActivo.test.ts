@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import {
+  debeLimpiarPreferencia,
   elegirMembresiaActiva,
   guardarNegocioActivo,
   leerNegocioActivo,
   limpiarNegocioActivo,
+  preferenciaSigueVigente,
   type AlmacenPreferencia,
 } from "../src/lib/negocioActivo.ts";
 
@@ -57,6 +59,34 @@ test("preferencia válida gana; inválida o ausente cae al negocio más antiguo"
   assert.equal(elegirMembresiaActiva([], A), null);
 });
 
+test("sólo limpia con lista confirmada que excluye la preferencia", () => {
+  const lista = [{ negocioId: A }, { negocioId: B }];
+
+  // Lista confirmada que todavía contiene la preferencia: se conserva.
+  assert.equal(preferenciaSigueVigente(B, lista), true);
+  assert.equal(debeLimpiarPreferencia(B, lista, true), false);
+
+  // Lista confirmada que ya no la contiene: se limpia.
+  assert.equal(preferenciaSigueVigente("cccccccc-cccc-4ccc-8ccc-cccccccccccc", lista), false);
+  assert.equal(
+    debeLimpiarPreferencia(
+      "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      lista,
+      true,
+    ),
+    true,
+  );
+
+  // Lista vacía confirmada: el usuario no tiene membresías activas.
+  assert.equal(debeLimpiarPreferencia(B, [], true), true);
+
+  // Lista vacía por error de red/RLS: no confirma nada; se conserva.
+  assert.equal(debeLimpiarPreferencia(B, [], false), false);
+
+  // Sin preferencia no hay nada que limpiar.
+  assert.equal(debeLimpiarPreferencia(null, lista, true), false);
+});
+
 test("accesoNube lee la preferencia y no limita a una membresía", () => {
   const nube = leer("src/lib/accesoNube.ts");
   assert.match(nube, /leerNegocioActivo\(usuarioId\)/);
@@ -69,6 +99,16 @@ test("AccesoProvider valida la preferencia contra la lista, sin purgar IndexedDB
   const ui = leer("src/components/auth/negocios-asociados.tsx");
   assert.match(provider, /leerNegocioActivo\(usuarioId\)/);
   assert.match(provider, /limpiarNegocioActivo\(usuarioId\)/);
+  assert.match(provider, /consultarNegociosAcceso\(usuarioId\)/);
+  assert.match(
+    provider,
+    /debeLimpiarPreferencia\(preferido, resultado\.negocios, true\)/,
+  );
+  assert.match(provider, /if \(!resultado\.ok\) \{/);
+  assert.match(
+    provider,
+    /await cargarNegocios\(resultado\.acceso\?\.userId \?\? null\)/,
+  );
   assert.match(ui, /negocios\.length <= 1/);
   assert.doesNotMatch(provider, /db\.delete|indexedDB\.deleteDatabase/);
 });
