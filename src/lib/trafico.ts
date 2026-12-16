@@ -551,3 +551,77 @@ export function formatearDuracion(segundos: number | null | undefined): string {
   const min = minutos % 60;
   return min > 0 ? `${horas} h ${min} min` : `${horas} h`;
 }
+
+/** RPCs de tráfico que usan el clasificador de errores del panel. */
+const RPC_TRAFICO = [
+  "trafico_catalogo_admin",
+  "admin_trafico_saas",
+  "admin_trafico_catalogo_global",
+  "admin_trafico_negocio",
+] as const;
+
+/**
+ * Clasifica errores de las RPC de tráfico.
+ *
+ * Devuelve true solo cuando el error indica que la función RPC llamada no
+ * existe (PostgREST PGRST202 o PostgreSQL 42883 nombrando la RPC). Un error
+ * interno del cuerpo —columna/relación inexistente, permiso o una función
+ * auxiliar ausente— no es "falta SQL": debe mostrarse con su detalle real.
+ */
+export function esFaltaSql(
+  mensaje: string,
+  codigo?: string | null,
+): boolean {
+  const texto = String(mensaje ?? "");
+  const code = String(codigo ?? "").trim().toUpperCase();
+  const mencionaRpc = RPC_TRAFICO.some((rpc) =>
+    texto.toLowerCase().includes(rpc),
+  );
+
+  // PostgREST no encontró la función en su schema cache.
+  if (code === "PGRST202") return true;
+  // PostgreSQL undefined_function: sólo si es la RPC de tráfico, no un helper.
+  if (code === "42883") return mencionaRpc;
+  // Errores de columna, tabla o permisos son fallas internas de la RPC.
+  if (code === "42703" || code === "42P01" || code === "42501") return false;
+
+  if (
+    mencionaRpc &&
+    /\bfunction\b[\s\S]*\b(does not exist|not found)\b/i.test(texto)
+  ) {
+    return true;
+  }
+
+  // Sin código útil, "could not find the function" es la firma de PostgREST.
+  if (!code && /could not find the function/i.test(texto)) return true;
+
+  return false;
+}
+
+/**
+ * Extrae el motivo real de una RPC que respondió `{ ok: false, ... }`.
+ *
+ * No es una falta de SQL: la RPC existió, respondió y rechazó la operación
+ * (por ejemplo `no_autorizado`). Devolver null si la respuesta no es un
+ * `ok:false` reconocible para que el llamador use su mensaje genérico.
+ */
+export function mensajeRpcNoOk(valor: unknown): string | null {
+  const cuerpo = raiz(valor);
+  if (!cuerpo || cuerpo.ok !== false) return null;
+
+  const motivo =
+    texto(cuerpo.motivo) ?? texto(cuerpo.error) ?? "sin_motivo";
+  const detalle = texto(cuerpo.detalle) ?? texto(cuerpo.message);
+  const aclaracion =
+    motivo === "no_autorizado"
+      ? " Se requiere sesión de superadmin con AAL2."
+      : "";
+  const cabecera =
+    motivo === "sin_motivo"
+      ? "La RPC respondió ok=false."
+      : `La RPC respondió ok=false: motivo ${motivo}.${aclaracion}`;
+
+  return detalle && detalle !== motivo
+    ? `${cabecera} Detalle: ${detalle}`
+    : cabecera;
+}

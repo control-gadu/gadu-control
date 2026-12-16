@@ -105,3 +105,30 @@ test("paneles y ficha muestran las métricas nuevas", () => {
   assert.match(ficha, /Analítica del catálogo/);
   assert.match(detalle, /CatalogoAnaliticaNegocio/);
 });
+
+test("TraficoGlobal reintenta y recarga al recuperar foco/visibilidad", () => {
+  const global = leer("src/components/superadmin/overview/trafico-global.tsx");
+
+  assert.match(global, /const cargar = useCallback\(async \(\) => \{/);
+  assert.match(global, /secuenciaCarga\.current\.iniciar\(\)/);
+  assert.match(global, /Reintentar/);
+  assert.match(global, /onClick=\{\(\) => void cargar\(\)\}/);
+  assert.match(global, /document\.addEventListener\("visibilitychange"/);
+  assert.match(global, /window\.addEventListener\("focus"/);
+  assert.match(global, /document\.removeEventListener\("visibilitychange"/);
+  assert.match(global, /window\.removeEventListener\("focus"/);
+  // Un error interno se muestra con su detalle real, no como "falta Fase 108".
+  assert.match(global, /role="alert"[\s\S]*\{error\}/);
+});
+
+test("traficoNube clasifica con código y muestra el detalle del error interno", () => {
+  const nube = leer("src/lib/traficoNube.ts");
+
+  assert.match(nube, /esFaltaSql\(error\.message, error\.code\)/);
+  assert.match(
+    nube,
+    /No pudimos leer la analítica global: \$\{detalleError\(error\)\}/,
+  );
+  assert.match(nube, /function detalleError\(/);
+  assert.doesNotMatch(nube, /esFaltaSql\(error\.message\)/);
+});

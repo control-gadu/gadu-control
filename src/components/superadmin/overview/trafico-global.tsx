@@ -1,19 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BarChart3,
   Clock,
   Eye,
   Heart,
   MessageCircle,
+  RefreshCw,
   Share2,
   Users,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import {
   DIAS_TRAFICO,
@@ -24,6 +25,7 @@ import {
   type NegocioAnalitica,
   type TraficoGlobal,
 } from "@/lib/trafico";
+import { crearControlSecuenciaCarga } from "@/lib/controlSecuenciaCarga";
 import { consultarTraficoGlobal } from "@/lib/traficoNube";
 import { cn } from "@/lib/utils";
 
@@ -39,28 +41,47 @@ export function TraficoGlobal() {
   const [cargando, setCargando] = useState(true);
   const [sinSql, setSinSql] = useState(false);
   const [error, setError] = useState("");
+  const secuenciaCarga = useRef(crearControlSecuenciaCarga());
 
-  useEffect(() => {
-    let activo = true;
+  const cargar = useCallback(async () => {
+    const solicitud = secuenciaCarga.current.iniciar();
     setCargando(true);
     setError("");
+    setSinSql(false);
 
-    void consultarTraficoGlobal(Number(dias)).then((resultado) => {
-      if (!activo) return;
-      setCargando(false);
-      if (resultado.ok) {
-        setSinSql(false);
-        setTrafico(resultado.trafico);
-        return;
-      }
-      setSinSql(Boolean(resultado.sinSql));
-      if (!resultado.sinSql) setError(resultado.error);
-    });
+    const resultado = await consultarTraficoGlobal(Number(dias));
+    if (!secuenciaCarga.current.esVigente(solicitud)) return;
 
-    return () => {
-      activo = false;
-    };
+    setCargando(false);
+    if (resultado.ok) {
+      setTrafico(resultado.trafico);
+      return;
+    }
+    setSinSql(Boolean(resultado.sinSql));
+    if (!resultado.sinSql) setError(resultado.error);
   }, [dias]);
+
+  useEffect(() => {
+    void cargar();
+    return () => {
+      secuenciaCarga.current.invalidar();
+    };
+  }, [cargar]);
+
+  useEffect(() => {
+    const alVolver = () => {
+      if (document.visibilityState === "visible") void cargar();
+    };
+    const alFoco = () => {
+      void cargar();
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    window.addEventListener("focus", alFoco);
+    return () => {
+      document.removeEventListener("visibilitychange", alVolver);
+      window.removeEventListener("focus", alFoco);
+    };
+  }, [cargar]);
 
   return (
     <section
@@ -76,15 +97,26 @@ export function TraficoGlobal() {
             Cuentas, catálogo y actividad anónima
           </h2>
         </div>
-        <Segmented
-          value={dias}
-          onChange={setDias}
-          ariaLabel="Período de analítica global"
-          options={DIAS_TRAFICO.map((valor) => ({
-            value: String(valor),
-            label: `${valor} días`,
-          }))}
-        />
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Segmented
+            value={dias}
+            onChange={setDias}
+            ariaLabel="Período de analítica global"
+            options={DIAS_TRAFICO.map((valor) => ({
+              value: String(valor),
+              label: `${valor} días`,
+            }))}
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void cargar()}
+            loading={cargando}
+            iconLeft={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
+          >
+            Reintentar
+          </Button>
+        </div>
       </div>
 
       {sinSql ? (
@@ -96,7 +128,10 @@ export function TraficoGlobal() {
           ). Hasta entonces este bloque queda oculto.
         </p>
       ) : error ? (
-        <p role="alert" className="mt-4 text-sm text-danger">
+        <p
+          role="alert"
+          className="mt-4 break-words whitespace-pre-wrap text-sm text-danger"
+        >
           {error}
         </p>
       ) : cargando && !trafico ? (

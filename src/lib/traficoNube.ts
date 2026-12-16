@@ -4,6 +4,8 @@ import {
   getSupabasePublico,
 } from "@/lib/supabase/publico";
 import {
+  esFaltaSql,
+  mensajeRpcNoOk,
   parseTraficoAdmin,
   parseTraficoGlobal,
   parseTraficoNegocio,
@@ -42,10 +44,12 @@ export type ResultadoTrafico<T> =
   | { ok: true; trafico: T }
   | { ok: false; error: string; sinSql?: boolean };
 
-function esFaltaSql(mensaje: string): boolean {
-  return /PGRST202|42883|does not exist|schema cache|could not find the function|function .* not found/i.test(
-    mensaje,
-  );
+function detalleError(error: {
+  message: string;
+  code?: string | null;
+}): string {
+  const mensaje = String(error.message ?? "").trim() || "Error de la base.";
+  return error.code ? `[${error.code}] ${mensaje}` : mensaje;
 }
 
 function diasValidos(dias: DiasTrafico | number): number {
@@ -160,17 +164,22 @@ export async function consultarTraficoAdmin(
       p_dias: diasValidos(dias),
     });
     if (error) {
+      const sinSql = esFaltaSql(error.message, error.code);
       return {
         ok: false,
-        sinSql: esFaltaSql(error.message),
-        error: esFaltaSql(error.message)
+        sinSql,
+        error: sinSql
           ? "Falta aplicar el SQL de la Fase 83 para ver el tráfico."
-          : error.message,
+          : `No pudimos leer el tráfico del catálogo: ${detalleError(error)}`,
       };
     }
     const trafico = parseTraficoAdmin(data);
     if (!trafico) {
-      return { ok: false, error: "No pudimos leer el tráfico del catálogo." };
+      return {
+        ok: false,
+        error:
+          mensajeRpcNoOk(data) ?? "No pudimos leer el tráfico del catálogo.",
+      };
     }
     return { ok: true, trafico };
   } catch (fallo) {
@@ -192,17 +201,22 @@ export async function consultarTraficoSuperadmin(
       p_dias: diasValidos(dias),
     });
     if (error) {
+      const sinSql = esFaltaSql(error.message, error.code);
       return {
         ok: false,
-        sinSql: esFaltaSql(error.message),
-        error: esFaltaSql(error.message)
+        sinSql,
+        error: sinSql
           ? "Falta aplicar el SQL de la Fase 83 para ver el tráfico."
-          : error.message,
+          : `No pudimos leer el tráfico global: ${detalleError(error)}`,
       };
     }
     const trafico = parseTraficoSuperadmin(data);
     if (!trafico) {
-      return { ok: false, error: "No pudimos leer el tráfico global." };
+      return {
+        ok: false,
+        error:
+          mensajeRpcNoOk(data) ?? "No pudimos leer el tráfico global.",
+      };
     }
     return { ok: true, trafico };
   } catch (fallo) {
@@ -225,17 +239,22 @@ export async function consultarTraficoGlobal(
       { p_dias: diasValidos(dias) },
     );
     if (error) {
+      const sinSql = esFaltaSql(error.message, error.code);
       return {
         ok: false,
-        sinSql: esFaltaSql(error.message),
-        error: esFaltaSql(error.message)
+        sinSql,
+        error: sinSql
           ? "Falta aplicar la Fase 108 para ver la analítica del catálogo."
-          : error.message,
+          : `No pudimos leer la analítica global: ${detalleError(error)}`,
       };
     }
     const trafico = parseTraficoGlobal(data);
     if (!trafico) {
-      return { ok: false, error: "No pudimos leer la analítica global." };
+      return {
+        ok: false,
+        error:
+          mensajeRpcNoOk(data) ?? "No pudimos leer la analítica global.",
+      };
     }
     return { ok: true, trafico };
   } catch (fallo) {
@@ -261,17 +280,22 @@ export async function consultarTraficoNegocio(
       p_dias: diasValidos(dias),
     });
     if (error) {
+      const sinSql = esFaltaSql(error.message, error.code);
       return {
         ok: false,
-        sinSql: esFaltaSql(error.message),
-        error: esFaltaSql(error.message)
+        sinSql,
+        error: sinSql
           ? "Falta aplicar la Fase 108 para ver la analítica del negocio."
-          : error.message,
+          : `No pudimos leer la analítica del negocio: ${detalleError(error)}`,
       };
     }
     const trafico = parseTraficoNegocio(data);
     if (!trafico) {
-      return { ok: false, error: "No pudimos leer la analítica del negocio." };
+      return {
+        ok: false,
+        error:
+          mensajeRpcNoOk(data) ?? "No pudimos leer la analítica del negocio.",
+      };
     }
     return { ok: true, trafico };
   } catch (fallo) {

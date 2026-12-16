@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 
 import {
   esEventoTrafico,
+  esFaltaSql,
   etiquetaDia,
   formatearDuracion,
   formatearTasa,
   maximoSerie,
+  mensajeRpcNoOk,
   parseTraficoAdmin,
   parseTraficoGlobal,
   parseTraficoNegocio,
@@ -418,4 +420,93 @@ test("el dedupe de vistas es por producto y no rompe sin storage", () => {
   };
   assert.equal(permiteRegistrar(roto, "clave", 1000), true);
   assert.doesNotThrow(() => marcarRegistrado(roto, "clave", 1000));
+});
+
+test("esFaltaSql: RPC ausente vs. error interno de columna, permiso o relación", () => {
+  const rpc = "admin_trafico_catalogo_global";
+
+  // La RPC no existe: PostgREST sin función en el schema cache.
+  assert.equal(
+    esFaltaSql(
+      `Could not find the function public.${rpc}(p_dias) in the schema cache`,
+      "PGRST202",
+    ),
+    true,
+  );
+  // La RPC no existe: PostgreSQL undefined_function.
+  assert.equal(
+    esFaltaSql(`function public.${rpc}(integer) does not exist`, "42883"),
+    true,
+  );
+  // Sin código, la firma de PostgREST alcanza para detectar la RPC ausente.
+  assert.equal(
+    esFaltaSql(
+      `Could not find the function public.${rpc}(p_dias) in the schema cache`,
+    ),
+    true,
+  );
+  // Otra RPC de tráfico también se reconoce.
+  assert.equal(
+    esFaltaSql(
+      "function public.admin_trafico_negocio(uuid, integer) does not exist",
+      "42883",
+    ),
+    true,
+  );
+
+  // La RPC existe pero falla por una columna: debe mostrarse el detalle real.
+  assert.equal(
+    esFaltaSql("column s.fecha_visible_hasta does not exist", "42703"),
+    false,
+  );
+  // La RPC existe pero el usuario no tiene permiso.
+  assert.equal(
+    esFaltaSql(
+      "permission denied for function public.admin_trafico_catalogo_global(integer)",
+      "42501",
+    ),
+    false,
+  );
+  // La RPC existe pero falta una tabla del cuerpo.
+  assert.equal(
+    esFaltaSql(
+      'relation "public.catalogo_trafico_horario" does not exist',
+      "42P01",
+    ),
+    false,
+  );
+  // 42883 de una función auxiliar, no de la RPC llamada.
+  assert.equal(
+    esFaltaSql("function public.es_superadmin_aal2() does not exist", "42883"),
+    false,
+  );
+  assert.equal(esFaltaSql("column s.fecha_visible_hasta does not exist"), false);
+  assert.equal(esFaltaSql("No hay conexión", "08006"), false);
+});
+
+test("mensajeRpcNoOk muestra el motivo real y no se confunde con falta de SQL", () => {
+  // ok:false no significa que falte la RPC: existe y rechazó la operación.
+  assert.equal(esFaltaSql("no_autorizado"), false);
+  assert.equal(esFaltaSql("La RPC respondió ok=false: motivo no_autorizado."), false);
+
+  const noAutorizado = mensajeRpcNoOk({
+    ok: false,
+    motivo: "no_autorizado",
+  });
+  assert.ok(noAutorizado);
+  assert.match(noAutorizado, /ok=false/);
+  assert.match(noAutorizado, /no_autorizado/);
+  assert.match(noAutorizado, /AAL2/);
+
+  const conDetalle = mensajeRpcNoOk({
+    ok: false,
+    motivo: "error_interno",
+    detalle: 'relation "public.catalogo_trafico_horario" does not exist',
+  });
+  assert.ok(conDetalle);
+  assert.match(conDetalle, /motivo error_interno/);
+  assert.match(conDetalle, /Detalle: relation/);
+
+  assert.equal(mensajeRpcNoOk({ ok: true, motivo: "no_autorizado" }), null);
+  assert.equal(mensajeRpcNoOk("no es json"), null);
 });
