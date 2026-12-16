@@ -31,6 +31,12 @@ import {
 } from "@/lib/catalogo";
 import { formatMoney } from "@/lib/format";
 import {
+  cuotaDesdeGanancia,
+  gananciaCuotasDesdePlan,
+  gananciaDesdePrecio,
+  precioDesdeGanancia,
+} from "@/lib/margenProducto";
+import {
   codigoAutomatico,
   codigoEnUso,
   estadoFotoProducto,
@@ -230,6 +236,26 @@ export function NuevoProductoModal({
         : CUOTAS_REFERENCIA;
     return String(Math.round(producto.precio_cuotas / partes));
   });
+  // Calculadora de ganancia sobre costo (sólo dueña): los % parten de los
+  // valores cargados sin reescribir precio ni cuota al abrir el modal.
+  const [pctContado, setPctContado] = useState(() => {
+    const precioInicial = numeroDe(precioVenta);
+    if (precioInicial <= 0) return "";
+    const pct = gananciaDesdePrecio(numeroDe(costo), precioInicial);
+    return pct === null ? "" : String(pct);
+  });
+  const [pctCuotas, setPctCuotas] = useState(() => {
+    if (modoCuotas !== "con-cuotas") return "";
+    const cantidadInicial = Math.trunc(numeroDe(cantidadCuotas));
+    const montoInicial = numeroDe(montoCuota);
+    if (cantidadInicial <= 0 || montoInicial <= 0) return "";
+    const pct = gananciaCuotasDesdePlan(
+      numeroDe(costo),
+      cantidadInicial,
+      montoInicial,
+    );
+    return pct === null ? "" : String(pct);
+  });
   const [guiaTalles, setGuiaTalles] = useState(producto?.guia_talles ?? "");
   const [subiendoFoto, setSubiendoFoto] = useState(false);
   const [error, setError] = useState("");
@@ -273,6 +299,73 @@ export function NuevoProductoModal({
       : esAdmin && ventaNumero > 0 && costoNumero >= ventaNumero
         ? "El costo es igual o mayor al precio de contado: no hay margen."
         : null;
+
+  // Calculadora bidireccional: editar un % escribe precio/cuota; editar
+  // precio, cuota, cantidad o costo recalcula los % mostrados. Cambiar el
+  // costo no reescribe precio ni cuota (decisión confirmada).
+  const porcentajeContado = (costoValor: number, precioValor: number) => {
+    if (costoValor <= 0 || precioValor <= 0) return "";
+    const pct = gananciaDesdePrecio(costoValor, precioValor);
+    return pct === null ? "" : String(pct);
+  };
+
+  const porcentajeCuotas = (
+    costoValor: number,
+    cantidad: number,
+    monto: number,
+  ) => {
+    if (costoValor <= 0 || cantidad <= 0 || monto <= 0) return "";
+    const pct = gananciaCuotasDesdePlan(costoValor, cantidad, monto);
+    return pct === null ? "" : String(pct);
+  };
+
+  const cambiarCosto = (valor: string) => {
+    setCosto(valor);
+    const nuevoCosto = numeroDe(valor);
+    setPctContado(porcentajeContado(nuevoCosto, ventaNumero));
+    setPctCuotas(
+      modoCuotas === "con-cuotas"
+        ? porcentajeCuotas(nuevoCosto, cantidadNumero, montoNumero)
+        : "",
+    );
+  };
+
+  const cambiarPrecioVenta = (valor: string) => {
+    setPrecioVenta(valor);
+    setPctContado(porcentajeContado(costoNumero, numeroDe(valor)));
+  };
+
+  const cambiarCantidadCuotas = (valor: string) => {
+    setCantidadCuotas(valor);
+    setPctCuotas(
+      porcentajeCuotas(costoNumero, Math.trunc(numeroDe(valor)), montoNumero),
+    );
+  };
+
+  const cambiarMontoCuota = (valor: string) => {
+    setMontoCuota(valor);
+    setPctCuotas(
+      porcentajeCuotas(costoNumero, cantidadNumero, numeroDe(valor)),
+    );
+  };
+
+  const cambiarGananciaContado = (valor: string) => {
+    setPctContado(valor);
+    if (costoNumero <= 0 || valor.trim() === "") return;
+    const precio = precioDesdeGanancia(costoNumero, numeroDe(valor));
+    if (precio !== null) setPrecioVenta(String(precio));
+  };
+
+  const cambiarGananciaCuotas = (valor: string) => {
+    setPctCuotas(valor);
+    if (valor.trim() === "") return;
+    const cuota = cuotaDesdeGanancia(
+      costoNumero,
+      numeroDe(valor),
+      cantidadNumero,
+    );
+    if (cuota !== null) setMontoCuota(String(cuota));
+  };
 
   const skuNormalizado = normalizarCodigo(codigo);
   const skuDuplicado = Boolean(
@@ -1005,7 +1098,7 @@ export function NuevoProductoModal({
                 step="0.01"
                 inputMode="decimal"
                 value={precioVenta}
-                onChange={(evento) => setPrecioVenta(evento.target.value)}
+                onChange={(evento) => cambiarPrecioVenta(evento.target.value)}
                 placeholder="0"
                 required
               />
@@ -1030,6 +1123,7 @@ export function NuevoProductoModal({
                     setModoCuotas("solo-contado");
                     setCantidadCuotas("");
                     setMontoCuota("");
+                    setPctCuotas("");
                   }}
                   className={
                     modoCuotas === "solo-contado"
@@ -1052,7 +1146,16 @@ export function NuevoProductoModal({
                   role="radio"
                   aria-checked={modoCuotas === "con-cuotas"}
                   aria-label="Contado + cuotas"
-                  onClick={() => setModoCuotas("con-cuotas")}
+                  onClick={() => {
+                    setModoCuotas("con-cuotas");
+                    setPctCuotas(
+                      porcentajeCuotas(
+                        costoNumero,
+                        cantidadNumero,
+                        montoNumero,
+                      ),
+                    );
+                  }}
                   className={
                     modoCuotas === "con-cuotas"
                       ? "focus-ring inline-flex items-center gap-2 rounded-full border border-accent bg-accent-soft px-3 py-2 text-sm font-semibold text-accent"
@@ -1088,7 +1191,7 @@ export function NuevoProductoModal({
                   step="1"
                   inputMode="numeric"
                   value={cantidadCuotas}
-                  onChange={(evento) => setCantidadCuotas(evento.target.value)}
+                  onChange={(evento) => cambiarCantidadCuotas(evento.target.value)}
                   placeholder="3"
                   required
                 />
@@ -1106,7 +1209,7 @@ export function NuevoProductoModal({
                   step="0.01"
                   inputMode="decimal"
                   value={montoCuota}
-                  onChange={(evento) => setMontoCuota(evento.target.value)}
+                  onChange={(evento) => cambiarMontoCuota(evento.target.value)}
                   placeholder="0"
                   required
                 />
@@ -1151,7 +1254,7 @@ export function NuevoProductoModal({
                 step="0.01"
                 inputMode="decimal"
                 value={costo}
-                onChange={(evento) => setCosto(evento.target.value)}
+                onChange={(evento) => cambiarCosto(evento.target.value)}
                 placeholder="0"
               />
             </Field>
@@ -1162,9 +1265,64 @@ export function NuevoProductoModal({
               </p>
             ) : null}
 
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field
+                label="Ganancia contado (% sobre costo)"
+                htmlFor="producto-ganancia-contado"
+                hint={
+                  costoNumero > 0
+                    ? "Escribí el % y se actualiza el precio de contado."
+                    : "Cargá el costo para calcular por porcentaje."
+                }
+                className={
+                  modoCuotas === "con-cuotas" ? undefined : "sm:col-span-2"
+                }
+              >
+                <Input
+                  id="producto-ganancia-contado"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={pctContado}
+                  onChange={(evento) =>
+                    cambiarGananciaContado(evento.target.value)
+                  }
+                  placeholder="0"
+                  disabled={costoNumero <= 0}
+                />
+              </Field>
+
+              {modoCuotas === "con-cuotas" ? (
+                <Field
+                  label="Ganancia cuotas (% sobre costo)"
+                  htmlFor="producto-ganancia-cuotas"
+                  hint={
+                    costoNumero > 0 && cantidadNumero > 0
+                      ? "Escribí el % y se actualiza el monto de cada cuota."
+                      : "Cargá costo y cantidad de cuotas para calcular."
+                  }
+                >
+                  <Input
+                    id="producto-ganancia-cuotas"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    value={pctCuotas}
+                    onChange={(evento) =>
+                      cambiarGananciaCuotas(evento.target.value)
+                    }
+                    placeholder="0"
+                    disabled={costoNumero <= 0 || cantidadNumero <= 0}
+                  />
+                </Field>
+              ) : null}
+            </div>
+
             {ventaNumero > 0 ? (
               <p className="text-sm text-ink-2 tabular">
-                Margen del{" "}
+                Margen sobre venta:{" "}
                 <span className="font-semibold text-ink">{margen}%</span> ·{" "}
                 {formatMoney(ganancia)} de ganancia por unidad
                 {tienePlan ? (
