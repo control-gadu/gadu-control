@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   BadgeCheck,
+  BookOpen,
   ChevronRight,
   Cloud,
   CreditCard,
@@ -246,6 +247,24 @@ export default function CuentaPage() {
       </Card>
 
       <CatalogoPublicoCard />
+
+      <Link
+        href="/cuenta/manual"
+        className="focus-ring block rounded-lg border border-line bg-surface p-4 md:p-5 transition-colors hover:bg-surface-2/70 hover:border-accent/40"
+      >
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+            <BookOpen className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-h2 text-ink">Manual operativo</h2>
+            <p className="mt-1 text-sm text-ink-2">
+              Qué hacer, qué evitar y atajos para cada rol. Con filtros por tema, perfil y búsqueda.
+            </p>
+          </div>
+        </div>
+        <ChevronRight className="h-5 w-5 shrink-0 text-ink-3" aria-hidden="true" />
+      </Link>
 
       {esAdmin ? (
         <Card>

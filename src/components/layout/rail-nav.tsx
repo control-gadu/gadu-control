@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Globe2, Plus } from "lucide-react";
+import { BookOpen, Globe2, Plus } from "lucide-react";
 import { useAcceso } from "@/components/auth/AccesoProvider";
 import { buttonVariants } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -99,7 +99,10 @@ export function RailNav({ overdueCount }: RailNavProps) {
                 <span className="h-3 w-24 animate-pulse rounded-full bg-surface-2" />
               </div>
             ))
-          : items.map((item) => {
+          : [
+            { href: "/cuenta/manual", label: "Manual", icon: BookOpen },
+            ...items
+          ].map((item) => {
           const active = isNavActive(pathname, item.href);
           const Icon = item.icon;
           const showBadge = item.href === "/" && overdue > 0;
