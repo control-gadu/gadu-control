@@ -19,8 +19,10 @@ import {
 } from "@/lib/planPro";
 import { formatearArs } from "@/lib/suscripcion";
 import { useAcceso } from "@/components/auth/AccesoProvider";
+import { useSuscripcion } from "@/components/auth/SuscripcionProvider";
 import { useConfiguracionCobro } from "@/hooks/useConfiguracionCobro";
 import { useContadorPro } from "@/hooks/useContadorPro";
+import { esLicenciaFounder } from "@/lib/suscripcion";
 import { cn } from "@/lib/utils";
 
 export interface PlanUpgradeModalProps {
@@ -202,8 +204,14 @@ export function PlanUpgradeModal({
   const configCobro = useConfiguracionCobro();
   const contador = useContadorPro(open);
   const acceso = useAcceso();
-  const mostrarPro = planActual !== "pro" || mostrarActual;
+  const { suscripcion } = useSuscripcion();
+  const esFounder = esLicenciaFounder(suscripcion);
+  if (esFounder) return null;
+  const mostrarPro =
+    planActual === "freemium" ||
+    (planActual === "pro" && mostrarActual);
   const mostrarPremium = planActual !== "premium" || mostrarActual;
+  if (!mostrarPro && !mostrarPremium) return null;
   const cuenta = acceso.acceso?.email ?? null;
   const slug = acceso.slug;
   const precioPro = contador.contador?.precioArs ?? null;

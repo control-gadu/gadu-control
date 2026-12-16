@@ -12,11 +12,11 @@ test("el modal de /mi-pagina puede mostrar Pro y Premium juntos", () => {
   assert.match(modal, /mostrarActual\?: boolean/);
   assert.match(
     modal,
-    /const mostrarPro = planActual !== "pro" \|\| mostrarActual/,
+    /const mostrarPro =\s*planActual === "freemium" \|\|\s*\(planActual === "pro" && mostrarActual\);/,
   );
   assert.match(
     modal,
-    /const mostrarPremium = planActual !== "premium" \|\| mostrarActual/,
+    /const mostrarPremium = planActual !== "premium" \|\| mostrarActual;/,
   );
   assert.match(modal, /plan="pro"/);
   assert.match(modal, /plan="premium"/);
@@ -24,6 +24,17 @@ test("el modal de /mi-pagina puede mostrar Pro y Premium juntos", () => {
     pagina,
     /<PlanUpgradeModal[\s\S]{0,240}mostrarActual/,
   );
+});
+
+test("Founder no ve ofertas de contratación y no se le renderiza el modal", () => {
+  assert.match(modal, /import \{ useSuscripcion \} from/);
+  assert.match(modal, /const esFounder = esLicenciaFounder\(suscripcion\)/);
+  assert.match(modal, /if \(esFounder\) return null;/);
+});
+
+test("Premium no recibe una oferta de Pro", () => {
+  assert.match(modal, /planActual === "freemium"/);
+  assert.doesNotMatch(modal, /planActual !== "pro"/);
 });
 
 test("el plan actual se marca y no muestra una activación duplicada", () => {

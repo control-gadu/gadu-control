@@ -56,3 +56,17 @@ test("Founder mantiene landing y plan premium en la UI", () => {
   assert.match(pagina, /esFounder\s*\?\s*"premium"/);
   assert.match(pagina, /const liberaLanding = esFounder/);
 });
+
+test("Founder no ve los botones de contratación de plan", () => {
+  const pagina = leer("src/app/mi-pagina/page.tsx");
+  const productos = leer("src/app/productos/page.tsx");
+
+  assert.match(
+    pagina,
+    /\{!esFounder \? \(\s*<Button[\s\S]{0,180}Ver planes/,
+  );
+  assert.match(
+    productos,
+    /\{!esFounder && nombrePlan\.toLowerCase\(\) !== "premium" \? \(\s*<button[\s\S]{0,500}Mejorar plan/,
+  );
+});

@@ -1055,13 +1055,15 @@ export default function MiPaginaPage() {
                   Ver página
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setPlanProAbierto(true)}
-                >
-                  Ver planes
-                </Button>
+                {!esFounder ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setPlanProAbierto(true)}
+                  >
+                    Ver planes
+                  </Button>
+                ) : null}
               </div>
             </div>
           ) : null}

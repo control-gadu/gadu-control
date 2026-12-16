@@ -893,7 +893,7 @@ export default function ProductosPage() {
               >
                 {textoUsoProductos(limiteProductos, productos.length, nombrePlan)}
               </span>
-              {nombrePlan.toLowerCase() !== "premium" ? (
+              {!esFounder && nombrePlan.toLowerCase() !== "premium" ? (
                 <button
                   type="button"
                   onClick={() => setPlanProAbierto(true)}
