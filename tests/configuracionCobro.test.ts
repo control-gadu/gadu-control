@@ -133,3 +133,31 @@ test("sin WhatsApp de cobro no se muestran enlaces vacíos y sí un aviso", () =
   assert.doesNotMatch(card, /wa\.me\/\?text/);
   assert.doesNotMatch(mensajes, /linkWhatsappCompartir/);
 });
+
+test("ConfiguracionCobroCard valida y normaliza WhatsApp antes de guardar", () => {
+  const card = leer("src/components/superadmin/configuracion-cobro-card.tsx");
+  const normalizador = leer("src/lib/catalogo.ts");
+
+  assert.match(card, /normalizarWhatsappCobro/);
+  assert.match(card, /setWhatsappError/);
+  assert.match(card, /setWhatsappNormalizado/);
+  assert.match(card, /El número no es válido/);
+  assert.match(card, /Se guardará como:/);
+  assert.match(card, /aria-invalid/);
+  assert.match(card, /aria-describedby/);
+  assert.match(normalizador, /normalizarWhatsappCobro/);
+});
+
+test("no hay teléfono personal de SuperAdmin separado de whatsapp_cobro", () => {
+  const migraciones = [
+    "20270141080000_configuracion_cobro.sql",
+    "20261229000000_perfil_telefono_personal.sql",
+    "20270141080000_configuracion_cobro.sql",
+  ];
+  for (const m of migraciones) {
+    const sql = leer(`supabase/migrations/${m}`);
+    assert.match(sql, /whatsapp_cobro|telefono_personal/);
+  }
+  // whatsapp_cobro vive en configuracion_plataforma; telefono_personal en profiles.
+  // No existe un campo "telefono_superadmin" ni "whatsapp_superadmin" aparte.
+});

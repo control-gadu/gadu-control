@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Save, Wallet } from "lucide-react";
+import { AlertCircle, Save, Wallet } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { normalizarWhatsappCobro } from "@/lib/catalogo";
 import {
   consultarConfiguracionCobro,
   guardarConfiguracionCobro,
@@ -22,6 +23,8 @@ export function ConfiguracionCobroCard() {
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [fuente, setFuente] = useState<"nube" | "entorno">("entorno");
+  const [whatsappError, setWhatsappError] = useState<string | null>(null);
+  const [whatsappNormalizado, setWhatsappNormalizado] = useState<string | null>(null);
 
   useEffect(() => {
     let activo = true;
@@ -42,6 +45,14 @@ export function ConfiguracionCobroCard() {
   }, []);
 
   const guardar = async () => {
+    if (datos.whatsapp && !normalizarWhatsappCobro(datos.whatsapp)) {
+      toast({
+        title: "WhatsApp inválido",
+        description: "Corregí el número o dejalo vacío antes de guardar.",
+        tone: "error",
+      });
+      return;
+    }
     setGuardando(true);
     const resultado = await guardarConfiguracionCobro(datos);
     setGuardando(false);
@@ -112,17 +123,31 @@ export function ConfiguracionCobroCard() {
             <Input
               id="config-whatsapp"
               value={datos.whatsapp}
-              onChange={(evento) =>
-                setDatos((actual) => ({
-                  ...actual,
-                  whatsapp: evento.target.value,
-                }))
-              }
+              onChange={(evento) => {
+                const valor = evento.target.value;
+                setDatos((actual) => ({ ...actual, whatsapp: valor }));
+                const normalizado = normalizarWhatsappCobro(valor);
+                setWhatsappNormalizado(normalizado);
+                if (valor && !normalizado) {
+                  setWhatsappError("El número no es válido. Usá formato +54 9 11 5555-4444 o 11 5555-4444.");
+                } else {
+                  setWhatsappError(null);
+                }
+              }}
               maxLength={40}
               inputMode="tel"
               placeholder="+54 9 351 555-4444"
               disabled={cargando}
+              aria-invalid={whatsappError ? "true" : "false"}
+              aria-describedby={whatsappError ? "whatsapp-error" : whatsappNormalizado ? "whatsapp-normalizado" : undefined}
             />
+            {whatsappError ? (
+              <p id="whatsapp-error" className="mt-1 text-xs text-danger" role="alert">{whatsappError}</p>
+            ) : whatsappNormalizado ? (
+              <p id="whatsapp-normalizado" className="mt-1 text-xs text-accent">
+                Se guardará como: <code>{whatsappNormalizado}</code>
+              </p>
+            ) : null}
           </Field>
         </div>
 
