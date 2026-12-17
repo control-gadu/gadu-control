@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Check, Clock } from "lucide-react";
+import { AlertTriangle, Check, Clock, MapPin } from "lucide-react";
 
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,8 @@ export interface RevisionPrecargaVentaProps {
   onCargar: () => void;
   /** Abre `ReservaEncargoModal` para el producto de la fila. */
   onReservar: (productoId: string) => void;
+  /** Abre el sheet de ubicación para el producto de la fila. */
+  onEditarUbicacion: (productoId: string) => void;
   /** Descarta el enlace precargado y vuelve a la venta normal. */
   onDescartar: () => void;
 }
@@ -49,6 +51,7 @@ export function RevisionPrecargaVenta({
   revision,
   onCargar,
   onReservar,
+  onEditarUbicacion,
   onDescartar,
 }: RevisionPrecargaVentaProps) {
   const { lineas, totales } = revision;
@@ -154,6 +157,44 @@ export function RevisionPrecargaVenta({
                         Reservado: <strong>{linea.reservado}</strong>
                       </span>
                     </p>
+
+                    {!sinProducto ? (
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                        <span className="flex min-w-0 items-start gap-1 text-ink-3">
+                          <MapPin
+                            className="mt-px h-3.5 w-3.5 shrink-0"
+                            strokeWidth={2}
+                            aria-hidden="true"
+                          />
+                          <span className="break-words">
+                            {linea.ubicacion ? (
+                              <>
+                                <span className="text-ink-3">Ubicación: </span>
+                                <span className="font-medium text-ink-2">
+                                  {linea.ubicacion}
+                                </span>
+                              </>
+                            ) : (
+                              "Sin ubicación registrada"
+                            )}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onEditarUbicacion(linea.productoId)}
+                          aria-label={
+                            linea.ubicacion
+                              ? `Editar ubicación de ${linea.nombre}`
+                              : `Asignar ubicación a ${linea.nombre}`
+                          }
+                          className="focus-ring rounded-sm font-semibold text-accent underline-offset-4 hover:underline"
+                        >
+                          {linea.ubicacion
+                            ? "Editar ubicación"
+                            : "Asignar ubicación"}
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
 
                   <div className="flex shrink-0 flex-col items-end gap-1.5">

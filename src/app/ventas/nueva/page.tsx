@@ -11,6 +11,7 @@ import {
   CalendarDays,
   Check,
   Clock,
+  MapPin,
   Minus,
   PackagePlus,
   Plus,
@@ -55,6 +56,7 @@ import { ClienteDelPedido } from "@/components/ventas/cliente-del-pedido";
 import { NuevaVentaCargando } from "@/components/ventas/nueva-venta-cargando";
 import { ReservaEncargoModal } from "@/components/ventas/reserva-encargo-modal";
 import { RevisionPrecargaVenta } from "@/components/ventas/revision-precarga-venta";
+import { UbicacionProductoSheet } from "@/components/ventas/ubicacion-producto-sheet";
 import { useReservasEncargo } from "@/hooks/useReservasEncargo";
 import {
   calcularPlanCuotas,
@@ -232,6 +234,8 @@ export default function NuevaVentaPage() {
   const [enviando, setEnviando] = useState(false);
   const [productoRapidoAbierto, setProductoRapidoAbierto] = useState(false);
   const [productoParaReservar, setProductoParaReservar] =
+    useState<Producto | null>(null);
+  const [productoParaUbicacion, setProductoParaUbicacion] =
     useState<Producto | null>(null);
   const [reservasEnVenta, setReservasEnVenta] = useState<string[]>([]);
   const [planProAbierto, setPlanProAbierto] = useState(false);
@@ -1135,6 +1139,14 @@ export default function NuevaVentaPage() {
     />
   );
 
+  const sheetUbicacionProducto = (
+    <UbicacionProductoSheet
+      open={productoParaUbicacion !== null}
+      onClose={() => setProductoParaUbicacion(null)}
+      producto={productoParaUbicacion}
+    />
+  );
+
   // La guarda va después de todos los hooks: si el plan está vencido o sin
   // saldo no montamos el formulario ni disparamos los datos de la venta.
   if (bloqueado) {
@@ -1177,9 +1189,14 @@ export default function NuevaVentaPage() {
             const producto = productoPorId.get(productoId);
             if (producto) setProductoParaReservar(producto);
           }}
+          onEditarUbicacion={(productoId) => {
+            const producto = productoPorId.get(productoId);
+            if (producto) setProductoParaUbicacion(producto);
+          }}
           onDescartar={descartarRevisionPrecarga}
         />
         {modalReservaEncargo}
+        {sheetUbicacionProducto}
       </div>
     );
   }
@@ -1515,6 +1532,41 @@ export default function NuevaVentaPage() {
                                   ? ` · ${producto.reservado} reservado${producto.reservado === 1 ? "" : "s"}`
                                   : ""}
                               </p>
+                              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                                <span className="flex min-w-0 items-start gap-1 text-ink-3">
+                                  <MapPin
+                                    className="mt-px h-3.5 w-3.5 shrink-0"
+                                    strokeWidth={2}
+                                    aria-hidden="true"
+                                  />
+                                  <span className="break-words">
+                                    {producto.ubicacion ? (
+                                      <>
+                                        <span className="text-ink-3">Ubicación: </span>
+                                        <span className="font-medium text-ink-2">
+                                          {producto.ubicacion}
+                                        </span>
+                                      </>
+                                    ) : (
+                                      "Sin ubicación registrada"
+                                    )}
+                                  </span>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setProductoParaUbicacion(producto)}
+                                  aria-label={
+                                    producto.ubicacion
+                                      ? `Editar ubicación de ${producto.nombre}`
+                                      : `Asignar ubicación a ${producto.nombre}`
+                                  }
+                                  className="focus-ring rounded-sm font-semibold text-accent underline-offset-4 hover:underline"
+                                >
+                                  {producto.ubicacion
+                                    ? "Editar ubicación"
+                                    : "Asignar ubicación"}
+                                </button>
+                              </div>
                             </div>
                             {enCarrito > 0 ? (
                               <Badge tone="accent" className="shrink-0 tabular">
@@ -1593,6 +1645,18 @@ export default function NuevaVentaPage() {
                                   ? ` · ${reserva.cliente_nombre}`
                                   : ""}
                               </p>
+                              {producto?.ubicacion ? (
+                                <p className="mt-0.5 flex items-start gap-1 text-xs text-ink-3">
+                                  <MapPin
+                                    className="mt-px h-3.5 w-3.5 shrink-0"
+                                    strokeWidth={2}
+                                    aria-hidden="true"
+                                  />
+                                  <span className="break-words">
+                                    Ubicación: {producto.ubicacion}
+                                  </span>
+                                </p>
+                              ) : null}
                             </div>
                             <div className="flex shrink-0 items-center gap-1.5">
                               <Button
@@ -2432,6 +2496,7 @@ export default function NuevaVentaPage() {
       />
 
       {modalReservaEncargo}
+      {sheetUbicacionProducto}
 
       <PlanUpgradeModal
         open={planProAbierto}
