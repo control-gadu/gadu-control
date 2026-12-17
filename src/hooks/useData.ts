@@ -726,6 +726,31 @@ export interface CodigoProductoSku {
 }
 
 /**
+ * Productos que ya usan un SKU, comparando sin distinguir mayúsculas (la
+ * misma regla que `codigoEnUso`). Usa el índice `codigo` de Dexie (v6) para
+ * no leer toda la tabla al crear o actualizar un producto.
+ */
+async function productosConCodigoSku(codigo: string): Promise<Producto[]> {
+  const normalizado = normalizarCodigo(codigo);
+  if (!normalizado) return [];
+  return db.productos.where("codigo").equalsIgnoreCase(normalizado).toArray();
+}
+
+/**
+ * Códigos SKU existentes para que `codigoAutomatico` elija uno libre.
+ * Recorre sólo las claves del índice `codigo` (sin traer las filas completas).
+ */
+async function codigosSkuIndexados(): Promise<Array<{ codigo: string | null }>> {
+  const codigos: Array<{ codigo: string | null }> = [];
+  await db.productos.orderBy("codigo").eachKey((clave) => {
+    if (typeof clave === "string" && clave.trim()) {
+      codigos.push({ codigo: clave });
+    }
+  });
+  return codigos;
+}
+
+/**
  * Códigos de TODOS los productos del negocio para generar/validar SKU.
  *
  * No usa `useProductos()` porque ese hook excluye inactivos y pausados por
@@ -1323,9 +1348,9 @@ export function crearProductoLocal(
   return db.transaction("rw", [db.productos, db.sync_queue], async () => {
     const ahora = new Date().toISOString();
     const uid = userIdDeEscritura(userId);
-    const existentes = await db.productos.toArray();
     let codigo = normalizarCodigo(productoData.codigo);
     if (codigo) {
+      const existentes = await productosConCodigoSku(codigo);
       if (codigoEnUso(existentes, codigo)) {
         throw new Error(`El código ${codigo} ya lo usa otro producto.`);
       }
@@ -1334,7 +1359,7 @@ export function crearProductoLocal(
       codigo = codigoAutomatico(
         productoData.nombre,
         productoData.categoria,
-        existentes,
+        await codigosSkuIndexados(),
       );
     }
 
@@ -1389,7 +1414,7 @@ export async function actualizarProductoLocal(
       acceso !== null && !esAdmin(normalizarRolEfectivo(acceso.rol));
     const codigo = normalizarCodigo(datos.codigo);
     if (codigo) {
-      const existentes = await db.productos.toArray();
+      const existentes = await productosConCodigoSku(codigo);
       if (codigoEnUso(existentes, codigo, productoId)) {
         throw new Error(`El código ${codigo} ya lo usa otro producto.`);
       }

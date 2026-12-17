@@ -197,6 +197,15 @@ class CrediControlDatabase extends Dexie {
     this.version(5).stores({
       gastos: "id, user_id, negocio_id, fecha, created_at, [negocio_id+fecha]",
     });
+
+    // v6 (Tramo T2): índice por `codigo` (SKU) para validar duplicados con
+    // `where("codigo")` sin leer toda la tabla de productos. No cambia datos ni
+    // toca las demás tablas: IndexedDB arma el índice al aplicar la versión.
+    // Se conservan los índices previos de `productos` (v2).
+    this.version(6).stores({
+      productos:
+        "id, user_id, nombre, categoria, stock_actual, created_at, [categoria+nombre], codigo",
+    });
   }
 }
 
