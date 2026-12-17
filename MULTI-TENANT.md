@@ -26,6 +26,7 @@ contabilidad** del negocio.
 | `navAcceso` + navegación | Frontend | Oculta Balance a empleadas y revendedoras; el superadmin solo ve su panel. |
 | Guards `/admin` y `/superadmin` | Frontend | Aunque se entre por URL directa, cada rol solo abre lo suyo. |
 | Filtro de clientes | Frontend | Revendedora: `creado_por = usuario_actual` (además de RLS del lado del servidor). |
+| Cron mantenimiento (Tramo C1) | Backend | Endpoint `GET /api/cron/mantenimiento` programado en `vercel.json` (`0 7 * * *` UTC), valida `Authorization: Bearer <CRON_SECRET>` y ejecuta con `service_role`: `f4_cerrar_founders_vencidos`, `f4_cerrar_creditos_pro_vencidos`, `consolidar_referidos` (límite 200). No expuesto a roles de app. |
 
 ---
 
@@ -100,18 +101,22 @@ ella (con un aviso en pantalla).
 
 1. Al iniciar sesión, `AccesoProvider` consulta
    `miembros_negocio` (`usuario_id = auth.uid()`, `activo = true`) con el nombre
-   del negocio y publica `{ rol, negocioId, nombreNegocio }`.
+   del negocio y publica `{ rol, negocioId, nombreNegocio, slug, telefono,
+   planPro, planCodigo, temaCatalogo, modoCatalogo, esAdmin, esEmpleado,
+   esRevendedor, esSuperadmin, verBalance, verContabilidad, editarProductos,
+   crearClientes, cobrar, soloPropios }`.
 2. El último acceso bueno se guarda en IndexedDB (`app.acceso.negocio`), así la
-   app abre sin conexión con el mismo rol.
+   app abre sin conexión con el mismo rol (incluye rol, negocio, slug, plan, etc.).
 3. Si la tabla no existe (migración sin correr), la app entra en **modo legado**:
    cada cuenta sigue viendo lo suyo como antes y aparece un aviso ámbar para
    aplicar el SQL. RLS sigue siendo la red de seguridad; el modo legado **no**
    aísla negocios (no lo uses en producción más de lo necesario).
 4. Si la cuenta **no tiene negocio**, la app le muestra el formulario **"Crear mi
-   negocio"** (Fase 3): nombre, teléfono público y slug. Al enviarlo se inserta
-   en `negocios` (`dueno_id = auth.uid()`) y el trigger la deja como `admin`; no
-   se auto-crea nada a sus espaldas. Ver
-   [`ONBOARDING-Y-EQUIPO.md`](./ONBOARDING-Y-EQUIPO.md).
+   negocio"** (Fase 3 / Tramo DOC-1): nombre, teléfono público y slug. Al enviarlo
+   se inserta en `negocios` (`dueno_id = auth.uid()`) y el trigger
+   `trg_mt_negocio_alta_dueno` la deja como `admin` activa; el trigger
+   `trg_negocios_slug` normaliza/garantiza el slug. No se auto-crea nada a sus
+   espaldas. Ver [`ONBOARDING-Y-EQUIPO.md`](./ONBOARDING-Y-EQUIPO.md).
 5. La capa de datos estampa `negocio_id` (y `creado_por` en clientes) en cada
    alta y filtra por rol en la UI; la sincronización deja de separar por
    `user_id` y pasa a separar por negocio, para que las ventas de todas lleguen
@@ -151,14 +156,26 @@ y te paso el script puntual.
 
 ## 6. Alta de miembros (empleadas y revendedoras)
 
-> **Desde la Fase 3, lo normal es invitar desde la app:** `/admin` → "Mi equipo"
-> → `/admin/equipo` (correo + rol). Ver
+> **Desde la Fase 3 / Tramo DOC-1, lo normal es invitar desde la app:**
+> `/admin` → "Mi equipo" → `/admin/equipo` (correo + rol). Ver
 > [`ONBOARDING-Y-EQUIPO.md`](./ONBOARDING-Y-EQUIPO.md). El SQL de abajo queda
 > como alternativa de soporte o para scripts.
 >
 > La persona tiene que haber entrado **al menos una vez con Google** para que
 > exista su cuenta; si todavía no entró, el panel avisa "Pídele que ingrese a
 > la app con Google primero y avisame".
+
+### RPCs disponibles (Fase 3 + Tramo D7)
+
+| RPC | Qué hace |
+| --- | --- |
+| `invitar_miembro(p_email text, p_rol text, p_negocio_id uuid default null)` | Busca la cuenta por correo, crea/actualiza la membresía con rol `empleado` o `revendedor`. Devuelve `{ok, motivo}` con `invitado`, `actualizado`, `no_existe`, `es_dueno`, `es_admin`, `no_admin`, `email_invalido`, `rol_invalido`, `sin_negocio`, `sin_sesion` o `error`. |
+| `equipo_negocio(p_negocio_id uuid default null)` | Devuelve el negocio y sus miembros (correo, nombre, rol, estado, alta, si es dueña). |
+| `cambiar_estado_miembro(p_usuario_id uuid, p_activo boolean, p_negocio_id uuid default null)` | Activa/desactiva (`activo = true/false`) sin borrar historial. |
+| `actualizar_comision_revendedora(p_usuario_id uuid, p_porcentaje numeric, p_negocio_id uuid default null)` | Actualiza el % de comisión de una revendedora (Tramo D7). |
+
+Todas revocadas de `PUBLIC` y otorgadas solo a `authenticated`; las tablas
+siguen protegidas por RLS.
 
 ### Instalación nueva sin datos (primer negocio)
 

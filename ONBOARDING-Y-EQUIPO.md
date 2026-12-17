@@ -19,6 +19,9 @@ Resuelve los tres bugs de UX que quedaron de la Fase 1:
 | Panel de equipo | [`src/app/admin/equipo/page.tsx`](./src/app/admin/equipo/page.tsx) |
 | Lógica pura / Supabase | [`src/lib/negocio.ts`](./src/lib/negocio.ts) · [`src/lib/negocioNube.ts`](./src/lib/negocioNube.ts) |
 | Service worker (v5) | [`public/sw.js`](./public/sw.js) |
+| Cron diario (Tramo C1) | [`src/lib/cronMantenimiento.ts`](./src/lib/cronMantenimiento.ts) · [`src/app/api/cron/mantenimiento/route.ts`](./src/app/api/cron/mantenimiento/route.ts) · `vercel.json` |
+| Comisiones y liquidaciones (Tramo D7) | [`src/lib/liquidaciones.ts`](./src/lib/liquidaciones.ts) · [`src/lib/rendimientoNube.ts`](./src/lib/rendimientoNube.ts) · [`src/components/admin/liquidaciones-revendedoras.tsx`](./src/components/admin/liquidaciones-revendedoras.tsx) · [`src/app/rendimiento/page.tsx`](./src/app/rendimiento/page.tsx) |
+| Ubicación de producto (Tramo R4-B3) | [`src/lib/ubicacionProducto.ts`](./src/lib/ubicacionProducto.ts) · [`src/components/ventas/ubicacion-producto-sheet.tsx`](./src/components/ventas/ubicacion-producto-sheet.tsx) · [`src/app/productos/page.tsx`](./src/app/productos/page.tsx) |
 
 ---
 
@@ -102,11 +105,26 @@ problema de caché del dispositivo, no de la sesión.
     de empleada a revendedora, etc.).
 - **Lista:** dueña primero y después el equipo, con nombre/correo, rol y estado
   (Activa / Inactiva). La dueña no se puede modificar.
+- **Comisión editable:** cada revendedora muestra su % de comisión acordado
+  (editable inline, con guardado inmediato vía RPC `actualizar_comision_revendedora`).
 - **Desactivar acceso:** `activo = false`. La persona deja de ver clientes,
   ventas y pagos de inmediato (RLS), pero **no se borra nada**: su historial y
   sus ventas siguen en la contabilidad. Se puede **reactivar** después.
 - Protecciones: no se puede desactivar a la dueña, ni a uno mismo, ni a alguien
   que no sea del negocio; un miembro `admin` no se degrada por invitación.
+
+> **Cron diario (Tramo C1):** el endpoint `GET /api/cron/mantenimiento` (programado
+> en `vercel.json` con `0 7 * * *` UTC) ejecuta, con `service_role` y validando
+> `Authorization: Bearer <CRON_SECRET>`, tres tareas de mantenimiento:
+> 1. `f4_cerrar_founders_vencidos` — cierra Founders temporales expirados.
+> 2. `f4_cerrar_creditos_pro_vencidos` — cierra créditos Pro vencidos.
+> 3. `consolidar_referidos` — consolida referidos que pasaron la garantía y
+>    otorga bloques de 10 (crédito Pro).
+>
+> Requiere configurar `CRON_SECRET` en Vercel (Settings → Environment Variables
+> → Production). Sin el secreto el route responde `503`; con header inválido `401`.
+> El cron **no** se ejecuta en local salvo que se seteen las variables; contra
+> Supabase remoto, solo se invoca desde Vercel.
 
 ### Cómo invita la base (por qué hace falta SQL)
 
@@ -117,11 +135,12 @@ llama sea la dueña/admin de ese negocio:
 | RPC | Qué hace |
 | --- | --- |
 | `invitar_miembro(p_email text, p_rol text)` | Busca la cuenta por correo, crea/actualiza la membresía. Devuelve `{ok, motivo}` con `invitado`, `actualizado`, `no_existe`, `es_dueno`, `es_admin`, `no_admin`, `email_invalido`, `rol_invalido`, `sin_negocio`, `sin_sesion` o `error`. |
-| `equipo_negocio()` | Devuelve el negocio y sus miembros (correo, nombre, rol, estado, alta, si es dueña). |
-| `cambiar_estado_miembro(p_usuario_id, p_activo)` | Activa/desactiva sin borrar. |
+| `equipo_negocio(p_negocio_id uuid default null)` | Devuelve el negocio y sus miembros (correo, nombre, rol, estado, alta, si es dueña). Acepta `p_negocio_id` opcional (contexto multi-negocio). |
+| `cambiar_estado_miembro(p_usuario_id uuid, p_activo boolean, p_negocio_id uuid default null)` | Activa/desactiva sin borrar. Acepta `p_negocio_id` opcional. |
+| `actualizar_comision_revendedora(p_usuario_id uuid, p_porcentaje numeric, p_negocio_id uuid default null)` | Actualiza el % de comisión de una revendedora. |
 
-Todas revocadas de `PUBLIC` y otorgadas solo a `authenticated`; las tablas
-siguen protegidas por RLS.
+Todas revocadas de `PUBLIC` y otorgadas solo a `authenticated` (y `service_role`
+para las de mantenimiento); las tablas siguen protegidas por RLS.
 
 ---
 
@@ -130,13 +149,22 @@ siguen protegidas por RLS.
 1. Backup de Supabase.
 2. SQL Editor → `supabase/sql/fase3-equipo-invitaciones.sql` → Run.
 3. Verificar que el diagnóstico final liste los miembros por negocio y que
-   `invitar_miembro`, `equipo_negocio` y `cambiar_estado_miembro` existan.
-4. Deploy del frontend. La primera recarga de cada dispositivo descarga el
+   `invitar_miembro`, `equipo_negocio`, `cambiar_estado_miembro` y
+   `actualizar_comision_revendedora` existan.
+4. **Cron diario (Tramo C1):**
+   - En Vercel → Settings → Environment Variables → agregar `CRON_SECRET` en
+     **Production** (generar con `openssl rand -hex 32`).
+   - Verificar `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` en
+     Production/Preview/Development.
+   - Hacer **Redeploy** para que Vercel registre el cron de `vercel.json`.
+5. Deploy del frontend. La primera recarga de cada dispositivo descarga el
    service worker v5.
-5. Prueba de humo:
+6. Prueba de humo:
    - Con una cuenta nueva: iniciar sesión → "Crear mi negocio" → dashboard.
    - En `/admin/equipo`: invitar a alguien que ya haya entrado con Google.
    - En `/cuenta`: "Cerrar sesión" → debe quedar en `/login` sin rebotar.
+   - Verificar que `/api/cron/mantenimiento` responde `200` con header
+     `Authorization: Bearer <CRON_SECRET>` (en Vercel: Logs → Functions → cron).
 
 ---
 
@@ -153,11 +181,19 @@ siguen protegidas por RLS.
 .\.pgtest\pg.ps1 exec -File supabase\sql\fase3-equipo-invitaciones.sql -Name mt_eq
 .\.pgtest\pg.ps1 exec -File supabase\tests\local\50_equipo_invitaciones.sql -Name mt_eq
 
+# Tramo D7 (comisiones/liquidaciones) — requiere migración 20270142020000_comisiones_devoluciones.sql
+.\.pgtest\pg.ps1 exec -File supabase\sql\fase161-comisiones-devoluciones.sql -Name mt_eq
+
 # Código
 npm run typecheck
 npm test
 npm run build
 ```
+
+> **Cron (Tramo C1):** para probar el endpoint localmente, seteá variables en
+> `.env.local` (`CRON_SECRET`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`)
+> y llamá a `GET /api/cron/mantenimiento` con `Authorization: Bearer <CRON_SECRET>`.
+> Contra Supabase remoto, solo se invoca desde Vercel.
 
 ---
 
@@ -173,6 +209,13 @@ npm run build
 - Desactivar no revoca la sesión de Google de la persona: deja de ver los datos
   por RLS; si vuelve a entrar, la app le mostrará "Sin acceso".
 - El superadmin no gestiona equipos desde acá (lo hace por SQL/soporte).
+- **Tramo D7 (comisiones/liquidaciones):** el reintegro de una devolución se
+  registra como egreso en `gastos` (categoría `reintegros`); no toca cierres de
+  caja históricos. La revendedora ve su "Saldo a favor" si ya transfirió de más
+  tras una devolución.
+- **Tramo R4-B3 (ubicación):** cada producto muestra su ubicación/almacén en
+  `/productos` y en `/ventas/nueva`; la dueña puede editarla inline (no toca
+  stock ni precio).
 
 ## 7. Revertir (entorno de prueba)
 
