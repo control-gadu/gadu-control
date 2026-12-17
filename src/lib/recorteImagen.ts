@@ -23,8 +23,6 @@ export const ZOOM_MAX = 4;
 export const ZOOM_INICIAL = 1;
 /** Paso de zoom para botones +/- (discreto, amigable para móvil). */
 export const ZOOM_PASO = 0.1;
-/** Paso de zoom para botones +/- (discreto, amigable para móvil). */
-export const ZOOM_PASO = 0.1;
 
 export interface DimensionesImagen {
   ancho: number;

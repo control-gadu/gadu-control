@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   useCallback,
@@ -525,19 +525,18 @@ export function EditorFotoProducto({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => cambiarZoom(ajuste.zoom - ZOOM_PASO)}
+                onClick={() => cambiarZoom(Math.max(ZOOM_MIN, ajuste.zoom - ZOOM_PASO))}
                 disabled={ocupado || ajuste.zoom <= ZOOM_MIN}
                 aria-label="Disminuir zoom"
-                iconLeft={<Minus aria-hidden="true" className="h-4 w-4" />}
-              >
-                <span className="sr-only">Disminuir zoom</span>
-              </Button>
+                iconLeft={<Minus aria-hidden="true" className="h-5 w-5" />}
+                className="min-h-[44px] min-w-[44px] flex-shrink-0"
+              />
               <input
                 id={zoomId}
                 type="range"
                 min={ZOOM_MIN}
                 max={ZOOM_MAX}
-                step={0.01}
+                step={ZOOM_PASO}
                 value={ajuste.zoom}
                 onChange={(evento) => cambiarZoom(Number(evento.target.value))}
                 disabled={ocupado}
@@ -549,13 +548,12 @@ export function EditorFotoProducto({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => cambiarZoom(ajuste.zoom + ZOOM_PASO)}
+                onClick={() => cambiarZoom(Math.min(ZOOM_MAX, ajuste.zoom + ZOOM_PASO))}
                 disabled={ocupado || ajuste.zoom >= ZOOM_MAX}
                 aria-label="Aumentar zoom"
-                iconRight={<Plus aria-hidden="true" className="h-4 w-4" />}
-              >
-                <span className="sr-only">Aumentar zoom</span>
-              </Button>
+                iconRight={<Plus aria-hidden="true" className="h-5 w-5" />}
+                className="min-h-[44px] min-w-[44px] flex-shrink-0"
+              />
             </div>
           </div>
         </div>
@@ -565,7 +563,7 @@ export function EditorFotoProducto({
               type="button"
               variant="outline"
               size="sm"
-              onClick={centrar}
+              onClick={() => { centrar(); setAjuste((actual) => limitarAjusteRecorte({ zoom: ZOOM_INICIAL, x: 0, y: 0 })); }}
               disabled={ocupado}
               iconLeft={<Crosshair aria-hidden="true" className="h-4 w-4" />}
             >
@@ -575,7 +573,6 @@ export function EditorFotoProducto({
               Arrastrá la foto dentro del marco para mover el encuadre.
             </p>
           </div>
-        </div>
 
         {error && listo ? (
           <p
