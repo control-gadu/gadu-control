@@ -54,6 +54,7 @@ import { NuevoClienteModal } from "@/components/clientes/NuevoClienteModal";
 import { ClienteDelPedido } from "@/components/ventas/cliente-del-pedido";
 import { NuevaVentaCargando } from "@/components/ventas/nueva-venta-cargando";
 import { ReservaEncargoModal } from "@/components/ventas/reserva-encargo-modal";
+import { RevisionPrecargaVenta } from "@/components/ventas/revision-precarga-venta";
 import { useReservasEncargo } from "@/hooks/useReservasEncargo";
 import {
   calcularPlanCuotas,
@@ -70,7 +71,11 @@ import {
   stockVisible,
   type ReservaEncargo,
 } from "@/lib/reservaEncargo";
-import { dependenciasPrecargaVenta } from "@/lib/ventaPrecarga";
+import {
+  armarRevisionPrecarga,
+  dependenciasPrecargaVenta,
+  parsearItemsPrecarga,
+} from "@/lib/ventaPrecarga";
 import { consultarPromosActivas } from "@/lib/promoNube";
 import {
   calcularDescuentoPromo,
@@ -427,25 +432,25 @@ export default function NuevaVentaPage() {
   // Fase 33 / B3: deep link desde el catálogo. Precarga una sola vez los
   // productos (uno o varios) y, si viene, el cliente. No pisa un carrito
   // que ya exista.
-  const itemsUrlPrecarga = useMemo(() => {
-    if (!itemsUrl) return [] as Array<{ productoId: string; cantidad: number }>;
-    return itemsUrl
-      .split(",")
-      .slice(0, 20)
-      .map((parte) => {
-        const [id, cantidadCruda] = parte.split(":");
-        return {
-          productoId: (id ?? "").trim(),
-          cantidad: Math.trunc(Number(cantidadCruda)),
-        };
-      })
-      .filter(
-        (item) =>
-          esUuid(item.productoId) &&
-          item.cantidad >= 1 &&
-          item.cantidad <= 99,
-      );
-  }, [itemsUrl]);
+  const itemsUrlParseo = useMemo(
+    () => parsearItemsPrecarga(itemsUrl),
+    [itemsUrl],
+  );
+  const itemsUrlPrecarga = itemsUrlParseo.items;
+
+  // R1/R2: vista previa de los productos del enlace `?items=`. Se calcula en
+  // vivo (stock visible + reservas) y no toca el carrito hasta "Cargar venta".
+  const revisionPrecarga = useMemo(
+    () =>
+      armarRevisionPrecarga({
+        items: itemsUrlPrecarga,
+        productos,
+        reservas: reservasEncargo,
+        precioUnitarioDe: (producto) =>
+          precioOfertaDe(producto) ?? precioParaVenta(producto),
+      }),
+    [itemsUrlPrecarga, productos, reservasEncargo, precioOfertaDe],
+  );
 
   const dependenciasPrecarga = useMemo(
     () =>
@@ -459,6 +464,7 @@ export default function NuevaVentaPage() {
   const [precargaLista, setPrecargaLista] = useState(
     !dependenciasPrecarga.hay,
   );
+  const [revisionPendiente, setRevisionPendiente] = useState(false);
 
   useEffect(() => {
     if (precargaHecha.current) return;
@@ -481,6 +487,15 @@ export default function NuevaVentaPage() {
       : null;
 
     if (clienteValido) setClienteId(clienteValido.id);
+
+    // R2: con `?items=` no se puebla el carrito todavía. Primero se muestra
+    // la vista de revisión; "Cargar venta" es la que aplica el pedido.
+    if (itemsUrlPrecarga.length > 0) {
+      setRevisionPendiente(true);
+      precargaHecha.current = true;
+      setPrecargaLista(true);
+      return;
+    }
 
     // B3: items=<id>:<qty>,… o producto_id (+cantidad).
     const pedidos =
@@ -568,6 +583,115 @@ export default function NuevaVentaPage() {
     montoUrl,
     esPrestamo,
   ]);
+
+  // R2: recién acá, al tocar "Cargar venta", se puebla el carrito con las
+  // cantidades aplicables. Si el faltante está cubierto por reservas vigentes
+  // del producto, se marcan para esta venta (se convierten al confirmar).
+  const cargarRevisionPrecarga = () => {
+    const lineas = revisionPrecarga.lineas.filter(
+      (linea) => linea.estado !== "no_encontrado",
+    );
+
+    const reservasParaLaVenta: ReservaEncargo[] = [];
+    const reservadasPorProducto = new Map<string, number>();
+    for (const linea of lineas) {
+      const visible = stockVisiblePorProducto.get(linea.productoId) ?? 0;
+      let faltan = Math.min(linea.cantidadPedida, 99) - visible;
+      if (faltan <= 0) continue;
+      const candidatas = reservasVigentes
+        .filter((reserva) => reserva.producto_id === linea.productoId)
+        .sort(
+          (a, b) =>
+            Date.parse(a.vence_en || "") - Date.parse(b.vence_en || ""),
+        );
+      for (const reserva of candidatas) {
+        if (faltan <= 0) break;
+        reservasParaLaVenta.push(reserva);
+        const cantidad = Math.max(
+          0,
+          Math.trunc(Number(reserva.cantidad) || 0),
+        );
+        reservadasPorProducto.set(
+          reserva.producto_id,
+          (reservadasPorProducto.get(reserva.producto_id) ?? 0) + cantidad,
+        );
+        faltan -= cantidad;
+      }
+    }
+
+    const nuevos: ItemCarrito[] = [];
+    for (const linea of lineas) {
+      const producto = productoPorId.get(linea.productoId);
+      if (!producto) continue;
+      const visible = stockVisiblePorProducto.get(linea.productoId) ?? 0;
+      const cantidad = Math.min(
+        linea.cantidadPedida,
+        visible + (reservadasPorProducto.get(linea.productoId) ?? 0),
+        99,
+      );
+      if (cantidad <= 0) continue;
+      nuevos.push({
+        productoId: producto.id,
+        nombre: producto.nombre,
+        precioUnitario: precioOfertaDe(producto) ?? precioParaVenta(producto),
+        cantidad,
+      });
+    }
+
+    if (reservasParaLaVenta.length > 0) {
+      setReservasEnVenta((actuales) => {
+        const siguientes = new Set(actuales);
+        for (const reserva of reservasParaLaVenta) siguientes.add(reserva.id);
+        return Array.from(siguientes);
+      });
+    }
+
+    if (nuevos.length > 0) {
+      setItems((previos) => (previos.length > 0 ? previos : nuevos));
+      toast({
+        title:
+          nuevos.length === 1 ? "Producto precargado" : "Productos precargados",
+        description:
+          nuevos.length === 1
+            ? `${nuevos[0].nombre} ya está en el carrito.`
+            : `${nuevos.length} productos ya están en el carrito.`,
+        tone: "success",
+      });
+    } else {
+      toast({
+        title: "No hay productos disponibles",
+        description:
+          "Revisá el stock visible o reservá por encargo antes de cargar la venta.",
+        tone: "error",
+      });
+    }
+
+    // B3: si el link trae un plan acordado, se precarga editable.
+    if (
+      !esPrestamo &&
+      cuotasUrl >= 1 &&
+      cuotasUrl <= 48 &&
+      Number.isFinite(montoUrl) &&
+      montoUrl > 0
+    ) {
+      setPlanManual(true);
+      setCantidadCuotas(clampCuotas(cuotasUrl));
+      setMontoManual(String(Math.round(montoUrl)));
+      setUsarPlan(false);
+    } else if (nuevos.length === 1 && nuevos[0].cantidad === 1) {
+      const producto = productoPorId.get(nuevos[0].productoId);
+      if (producto && planParaVenta(producto)) setUsarPlan(true);
+    }
+
+    setRevisionPendiente(false);
+    setPaso(clienteId ? 2 : 1);
+  };
+
+  const descartarRevisionPrecarga = () => {
+    setRevisionPendiente(false);
+    setReservasEnVenta([]);
+    setPaso(1);
+  };
 
   const subtotalProductos = useMemo(
     () =>
@@ -1022,6 +1146,27 @@ export default function NuevaVentaPage() {
     router.push("/ventas");
   };
 
+  const modalReservaEncargo = (
+    <ReservaEncargoModal
+      open={productoParaReservar !== null}
+      onClose={() => setProductoParaReservar(null)}
+      producto={
+        productoParaReservar
+          ? {
+              id: productoParaReservar.id,
+              nombre: productoParaReservar.nombre,
+            }
+          : null
+      }
+      negocioId={acceso?.negocioId ?? null}
+      stockVisibleActual={
+        productoParaReservar
+          ? (stockVisiblePorProducto.get(productoParaReservar.id) ?? 0)
+          : null
+      }
+    />
+  );
+
   // La guarda va después de todos los hooks: si el plan está vencido o sin
   // saldo no montamos el formulario ni disparamos los datos de la venta.
   if (bloqueado) {
@@ -1044,6 +1189,31 @@ export default function NuevaVentaPage() {
 
   if (!precargaLista) {
     return <NuevaVentaCargando />;
+  }
+
+  // R2: el enlace `?items=` aterriza acá, antes del Paso 1. No se cargó nada
+  // todavía: la dueña/revendedora decide entre cargar la venta o reservar.
+  if (revisionPendiente) {
+    return (
+      <div className="min-w-0 space-y-6 overflow-x-clip pb-8">
+        <PageHeader
+          backHref="/ventas"
+          eyebrow="Operaciones"
+          title="Nueva venta"
+          subtitle="Revisá el pedido del enlace antes de cargar la venta."
+        />
+        <RevisionPrecargaVenta
+          revision={revisionPrecarga}
+          onCargar={cargarRevisionPrecarga}
+          onReservar={(productoId) => {
+            const producto = productoPorId.get(productoId);
+            if (producto) setProductoParaReservar(producto);
+          }}
+          onDescartar={descartarRevisionPrecarga}
+        />
+        {modalReservaEncargo}
+      </div>
+    );
   }
 
   return (
@@ -2293,24 +2463,7 @@ export default function NuevaVentaPage() {
         onCreado={alCrearProducto}
       />
 
-      <ReservaEncargoModal
-        open={productoParaReservar !== null}
-        onClose={() => setProductoParaReservar(null)}
-        producto={
-          productoParaReservar
-            ? {
-                id: productoParaReservar.id,
-                nombre: productoParaReservar.nombre,
-              }
-            : null
-        }
-        negocioId={acceso?.negocioId ?? null}
-        stockVisibleActual={
-          productoParaReservar
-            ? (stockVisiblePorProducto.get(productoParaReservar.id) ?? 0)
-            : null
-        }
-      />
+      {modalReservaEncargo}
 
       <PlanUpgradeModal
         open={planProAbierto}
