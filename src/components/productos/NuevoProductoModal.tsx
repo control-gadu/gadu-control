@@ -307,7 +307,7 @@ export function NuevoProductoModal({
   const guardadaLocalLoteRef = useRef(false);
   const avisoOrientacionLoteRef = useRef(false);
   const [error, setError] = useState("");
-  const [guardando, setGuardando] = useState(false);
+  const [guardando, setGuardando] = useState<false | "validando" | "guardando">(false);
 
   const costoNumero = numeroDe(costo);
   const ventaNumero = numeroDe(precioVenta);
@@ -436,7 +436,7 @@ export function NuevoProductoModal({
   };
 
   const ocupado =
-    guardando ||
+    guardando !== false ||
     subiendoFoto ||
     Boolean(fotoEnEdicion) ||
     cargandoFoto !== null;
@@ -747,7 +747,7 @@ export function NuevoProductoModal({
     }
 
     setError("");
-    setGuardando(true);
+    setGuardando("validando");
 
     const existentesPorColor = new Map(
       (producto?.variantes ?? []).map((variante) => [
@@ -794,6 +794,7 @@ export function NuevoProductoModal({
       foto_actualizada_en: fotoActualizadaEn,
     };
 
+    setGuardando("guardando");
     try {
       const guardado = producto
         ? await actualizarProductoLocal(producto.id, datos)
@@ -862,16 +863,18 @@ export function NuevoProductoModal({
           <Button
             type="submit"
             form="form-producto"
-            loading={guardando}
+            loading={guardando !== false}
             disabled={ocupado}
           >
-            {guardando
-              ? "Guardando…"
-              : subiendoFoto
-                ? "Subiendo foto…"
-                : esEdicion
-                  ? "Guardar cambios"
-                  : "Agregar al catálogo"}
+            {guardando === "validando"
+              ? "Validando…"
+              : guardando === "guardando"
+                ? "Guardando…"
+                : subiendoFoto
+                  ? "Subiendo foto…"
+                  : esEdicion
+                    ? "Guardar cambios"
+                    : "Agregar al catálogo"}
           </Button>
         </div>
       }
