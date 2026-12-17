@@ -44,6 +44,8 @@ test("las rutas públicas se pueden abrir sin sesión", () => {
     "/demo",
     // APIs sin cookie: el route valida secreto/firma o es pública por diseño.
     "/api/gadu/entitlement-turnos",
+    // Cron diario de mantenimiento (Tramo C1): el route exige CRON_SECRET.
+    "/api/cron/mantenimiento",
     "/api/catalogo/eventos/couture-boutique",
   ]) {
     assert.equal(esRutaPublica(ruta), true, `esperaba pública: ${ruta}`);
@@ -61,6 +63,8 @@ test("una ruta que empieza como el catálogo o la invitación pero no lo es sigu
     // No abrir todo el árbol de APIs por agregar un endpoint público.
     "/api/superadmin/demo",
     "/api/gadu/otro-endpoint",
+    "/api/cron/otro",
+    "/api/cron/mantenimiento/otro",
     "/api/catalogo/eventos",
     "/api/catalogo/otro",
   ]) {

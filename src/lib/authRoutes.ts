@@ -33,6 +33,9 @@ export const RUTAS_PUBLICAS: readonly string[] = [
   // Endpoint server-to-server del puente Turnos: la autorización vive en el
   // route (secreto + HMAC), no en la cookie de sesión de Control.
   "/api/gadu/entitlement-turnos",
+  // Tramo C1: cron diario de mantenimiento. El route valida
+  // `Authorization: Bearer <CRON_SECRET>` (fail-closed); no usa cookie.
+  "/api/cron/mantenimiento",
 ];
 
 /** Prefijos públicos (el callback de OAuth, los iconos, el catálogo y las invitaciones). */

@@ -32,3 +32,17 @@ test("la API pública de eventos queda fuera del login sin abrir el resto del ca
   assert.match(route, /export async function GET/);
   assert.match(route, /catalogo_eventos_activos/);
 });
+
+test("el cron diario es público sólo en su ruta exacta y autoriza con CRON_SECRET", () => {
+  assert.equal(esRutaPublica("/api/cron/mantenimiento"), true);
+  assert.equal(esRutaPublica("/api/cron"), false);
+  assert.equal(esRutaPublica("/api/cron/otro"), false);
+  assert.equal(esRutaPublica("/api/cron/mantenimiento/otro"), false);
+  assert.equal(esRutaPublica("/api/cron/mantenimiento/"), true);
+
+  const route = leer("src/app/api/cron/mantenimiento/route.ts");
+  assert.match(route, /export async function GET/);
+  assert.match(route, /process\.env\.CRON_SECRET/);
+  assert.match(route, /autorizacionCronValida/);
+  assert.match(route, /process\.env\.SUPABASE_SERVICE_ROLE_KEY/);
+});

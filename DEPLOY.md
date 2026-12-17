@@ -140,6 +140,40 @@ trata como `null` y **oculta** los enlaces correspondientes (no inventa rutas):
 
 El build las inlinea: después de cambiarlas hay que redeployar.
 
+### 2.4 Cron diario de mantenimiento (Tramo C1)
+
+`vercel.json` programa `GET /api/cron/mantenimiento` todos los días a las
+`0 7 * * *` (UTC; 04:00 en Argentina). El endpoint ejecuta, con
+`service_role`, tres tareas existentes: barrido de Founders temporales
+vencidos, cierre de créditos Pro vencidos y consolidación de referidos
+(`p_limit: 200`).
+
+1. Generá un secreto aleatorio, por ejemplo `openssl rand -hex 32`.
+2. En Vercel → **Settings → Environment Variables** agregá `CRON_SECRET` en
+   **Production** (sin prefijo `NEXT_PUBLIC_`). Verificá también
+   `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` (sólo servidor).
+3. Hacé **Redeploy**. Vercel Cron manda automáticamente
+   `Authorization: Bearer <CRON_SECRET>`.
+
+Sin `CRON_SECRET` el route responde `503`; con header ausente o incorrecto,
+`401`. Si alguna RPC falla, sigue con las demás y responde `500`; si las tres
+terminan bien, `200` con los conteos. La respuesta nunca incluye secretos ni
+datos de negocios.
+
+Para probarlo a mano:
+
+```powershell
+# Sin header: debe responder 401
+curl.exe -i "https://TU-APP.vercel.app/api/cron/mantenimiento"
+
+# Con el secreto cargado en la terminal (nunca escribirlo en el repo)
+curl.exe -i -H "Authorization: Bearer $env:CRON_SECRET" "https://TU-APP.vercel.app/api/cron/mantenimiento"
+```
+
+> El cron no requiere migración SQL nueva: las tres RPC ya existen y sólo
+> `service_role` puede ejecutarlas. No se corre en local salvo que se seteen
+> las variables; contra Supabase remoto, ejecutar sólo desde Vercel.
+
 ---
 
 ## 3. GitHub
