@@ -75,6 +75,7 @@ import {
   armarRevisionPrecarga,
   dependenciasPrecargaVenta,
   parsearItemsPrecarga,
+  planificarCargaRevisionPrecarga,
 } from "@/lib/ventaPrecarga";
 import { consultarPromosActivas } from "@/lib/promoNube";
 import {
@@ -584,64 +585,31 @@ export default function NuevaVentaPage() {
     esPrestamo,
   ]);
 
-  // R2: recién acá, al tocar "Cargar venta", se puebla el carrito con las
-  // cantidades aplicables. Si el faltante está cubierto por reservas vigentes
-  // del producto, se marcan para esta venta (se convierten al confirmar).
+  // R2/R3: recién acá, al tocar "Cargar venta", se puebla el carrito. El
+  // faltante que cubren reservas vigentes se agrega a `reservasEnVenta` para
+  // que el stock visible alcance; al confirmar, esas reservas se convierten.
   const cargarRevisionPrecarga = () => {
-    const lineas = revisionPrecarga.lineas.filter(
-      (linea) => linea.estado !== "no_encontrado",
-    );
-
-    const reservasParaLaVenta: ReservaEncargo[] = [];
-    const reservadasPorProducto = new Map<string, number>();
-    for (const linea of lineas) {
-      const visible = stockVisiblePorProducto.get(linea.productoId) ?? 0;
-      let faltan = Math.min(linea.cantidadPedida, 99) - visible;
-      if (faltan <= 0) continue;
-      const candidatas = reservasVigentes
-        .filter((reserva) => reserva.producto_id === linea.productoId)
-        .sort(
-          (a, b) =>
-            Date.parse(a.vence_en || "") - Date.parse(b.vence_en || ""),
-        );
-      for (const reserva of candidatas) {
-        if (faltan <= 0) break;
-        reservasParaLaVenta.push(reserva);
-        const cantidad = Math.max(
-          0,
-          Math.trunc(Number(reserva.cantidad) || 0),
-        );
-        reservadasPorProducto.set(
-          reserva.producto_id,
-          (reservadasPorProducto.get(reserva.producto_id) ?? 0) + cantidad,
-        );
-        faltan -= cantidad;
-      }
-    }
+    const plan = planificarCargaRevisionPrecarga({
+      lineas: revisionPrecarga.lineas,
+      reservas: reservasVigentes,
+    });
 
     const nuevos: ItemCarrito[] = [];
-    for (const linea of lineas) {
-      const producto = productoPorId.get(linea.productoId);
+    for (const item of plan.items) {
+      const producto = productoPorId.get(item.productoId);
       if (!producto) continue;
-      const visible = stockVisiblePorProducto.get(linea.productoId) ?? 0;
-      const cantidad = Math.min(
-        linea.cantidadPedida,
-        visible + (reservadasPorProducto.get(linea.productoId) ?? 0),
-        99,
-      );
-      if (cantidad <= 0) continue;
       nuevos.push({
         productoId: producto.id,
         nombre: producto.nombre,
         precioUnitario: precioOfertaDe(producto) ?? precioParaVenta(producto),
-        cantidad,
+        cantidad: item.cantidad,
       });
     }
 
-    if (reservasParaLaVenta.length > 0) {
+    if (plan.reservasEnVenta.length > 0) {
       setReservasEnVenta((actuales) => {
         const siguientes = new Set(actuales);
-        for (const reserva of reservasParaLaVenta) siguientes.add(reserva.id);
+        for (const id of plan.reservasEnVenta) siguientes.add(id);
         return Array.from(siguientes);
       });
     }

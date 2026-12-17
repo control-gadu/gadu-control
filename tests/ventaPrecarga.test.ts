@@ -3,12 +3,17 @@ import assert from "node:assert/strict";
 
 import {
   armarRevisionPrecarga,
+  cantidadCargableDeLinea,
   dependenciasPrecargaVenta,
   normalizarItemsPrecarga,
   parsearItemsPrecarga,
+  planificarCargaRevisionPrecarga,
   type ProductoRevision,
 } from "../src/lib/ventaPrecarga.ts";
-import type { ReservaEncargo } from "../src/lib/reservaEncargo.ts";
+import {
+  stockVisible,
+  type ReservaEncargo,
+} from "../src/lib/reservaEncargo.ts";
 
 /**
  * Tramo 2: el deep link de /ventas/nueva no debe esperar la lista de clientes
@@ -357,4 +362,185 @@ test("armarRevisionPrecarga sin items devuelve una revisión vacía", () => {
     subtotal: 0,
   });
   assert.equal(revision.hayParaCargar, false);
+});
+
+/* -------------------------------------------------------------------------- */
+/* R3 — Reservas desde la revisión previa y flujo Reservar → Cargar venta     */
+/* -------------------------------------------------------------------------- */
+
+test("R3: reservar actualiza en vivo stock visible, reservado y estado de la fila", () => {
+  const productos = [productoRevision({ stock_actual: 3 })];
+  const items = `${UUID_A}:2`;
+
+  const antes = armarRevisionPrecarga({
+    items,
+    productos,
+    reservas: [],
+    ahora: AHORA,
+  });
+  assert.equal(antes.lineas[0]?.stockVisible, 3);
+  assert.equal(antes.lineas[0]?.reservado, 0);
+  assert.equal(antes.lineas[0]?.estado, "ok");
+  assert.equal(cantidadCargableDeLinea(antes.lineas[0]!), 2);
+
+  // Misma revisión (mismos productos/items) con la reserva recién creada.
+  const reserva = reservaDe({ id: "r3", cantidad: 2 });
+  const despues = armarRevisionPrecarga({
+    items,
+    productos,
+    reservas: [reserva],
+    ahora: AHORA,
+  });
+  assert.equal(despues.lineas[0]?.stockVisible, 1);
+  assert.equal(despues.lineas[0]?.reservado, 2);
+  assert.equal(despues.lineas[0]?.cantidadAplicable, 1);
+  assert.equal(despues.lineas[0]?.estado, "ajustada");
+  assert.equal(cantidadCargableDeLinea(despues.lineas[0]!), 2);
+  assert.equal(despues.hayParaCargar, true);
+  // Sigue sin tocar el stock real.
+  assert.equal(productos[0]?.stock_actual, 3);
+});
+
+test("R3: planificarCargaRevisionPrecarga usa reservas vigentes que cubren el faltante", () => {
+  const productos = [
+    productoRevision({ id: UUID_A, stock_actual: 5 }),
+    productoRevision({ id: UUID_B, stock_actual: 4, precio_venta: 500 }),
+  ];
+  const reservas = [
+    reservaDe({
+      id: "r-temprana",
+      producto_id: UUID_A,
+      cantidad: 2,
+      vence_en: "2026-12-17T15:00:00.000Z",
+    }),
+    reservaDe({
+      id: "r-tarde",
+      producto_id: UUID_A,
+      cantidad: 1,
+      vence_en: "2026-12-17T16:00:00.000Z",
+    }),
+    reservaDe({
+      id: "r-nunca",
+      producto_id: UUID_A,
+      cantidad: 2,
+      vence_en: "2026-12-17T18:00:00.000Z",
+    }),
+    reservaDe({
+      id: "r-vencida",
+      producto_id: UUID_A,
+      cantidad: 9,
+      vence_en: "2026-12-17T11:00:00.000Z",
+    }),
+    reservaDe({
+      id: "r-B",
+      producto_id: UUID_B,
+      cantidad: 1,
+      vence_en: "2026-12-17T17:00:00.000Z",
+    }),
+  ];
+
+  const revision = armarRevisionPrecarga({
+    items: `${UUID_A}:3,${UUID_B}:1,${UUID_C}:2`,
+    productos,
+    reservas,
+    ahora: AHORA,
+  });
+  // A: visible 0, reservado 5 (sólo las 3 vigentes). B: visible 3, reservado 1.
+  assert.equal(revision.lineas[0]?.stockVisible, 0);
+  assert.equal(revision.lineas[0]?.reservado, 5);
+  assert.equal(revision.lineas[1]?.stockVisible, 3);
+  assert.equal(revision.lineas[2]?.estado, "no_encontrado");
+
+  const plan = planificarCargaRevisionPrecarga({
+    lineas: revision.lineas,
+    reservas,
+    ahora: AHORA,
+  });
+
+  // A necesita 3: se usan las 2 que vencen antes + 1 y se detiene antes de la
+  // tercera (ya cubrió el faltante). B no necesita reserva. La no encontrada
+  // no entra. La vencida se ignora.
+  assert.deepEqual(plan.reservasEnVenta, ["r-temprana", "r-tarde"]);
+  assert.deepEqual(plan.items, [
+    { productoId: UUID_A, cantidad: 3, reservasIds: ["r-temprana", "r-tarde"] },
+    { productoId: UUID_B, cantidad: 1, reservasIds: [] },
+  ]);
+});
+
+test("R3: sin reservas o con faltante parcial, Cargar venta no inventa unidades", () => {
+  const productos = [productoRevision({ stock_actual: 2 })];
+  const sinReservas = armarRevisionPrecarga({
+    items: `${UUID_A}:4`,
+    productos,
+    ahora: AHORA,
+  });
+  const planSin = planificarCargaRevisionPrecarga({
+    lineas: sinReservas.lineas,
+    reservas: [],
+    ahora: AHORA,
+  });
+  assert.deepEqual(planSin.reservasEnVenta, []);
+  assert.deepEqual(planSin.items, [
+    { productoId: UUID_A, cantidad: 2, reservasIds: [] },
+  ]);
+
+  const reservas = [reservaDe({ id: "r-parcial", cantidad: 1 })];
+  const conReserva = armarRevisionPrecarga({
+    items: `${UUID_A}:4`,
+    productos,
+    reservas,
+    ahora: AHORA,
+  });
+  const planParcial = planificarCargaRevisionPrecarga({
+    lineas: conReserva.lineas,
+    reservas,
+    ahora: AHORA,
+  });
+  assert.deepEqual(planParcial.reservasEnVenta, ["r-parcial"]);
+  assert.deepEqual(planParcial.items, [
+    { productoId: UUID_A, cantidad: 2, reservasIds: ["r-parcial"] },
+  ]);
+});
+
+test("R3: Reservar → Cargar venta → confirmar convierte la reserva sin doble descuento", () => {
+  const stockInicial = 3;
+  const producto = { id: UUID_A, stock_actual: stockInicial };
+  const items = `${UUID_A}:2`;
+  const reserva = reservaDe({ id: "r-venta", cantidad: 2 });
+
+  // 1. Revisión luego de reservar: el stock visible cae a 1 y hay 2 reservadas.
+  const revision = armarRevisionPrecarga({
+    items,
+    productos: [productoRevision({ stock_actual: stockInicial })],
+    reservas: [reserva],
+    ahora: AHORA,
+  });
+  assert.equal(revision.lineas[0]?.stockVisible, 1);
+  assert.equal(revision.lineas[0]?.reservado, 2);
+
+  // 2. Cargar venta agrega el ID de la reserva que cubre el faltante.
+  const plan = planificarCargaRevisionPrecarga({
+    lineas: revision.lineas,
+    reservas: [reserva],
+    ahora: AHORA,
+  });
+  assert.deepEqual(plan.reservasEnVenta, ["r-venta"]);
+  assert.equal(plan.items[0]?.cantidad, 2);
+
+  // 3. La venta descuenta 2 del stock real: 3 - 2 = 1.
+  const productoTrasVenta = { ...producto, stock_actual: stockInicial - 2 };
+
+  // 4. Al convertir la reserva usada (mismo camino que confirmarVenta), ya no
+  // vuelve a restarse del stock visible: queda 1, no 0 (ni negativo).
+  const convertida: ReservaEncargo = {
+    ...reserva,
+    estado: "convertida",
+    venta_id: "venta-1",
+  };
+  assert.equal(
+    stockVisible(productoTrasVenta, [convertida], AHORA),
+    1,
+  );
+  // Si la reserva hubiera quedado vigente, se descontaría dos veces.
+  assert.equal(stockVisible(productoTrasVenta, [reserva], AHORA), 0);
 });

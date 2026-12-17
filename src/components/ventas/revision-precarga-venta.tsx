@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { formatMoney } from "@/lib/format";
 import {
   MAX_ITEMS_PRECARGA,
+  cantidadCargableDeLinea,
   type EstadoLineaRevision,
   type RevisionPrecargaVenta as RevisionPrecargaVentaDatos,
 } from "@/lib/ventaPrecarga";
@@ -51,6 +52,31 @@ export function RevisionPrecargaVenta({
   onDescartar,
 }: RevisionPrecargaVentaProps) {
   const { lineas, totales } = revision;
+  // R3: "A cargar" incluye las reservas vigentes que van a cubrir el faltante.
+  // El cargador de la página las agrega a `reservasEnVenta` al confirmar.
+  const unidadesCargables = lineas.reduce(
+    (total, linea) => total + cantidadCargableDeLinea(linea),
+    0,
+  );
+  const subtotalCargable =
+    Math.round(
+      lineas.reduce(
+        (total, linea) =>
+          total +
+          Math.round(
+            linea.precioUnitario *
+              cantidadCargableDeLinea(linea) *
+              100,
+          ) /
+            100,
+        0,
+      ) * 100,
+    ) / 100;
+  const avisosReales = lineas.filter(
+    (linea) =>
+      linea.estado === "no_encontrado" ||
+      cantidadCargableDeLinea(linea) < linea.cantidadPedida,
+  ).length;
 
   return (
     <Card>
@@ -75,6 +101,7 @@ export function RevisionPrecargaVenta({
             const sinProducto = linea.estado === "no_encontrado";
             const seAjusta = linea.estado === "ajustada";
             const sinStock = linea.estado === "sin_stock";
+            const cantidadCargable = cantidadCargableDeLinea(linea);
             return (
               <li key={linea.productoId} className="space-y-2 p-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -118,7 +145,7 @@ export function RevisionPrecargaVenta({
                         Pedido: <strong>{linea.cantidadPedida}</strong>
                       </span>
                       <span>
-                        A cargar: <strong>{linea.cantidadAplicable}</strong>
+                        A cargar: <strong>{cantidadCargable}</strong>
                       </span>
                       <span>
                         Stock visible: <strong>{linea.stockVisible}</strong>
@@ -157,9 +184,9 @@ export function RevisionPrecargaVenta({
                       strokeWidth={2}
                       aria-hidden="true"
                     />
-                    Se pidieron {linea.cantidadPedida} unidades y el stock
-                    visible alcanza para {linea.cantidadAplicable}. Se va a
-                    cargar {linea.cantidadAplicable}.
+                    {cantidadCargable >= linea.cantidadPedida
+                      ? `El stock visible no alcanza, pero las ${linea.reservado} unidades reservadas completan el pedido. Al cargar la venta se usan automáticamente.`
+                      : `Se pidieron ${linea.cantidadPedida} unidades y entre el stock visible y las reservas alcanza para ${cantidadCargable}. Se va a cargar ${cantidadCargable}.`}
                   </p>
                 ) : null}
                 {sinStock ? (
@@ -170,7 +197,11 @@ export function RevisionPrecargaVenta({
                       aria-hidden="true"
                     />
                     {linea.reservado > 0
-                      ? `No hay stock visible: hay ${linea.reservado} reservado(s). Si cargás la venta se usa la reserva disponible.`
+                      ? `No hay stock visible: hay ${linea.reservado} reservado(s). Al cargar la venta se usa la reserva disponible${
+                          cantidadCargable < linea.cantidadPedida
+                            ? ` (alcanza para ${cantidadCargable} de ${linea.cantidadPedida})`
+                            : ""
+                        }.`
                       : "No hay stock visible para este producto."}
                   </p>
                 ) : null}
@@ -209,20 +240,20 @@ export function RevisionPrecargaVenta({
         <div className="flex flex-wrap items-end justify-between gap-3 border-t border-line pt-3">
           <div className="text-sm text-ink-2">
             <p>
-              {totales.unidadesAplicables} de {totales.unidadesPedidas}{" "}
-              unidades listas para cargar.
+              {unidadesCargables} de {totales.unidadesPedidas} unidades listas
+              para cargar.
             </p>
-            {totales.conAviso > 0 ? (
+            {avisosReales > 0 ? (
               <p className="mt-0.5 text-xs text-amber">
-                {totales.conAviso} producto
-                {totales.conAviso === 1 ? "" : "s"} con aviso.
+                {avisosReales} producto
+                {avisosReales === 1 ? "" : "s"} con aviso.
               </p>
             ) : null}
           </div>
           <div className="text-right">
             <p className="text-xs text-ink-3">Total estimado</p>
             <p className="text-xl font-semibold tabular text-ink">
-              {formatMoney(totales.subtotal)}
+              {formatMoney(subtotalCargable)}
             </p>
           </div>
         </div>

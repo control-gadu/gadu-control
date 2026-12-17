@@ -229,6 +229,24 @@ function centavos(valor: number): number {
 }
 
 /**
+ * Unidades que se van a cargar al pulsar "Cargar venta" teniendo en cuenta
+ * stock visible + reservas vigentes del producto. Las reservas que cubren el
+ * pedido se agregan a `reservasEnVenta` automáticamente (ver
+ * `planificarCargaRevisionPrecarga`).
+ */
+export function cantidadCargableDeLinea(
+  linea: Pick<
+    LineaRevisionPrecarga,
+    "cantidadPedida" | "stockVisible" | "reservado"
+  >,
+): number {
+  const pedido = Math.max(0, Math.trunc(Number(linea.cantidadPedida) || 0));
+  const visible = Math.max(0, Math.trunc(Number(linea.stockVisible) || 0));
+  const reservado = Math.max(0, Math.trunc(Number(linea.reservado) || 0));
+  return Math.min(pedido, visible + reservado, MAX_CANTIDAD_PRECARGA);
+}
+
+/**
  * Arma la vista previa de los productos de un enlace `?items=` SIN poblar el
  * carrito ni mutar productos/reservas:
  * - `cantidadAplicable = min(cantidadPedida, stockVisible, 99)`;
@@ -339,7 +357,97 @@ export function armarRevisionPrecarga<T extends ProductoRevision>(
     hayParaCargar: lineas.some(
       (linea) =>
         linea.estado !== "no_encontrado" &&
-        (linea.cantidadAplicable > 0 || linea.reservado > 0),
+        cantidadCargableDeLinea(linea) > 0,
     ),
   };
+}
+
+export interface ItemCargaRevisionPrecarga {
+  productoId: string;
+  cantidad: number;
+  /** Reservas vigentes que se usan para cubrir el faltante de esta fila. */
+  reservasIds: string[];
+}
+
+export interface PlanCargaRevisionPrecarga {
+  items: ItemCargaRevisionPrecarga[];
+  /** IDs que deben agregarse a `reservasEnVenta` antes de confirmar la venta. */
+  reservasEnVenta: string[];
+}
+
+/**
+ * R3 — "Reservar → Cargar venta".
+ *
+ * Para cada fila toma el stock visible y, si no alcanza para la cantidad
+ * pedida, suma reservas VIGENTES de ese producto (primero las que vencen
+ * antes). Devuelve las cantidades a cargar y los IDs que el llamador debe
+ * agregar a `reservasEnVenta`: al confirmar, esas reservas se convierten en
+ * venta y dejan de restar stock visible (sin doble descuento).
+ *
+ * No muta las reservas ni las filas.
+ */
+export function planificarCargaRevisionPrecarga({
+  lineas,
+  reservas = [],
+  ahora = Date.now(),
+}: {
+  lineas: readonly LineaRevisionPrecarga[];
+  reservas?: readonly ReservaEncargo[] | null;
+  ahora?: MomentoReserva;
+}): PlanCargaRevisionPrecarga {
+  const lista = Array.isArray(lineas) ? lineas : [];
+  const vigentes = (Array.isArray(reservas) ? reservas : []).filter(
+    (reserva) =>
+      reserva !== null &&
+      typeof reserva === "object" &&
+      estadoReserva(reserva, ahora) === "vigente",
+  );
+
+  const usadas = new Set<string>();
+  const items: ItemCargaRevisionPrecarga[] = [];
+
+  for (const linea of lista) {
+    if (!linea || linea.estado === "no_encontrado") continue;
+    const pedido = Math.min(
+      Math.max(0, Math.trunc(linea.cantidadPedida)),
+      MAX_CANTIDAD_PRECARGA,
+    );
+    if (pedido <= 0) continue;
+
+    let disponible = Math.max(0, Math.trunc(linea.stockVisible));
+    const ids: string[] = [];
+
+    if (disponible < pedido) {
+      const candidatas = vigentes
+        .filter((reserva) => reserva.producto_id === linea.productoId)
+        .sort((a, b) => {
+          const va = Date.parse(a.vence_en);
+          const vb = Date.parse(b.vence_en);
+          return (
+            (Number.isFinite(va) ? va : Number.MAX_SAFE_INTEGER) -
+            (Number.isFinite(vb) ? vb : Number.MAX_SAFE_INTEGER)
+          );
+        });
+
+      for (const reserva of candidatas) {
+        if (disponible >= pedido) break;
+        if (usadas.has(reserva.id)) continue;
+        const cantidad = Math.max(
+          0,
+          Math.trunc(Number(reserva.cantidad) || 0),
+        );
+        if (cantidad <= 0) continue;
+        ids.push(reserva.id);
+        usadas.add(reserva.id);
+        disponible += cantidad;
+      }
+    }
+
+    const cantidad = Math.min(pedido, disponible, MAX_CANTIDAD_PRECARGA);
+    if (cantidad > 0) {
+      items.push({ productoId: linea.productoId, cantidad, reservasIds: ids });
+    }
+  }
+
+  return { items, reservasEnVenta: Array.from(usadas) };
 }

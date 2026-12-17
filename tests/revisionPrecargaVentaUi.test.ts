@@ -35,7 +35,7 @@ test("existe la pantalla de revisión con los textos y acciones pedidos", () => 
   assert.match(componente, /Stock visible:/);
   assert.match(componente, /Reservado:/);
   assert.match(componente, /cantidadPedida/);
-  assert.match(componente, /cantidadAplicable/);
+  assert.match(componente, /cantidadCargableDeLinea/);
   assert.match(componente, /precioUnitario/);
   assert.match(componente, /subtotal/);
   assert.match(componente, /onReservar\(/);
@@ -91,7 +91,8 @@ test("Cargar venta recién ahí puebla items y avanza según el cliente", () => 
   assert.match(cuerpo, /setPlanManual\(true\)/);
   // Se usan reservas vigentes si falta stock visible para cubrir el pedido.
   assert.match(cuerpo, /reservasVigentes/);
-  assert.match(cuerpo, /faltan/);
+  assert.match(cuerpo, /planificarCargaRevisionPrecarga\(/);
+  assert.match(cuerpo, /plan\.reservasEnVenta/);
 });
 
 test("la revisión se renderiza antes del formulario y ofrece reservar y descartar", () => {
@@ -102,4 +103,67 @@ test("la revisión se renderiza antes del formulario y ofrece reservar y descart
   assert.match(ventaNueva, /setProductoParaReservar\(producto\)/);
   assert.match(ventaNueva, /const modalReservaEncargo = \(/);
   assert.match(ventaNueva, /\{modalReservaEncargo\}/);
+});
+
+test("R3: la revisión se recalcula en vivo con las reservas y no pierde el estado del enlace", () => {
+  // La memo de revisión depende de las reservas (hook liveQuery del modal
+  // incluido): al crear una reserva, stock visible y reservado se actualizan.
+  assert.match(
+    ventaNueva,
+    /\[\s*itemsUrlPrecarga,\s*productos,\s*reservasEncargo,\s*precioOfertaDe,?\s*\]/,
+  );
+  assert.match(ventaNueva, /reservas: reservasEncargo/);
+  assert.match(ventaNueva, /stockVisiblePorProducto/);
+
+  // El modal de reserva también se monta en la revisión. Su cierre sólo
+  // limpia `productoParaReservar`: no cambia `revisionPendiente` ni el enlace.
+  const inicioModal = ventaNueva.indexOf("const modalReservaEncargo = (");
+  const finModal = ventaNueva.indexOf(");", inicioModal);
+  assert.ok(inicioModal >= 0 && finModal > inicioModal);
+  const bloqueModal = ventaNueva.slice(inicioModal, finModal);
+  assert.match(bloqueModal, /<ReservaEncargoModal/);
+  assert.match(bloqueModal, /onClose=\{\(\) => setProductoParaReservar\(null\)\}/);
+  assert.doesNotMatch(bloqueModal, /setRevisionPendiente/);
+
+  const inicioRevision = ventaNueva.indexOf("if (revisionPendiente) {");
+  const finRevision = ventaNueva.indexOf("\n  return (", inicioRevision);
+  assert.ok(inicioRevision >= 0 && finRevision > inicioRevision);
+  const bloqueRevision = ventaNueva.slice(inicioRevision, finRevision);
+  assert.match(bloqueRevision, /\{modalReservaEncargo\}/);
+  assert.match(bloqueRevision, /onReservar=\{/);
+  assert.doesNotMatch(bloqueRevision, /setRevisionPendiente\(false\)/);
+});
+
+test("R3: Reservar → Cargar venta agrega las reservas y confirmar las convierte", () => {
+  assert.match(libPrecarga, /export function cantidadCargableDeLinea/);
+  assert.match(libPrecarga, /export function planificarCargaRevisionPrecarga/);
+  assert.match(libPrecarga, /usadas\.add\(reserva\.id\)/);
+  assert.match(libPrecarga, /estadoReserva\(reserva, ahora\) === "vigente"/);
+
+  const inicioCarga = ventaNueva.indexOf("const cargarRevisionPrecarga = () => {");
+  const finCarga = ventaNueva.indexOf("const descartarRevisionPrecarga = () => {");
+  assert.ok(inicioCarga >= 0 && finCarga > inicioCarga);
+  const cuerpoCarga = ventaNueva.slice(inicioCarga, finCarga);
+  assert.match(cuerpoCarga, /planificarCargaRevisionPrecarga\(\{/);
+  assert.match(cuerpoCarga, /reservas: reservasVigentes/);
+  assert.match(cuerpoCarga, /plan\.reservasEnVenta/);
+  assert.match(cuerpoCarga, /setReservasEnVenta\(/);
+  assert.match(cuerpoCarga, /cantidad: item\.cantidad/);
+
+  // Al confirmar la venta creada, los IDs de reservasEnVenta se convierten
+  // con el id de la venta (mismo camino probado en ventaPrecarga.test.ts).
+  const inicioConfirmar = ventaNueva.indexOf("const confirmarVenta = async () => {");
+  const finConfirmar = ventaNueva.indexOf("const etiquetaCuotas =", inicioConfirmar);
+  assert.ok(inicioConfirmar >= 0 && finConfirmar > inicioConfirmar);
+  const cuerpoConfirmar = ventaNueva.slice(inicioConfirmar, finConfirmar);
+  const crear = cuerpoConfirmar.indexOf("crearVentaACreditoLocal(");
+  const convertir = cuerpoConfirmar.indexOf("convertirReserva(");
+  assert.ok(crear >= 0 && convertir > crear);
+  assert.match(cuerpoConfirmar, /for \(const id of reservasEnVenta\)/);
+  assert.match(cuerpoConfirmar, /estadoReserva\(reserva\) === "vigente"/);
+  assert.match(
+    cuerpoConfirmar,
+    /convertirReserva\(reserva\.id, ventaCreada\.venta\.id\)/,
+  );
+  assert.doesNotMatch(cuerpoConfirmar, /stock_actual\s*-/);
 });
