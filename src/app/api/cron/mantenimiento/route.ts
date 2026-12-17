@@ -30,6 +30,7 @@ function respuesta(cuerpo: unknown, status: number): NextResponse {
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const secreto = process.env.CRON_SECRET ?? "";
   if (secreto.trim().length === 0) {
+    console.warn("[cron] CRON_SECRET no configurado en el entorno");
     return respuesta({ ok: false, error: "cron_no_configurado" }, 503);
   }
   if (!autorizacionCronValida(request.headers.get("authorization"), secreto)) {

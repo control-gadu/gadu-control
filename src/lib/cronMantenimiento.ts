@@ -72,8 +72,10 @@ export function autorizacionCronValida(
     return false;
   }
   const prefijo = "Bearer ";
-  if (!authorization.startsWith(prefijo)) return false;
-  const recibido = authorization.slice(prefijo.length);
+  const authLower = authorization.toLowerCase();
+  const prefijoLower = prefijo.toLowerCase();
+  if (!authLower.startsWith(prefijoLower)) return false;
+  const recibido = authorization.slice(prefijo.length).trim();
   if (!recibido) return false;
   return timingSafeEqual(digerir(recibido), digerir(secreto));
 }

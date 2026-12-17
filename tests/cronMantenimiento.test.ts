@@ -28,17 +28,22 @@ const SECRETO = "c1-secreto-de-prueba-no-real-0123456789abcdef";
 /* Autorización: Bearer + tiempo constante + fail-closed                      */
 /* -------------------------------------------------------------------------- */
 
-test("autorizacionCronValida acepta sólo Bearer <CRON_SECRET>", () => {
+test("autorizacionCronValida acepta Bearer <CRON_SECRET> con esquema case-insensitive y trim", () => {
   assert.equal(autorizacionCronValida(`Bearer ${SECRETO}`, SECRETO), true);
+  assert.equal(autorizacionCronValida(`bearer ${SECRETO}`, SECRETO), true);
+  assert.equal(autorizacionCronValida(`BEARER ${SECRETO}`, SECRETO), true);
+  assert.equal(autorizacionCronValida(`BeArEr ${SECRETO}`, SECRETO), true);
+  // Trim de espacios alrededor del token
+  assert.equal(autorizacionCronValida(`Bearer  ${SECRETO}`, SECRETO), true);
+  assert.equal(autorizacionCronValida(`Bearer ${SECRETO} `, SECRETO), true);
+  assert.equal(autorizacionCronValida(`Bearer  ${SECRETO}  `, SECRETO), true);
 
   const invalidos: Array<[string | null | undefined, string | null | undefined]> = [
     [null, SECRETO],
     [undefined, SECRETO],
     ["", SECRETO],
     ["Bearer ", SECRETO],
-    [`Bearer  ${SECRETO}`, SECRETO],
-    [`bearer ${SECRETO}`, SECRETO],
-    [`Bearer ${SECRETO} `, SECRETO],
+    [`Bearer  `, SECRETO],
     [`Bearer ${SECRETO}extra`, SECRETO],
     [`Bearer ${SECRETO.slice(0, -1)}`, SECRETO],
     [`Basic ${SECRETO}`, SECRETO],
