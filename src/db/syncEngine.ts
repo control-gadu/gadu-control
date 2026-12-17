@@ -11,6 +11,7 @@ import { getAccesoActual, esAdmin } from "@/lib/accesoActual";
 import { leerAccesoCache } from "@/lib/accesoNube";
 import { LAST_SYNC_KEY, USER_ID_LOCAL } from "@/lib/constants";
 import { registrarBackgroundSync } from "@/lib/backgroundSync";
+import { esperaParaSyncAutomatico } from "@/lib/syncAutomatico";
 import {
   clienteAptoParaVenta,
   esHijaDeVenta,
@@ -200,12 +201,17 @@ function emitirEstadoSyncAutomatico(estado: EstadoSyncAutomatico): void {
 }
 
 let temporizadorSyncAutomatico: ReturnType<typeof setTimeout> | null = null;
+/** Marca (ms) del último disparo automático; alimenta el cooldown anti-ráfaga. */
+let ultimoDisparoSyncAutomatico: number | null = null;
 
 /**
  * Dispara un intento de sincronización sin bloquear a quien llama.
  *
  * - No muestra toast: si falla, la operación queda en la cola.
- * - Debounce de 300 ms para agrupar varias escrituras de una misma transacción.
+ * - Debounce corto (`esperaParaSyncAutomatico`): agrupa varias escrituras de
+ *   una misma transacción y arranca a los ~60 ms en vez de 300 ms.
+ * - Cooldown: tras un disparo no se inicia otro hasta pasado el intervalo
+ *   mínimo (300 ms), para no saturar la red con ráfagas de guardados.
  * - Registra Background Sync para que el SO despierte la PWA al reconectar.
  */
 export function intentarSincronizarEnSegundoPlano(): void {
@@ -215,9 +221,15 @@ export function intentarSincronizarEnSegundoPlano(): void {
   if (!esOnline() || !isSupabaseConfigured()) return;
 
   if (temporizadorSyncAutomatico) clearTimeout(temporizadorSyncAutomatico);
+
+  const espera = esperaParaSyncAutomatico(
+    Date.now(),
+    ultimoDisparoSyncAutomatico,
+  );
   temporizadorSyncAutomatico = setTimeout(() => {
     temporizadorSyncAutomatico = null;
     if (!esOnline() || !isSupabaseConfigured()) return;
+    ultimoDisparoSyncAutomatico = Date.now();
 
     emitirEstadoSyncAutomatico("subiendo");
     void syncPendingQueue()
@@ -230,7 +242,7 @@ export function intentarSincronizarEnSegundoPlano(): void {
         // El error queda en la cola con su backoff; no se propaga a la UI.
         emitirEstadoSyncAutomatico("idle");
       });
-  }, 300);
+  }, espera);
 }
 
 /* -------------------------------------------------------------------------- */
