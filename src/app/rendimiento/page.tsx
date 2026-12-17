@@ -107,6 +107,19 @@ export default function RendimientoPage() {
         />
       </div>
 
+      {rendimiento && rendimiento.saldoAFavor > 0 ? (
+        <Card className="border-amber/40 bg-amber-soft/40 p-4 text-sm text-ink-2">
+          <p className="font-semibold text-ink">
+            Saldo a favor: {formatMoney(rendimiento.saldoAFavor)}
+          </p>
+          <p className="mt-1">
+            Después de las devoluciones, tu neto bajó por debajo de lo que ya
+            transferiste. Ese exceso queda a favor tuyo: se descuenta de tus
+            próximas comisiones o la dueña puede devolvértelo.
+          </p>
+        </Card>
+      ) : null}
+
       <Card>
         <div className="p-4 md:p-5">
           <div className="flex items-center justify-between gap-3">

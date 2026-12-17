@@ -10,6 +10,10 @@ import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { formatDateShort, formatMoney } from "@/lib/format";
 import {
+  excedeSaldoPendiente,
+  excesoLiquidacion,
+} from "@/lib/liquidaciones";
+import {
   listarRendimientoRevendedoras,
   registrarLiquidacion,
   type RendimientoRevendedora,
@@ -24,6 +28,8 @@ export function LiquidacionesRevendedoras() {
   const [monto, setMonto] = useState("");
   const [notas, setNotas] = useState("");
   const [guardando, setGuardando] = useState(false);
+  // D7: control explícito para registrar un monto mayor al saldo pendiente.
+  const [confirmarExceso, setConfirmarExceso] = useState(false);
 
   const cargar = async () => {
     setCargando(true);
@@ -46,13 +52,39 @@ export function LiquidacionesRevendedoras() {
     setSeleccionada(fila);
     setMonto(fila.saldoPendiente > 0 ? fila.saldoPendiente.toFixed(2) : "");
     setNotas("");
+    setConfirmarExceso(false);
   };
+
+  const saldoPendienteSeleccionado = Math.max(
+    0,
+    seleccionada?.saldoPendiente ?? 0,
+  );
+  const montoNumero = Number(monto.replace(",", "."));
+  const excedeMonto = excedeSaldoPendiente(
+    montoNumero,
+    saldoPendienteSeleccionado,
+  );
+  const excesoMonto = excesoLiquidacion(montoNumero, saldoPendienteSeleccionado);
 
   const guardar = async () => {
     if (!seleccionada) return;
-    const valor = Number(monto.replace(",", "."));
+    const valor = montoNumero;
     if (!Number.isFinite(valor) || valor <= 0) {
       toast({ title: "Ingresá un monto mayor a cero", tone: "error" });
+      return;
+    }
+    // D7: si el monto supera el saldo pendiente, avisar y exigir confirmación
+    // explícita. La RPC también lo controla (motivo 'excede_pendiente').
+    if (excedeMonto && !confirmarExceso) {
+      toast({
+        title: "El monto supera el saldo pendiente",
+        description: `Pendiente: ${formatMoney(
+          saldoPendienteSeleccionado,
+        )}. Exceso: ${formatMoney(
+          excesoMonto,
+        )}. Confirmá el exceso para registrarlo como saldo a favor.`,
+        tone: "error",
+      });
       return;
     }
     setGuardando(true);
@@ -60,6 +92,7 @@ export function LiquidacionesRevendedoras() {
       seleccionada.revendedoraId,
       valor,
       notas,
+      { permitirExceso: excedeMonto },
     );
     setGuardando(false);
     if (!resultado.ok) {
@@ -76,6 +109,7 @@ export function LiquidacionesRevendedoras() {
       tone: "success",
     });
     setSeleccionada(null);
+    setConfirmarExceso(false);
     await cargar();
   };
 
@@ -118,7 +152,7 @@ export function LiquidacionesRevendedoras() {
           </div>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-line">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="border-b border-line bg-surface-2/60 text-[10px] uppercase tracking-[0.12em] text-ink-3">
                 <tr>
                   <th className="px-3 py-2.5 font-semibold">Revendedora</th>
@@ -126,6 +160,7 @@ export function LiquidacionesRevendedoras() {
                   <th className="px-3 py-2.5 font-semibold">Comisión</th>
                   <th className="px-3 py-2.5 font-semibold">A transferir</th>
                   <th className="px-3 py-2.5 font-semibold">Saldo pendiente</th>
+                  <th className="px-3 py-2.5 font-semibold">Saldo a favor</th>
                   <th className="px-3 py-2.5 text-right font-semibold">Acción</th>
                 </tr>
               </thead>
@@ -148,6 +183,17 @@ export function LiquidacionesRevendedoras() {
                     <td className="px-3 py-3 tabular">{formatMoney(fila.montoATransferir)}</td>
                     <td className="px-3 py-3 font-semibold text-ink tabular">
                       {formatMoney(fila.saldoPendiente)}
+                    </td>
+                    <td
+                      className={`px-3 py-3 tabular ${
+                        fila.saldoAFavor > 0
+                          ? "font-semibold text-amber"
+                          : "text-ink-3"
+                      }`}
+                    >
+                      {fila.saldoAFavor > 0
+                        ? formatMoney(fila.saldoAFavor)
+                        : "—"}
                     </td>
                     <td className="px-3 py-3 text-right">
                       <Button
@@ -183,6 +229,18 @@ export function LiquidacionesRevendedoras() {
             Saldo pendiente actual:{" "}
             <strong>{formatMoney(seleccionada?.saldoPendiente ?? 0)}</strong>
           </div>
+          {seleccionada && seleccionada.saldoAFavor > 0 ? (
+            <div className="rounded-lg border border-amber/40 bg-amber-soft/40 px-3 py-2 text-sm text-ink-2">
+              <p className="font-semibold text-ink">
+                Saldo a favor: {formatMoney(seleccionada.saldoAFavor)}
+              </p>
+              <p className="mt-1">
+                La revendedora ya transfirió de más tras una devolución.
+                Descontalo de sus próximas comisiones o devolvéselo; no hace
+                falta registrar otra transferencia.
+              </p>
+            </div>
+          ) : null}
           <Field label="Monto transferido" htmlFor="liquidacion-monto" required>
             <Input
               id="liquidacion-monto"
@@ -191,9 +249,41 @@ export function LiquidacionesRevendedoras() {
               step="0.01"
               inputMode="decimal"
               value={monto}
-              onChange={(evento) => setMonto(evento.target.value)}
+              onChange={(evento) => {
+                setMonto(evento.target.value);
+                setConfirmarExceso(false);
+              }}
             />
           </Field>
+          {excedeMonto ? (
+            <div
+              role="alert"
+              className="space-y-2 rounded-lg border border-danger/40 bg-danger-soft/40 px-3 py-2 text-sm text-ink-2"
+            >
+              <p className="font-semibold text-ink">
+                El monto supera el saldo pendiente
+              </p>
+              <p>
+                Pendiente: {formatMoney(saldoPendienteSeleccionado)} · Exceso:{" "}
+                {formatMoney(excesoMonto)}
+              </p>
+              <label className="flex items-start gap-2">
+                <input
+                  type="checkbox"
+                  checked={confirmarExceso}
+                  onChange={(evento) =>
+                    setConfirmarExceso(evento.target.checked)
+                  }
+                  disabled={guardando}
+                  className="mt-0.5 h-4 w-4 accent-ink"
+                />
+                <span>
+                  Confirmo registrar el exceso: quedará como saldo a favor de la
+                  revendedora.
+                </span>
+              </label>
+            </div>
+          ) : null}
           <Field label="Notas (opcional)" htmlFor="liquidacion-notas">
             <Textarea
               id="liquidacion-notas"

@@ -22,6 +22,10 @@ export interface RendimientoRevendedora {
   montoATransferir: number;
   totalLiquidado: number;
   saldoPendiente: number;
+  /** D7: monto ya transferido de más tras una devolución (a favor de ella). */
+  saldoAFavor: number;
+  /** D7: alias explícito del saldo a favor para mostrar como ajuste. */
+  ajustePendiente: number;
 }
 
 export interface LiquidacionRevendedora {
@@ -61,6 +65,10 @@ function parseRendimiento(valor: unknown): RendimientoRevendedora | null {
     montoATransferir: numero(fila.monto_a_transferir),
     totalLiquidado: numero(fila.total_liquidado),
     saldoPendiente: numero(fila.saldo_pendiente),
+    saldoAFavor: numero(fila.saldo_a_favor),
+    ajustePendiente: numero(
+      fila.ajuste_pendiente ?? fila.saldo_a_favor,
+    ),
   };
 }
 
@@ -140,27 +148,87 @@ export async function listarRendimientoRevendedoras(): Promise<{
   }
 }
 
+const MOTIVOS_LIQUIDACION: Record<string, string> = {
+  sin_sesion: "Se venció la sesión: volvé a iniciar sesión.",
+  no_autorizado: "No tenés permiso para registrar esta transferencia.",
+  monto_invalido: "El monto tiene que ser mayor a cero.",
+  no_revendedora: "La revendedora no está activa en este negocio.",
+  excede_pendiente:
+    "El monto supera el saldo pendiente. Si es correcto, confirmá el exceso para registrarlo.",
+};
+
+function esFuncionInexistente(error: {
+  code?: string | null;
+  message?: string | null;
+}): boolean {
+  const codigo = String(error.code ?? "");
+  const mensaje = String(error.message ?? "").toLowerCase();
+  return (
+    codigo === "42883" ||
+    codigo === "PGRST202" ||
+    mensaje.includes("could not find the function")
+  );
+}
+
+/**
+ * D7: registra la transferencia de la revendedora.
+ *
+ * Sin `permitirExceso` la RPC rechaza un monto mayor al saldo pendiente
+ * (`motivo: "excede_pendiente"`). Con `permitirExceso: true` se manda
+ * `p_permitir_exceso` como control explícito (sólo se envía en ese caso para
+ * no romper llamadas contra una base que todavía no tenga la migración D7).
+ */
 export async function registrarLiquidacion(
   revendedoraId: string,
   monto: number,
   notas?: string,
-): Promise<{ ok: boolean; error?: string }> {
+  opciones: { permitirExceso?: boolean } = {},
+): Promise<{
+  ok: boolean;
+  error?: string;
+  motivo?: string;
+  saldoPendiente?: number;
+  exceso?: number;
+}> {
   const cliente = getSupabaseClient();
   if (!cliente) return { ok: false, error: "Supabase no configurado." };
   try {
+    const base = argsConNegocio({
+      p_revendedora_id: revendedoraId,
+      p_monto: monto,
+      p_notas: notas?.trim() || null,
+    });
+    const parametros =
+      opciones.permitirExceso === true
+        ? { ...base, p_permitir_exceso: true }
+        : base;
     const { data, error } = await cliente.rpc(
       "registrar_liquidacion_revendedora",
-      argsConNegocio({
-        p_revendedora_id: revendedoraId,
-        p_monto: monto,
-        p_notas: notas?.trim() || null,
-      }),
+      parametros,
     );
-    if (error) return { ok: false, error: error.message };
+    if (error) {
+      if (opciones.permitirExceso === true && esFuncionInexistente(error)) {
+        return {
+          ok: false,
+          error:
+            "Falta aplicar la migración D7 de comisiones en Supabase para confirmar un exceso.",
+        };
+      }
+      return { ok: false, error: error.message };
+    }
     const fila = objeto(data);
-    return fila?.ok === false
-      ? { ok: false, error: texto(fila.motivo) ?? "No se pudo registrar." }
-      : { ok: true };
+    if (fila?.ok === false) {
+      const motivo = texto(fila.motivo) ?? "error";
+      return {
+        ok: false,
+        motivo,
+        error: MOTIVOS_LIQUIDACION[motivo] ?? "No se pudo registrar la transferencia.",
+        saldoPendiente:
+          fila.saldo_pendiente != null ? numero(fila.saldo_pendiente) : undefined,
+        exceso: fila.exceso != null ? numero(fila.exceso) : undefined,
+      };
+    }
+    return { ok: true };
   } catch (error) {
     return {
       ok: false,
