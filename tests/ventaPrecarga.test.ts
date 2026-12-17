@@ -544,3 +544,62 @@ test("R3: Reservar → Cargar venta → confirmar convierte la reserva sin doble
   // Si la reserva hubiera quedado vigente, se descontaría dos veces.
   assert.equal(stockVisible(productoTrasVenta, [reserva], AHORA), 0);
 });
+
+/* -------------------------------------------------------------------------- */
+/* R4-B1 — Ubicación del producto en la revisión previa                       */
+/* -------------------------------------------------------------------------- */
+
+test("R4-B1: armarRevisionPrecarga propaga ubicacion normalizada sin mutar el producto", () => {
+  const UUID_D = "44444444-4444-4444-8444-444444444444";
+  const productos = [
+    productoRevision({
+      id: UUID_A,
+      nombre: "Blusa",
+      ubicacion: "  Local · Estante A2  ",
+    }),
+    productoRevision({
+      id: UUID_B,
+      nombre: "Falda",
+      ubicacion: "Depósito",
+    }),
+    productoRevision({
+      id: UUID_C,
+      nombre: "Camisa",
+      ubicacion: "   ",
+    }),
+    productoRevision({
+      id: UUID_D,
+      nombre: "Pantalón",
+      ubicacion: null,
+    }),
+  ];
+  const copia = JSON.parse(JSON.stringify(productos));
+
+  const revision = armarRevisionPrecarga({
+    items: `${UUID_A}:1,${UUID_B}:1,${UUID_C}:1,${UUID_D}:1,55555555-5555-4555-8555-555555555555:1`,
+    productos,
+    ahora: AHORA,
+  });
+
+  assert.equal(revision.lineas[0]?.ubicacion, "Local · Estante A2");
+  assert.equal(revision.lineas[1]?.ubicacion, "Depósito");
+  assert.equal(revision.lineas[2]?.ubicacion, null);
+  assert.equal(revision.lineas[3]?.ubicacion, null);
+  assert.equal(revision.lineas[4]?.ubicacion, null);
+  assert.equal(revision.lineas[4]?.estado, "no_encontrado");
+
+  // La normalización es sólo de presentación: el producto original queda
+  // igual (mismo string con espacios y mismo null/undefined).
+  assert.deepEqual(productos, copia);
+  assert.equal(productos[0]?.ubicacion, "  Local · Estante A2  ");
+});
+
+test("R4-B1: un producto sin campo ubicacion sigue funcionando (null en la fila)", () => {
+  const revision = armarRevisionPrecarga({
+    items: `${UUID_A}:1`,
+    productos: [productoRevision({ ubicacion: undefined })],
+    ahora: AHORA,
+  });
+  assert.equal(revision.lineas[0]?.ubicacion, null);
+  assert.equal(revision.lineas[0]?.estado, "ok");
+});

@@ -131,6 +131,8 @@ export interface Producto {
   /** Guía de talles (Fase 34). */
   guia_talles?: string | null;
   stock_actual: number;
+  /** R4-B1: ubicación/almacén físico interno (no se expone en el catálogo público). */
+  ubicacion?: string | null;
   imagen_url: string | null;
   /** Fase 62: galería de hasta 10 fotos (la principal sigue en `imagen_url`). */
   imagenes?: string[] | null;

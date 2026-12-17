@@ -85,7 +85,7 @@ test("la migración es la más reciente del repo", () => {
   assert.ok(timestamps.length > 0, "no hay migraciones");
   assert.equal(
     Math.max(...timestamps),
-    20270142000000,
+    20270142010000,
     "hay una migración más nueva: revisá el orden de las Tandas 2",
   );
 });

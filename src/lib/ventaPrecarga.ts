@@ -170,6 +170,7 @@ export interface ProductoRevision {
   precio_oferta?: number | null;
   precio_cuotas?: number | null;
   cantidad_cuotas?: number | null;
+  ubicacion?: string | null;
 }
 
 export interface LineaRevisionPrecarga {
@@ -188,6 +189,8 @@ export interface LineaRevisionPrecarga {
   subtotal: number;
   stockVisible: number;
   reservado: number;
+  /** R4-B1: ubicación/almacén interno del producto (null si no hay dato). */
+  ubicacion: string | null;
   estado: EstadoLineaRevision;
 }
 
@@ -280,6 +283,7 @@ export function armarRevisionPrecarga<T extends ProductoRevision>(
         subtotal: 0,
         stockVisible: 0,
         reservado: 0,
+        ubicacion: null,
         estado: "no_encontrado",
       };
     }
@@ -316,6 +320,10 @@ export function armarRevisionPrecarga<T extends ProductoRevision>(
         : cantidadAplicable < item.cantidad
           ? "ajustada"
           : "ok";
+    const ubicacion =
+      typeof producto.ubicacion === "string" && producto.ubicacion.trim()
+        ? producto.ubicacion.trim()
+        : null;
 
     return {
       productoId: item.productoId,
@@ -328,6 +336,7 @@ export function armarRevisionPrecarga<T extends ProductoRevision>(
       subtotal: centavos(precioUnitario * cantidadAplicable),
       stockVisible: Math.max(0, Math.trunc(visible)),
       reservado,
+      ubicacion,
       estado,
     };
   });
