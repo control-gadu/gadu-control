@@ -71,6 +71,7 @@ import {
 } from "@/lib/supabase/client";
 import type { CuotaCalculada } from "@/lib/cuotasCalculator";
 import { codigoAutomatico, codigoEnUso, normalizarCodigo } from "@/lib/producto";
+import { normalizarUbicacionProducto } from "@/lib/ubicacionProducto";
 import {
   esProductoEnPapelera,
   filtrarProductosPapelera,
@@ -1035,6 +1036,8 @@ export function useAdminMetrics(): {
           : 0;
 
       // Fase 47: egresos del día y del mes (los desactivados no cuentan).
+      // D3: los reintegros de devolución son gastos activos con categoría
+      // "reintegros": entran acá (utilidadMes) igual que en la caja del día.
       let egresosHoy = 0;
       let egresosMes = 0;
       for (const gasto of gastos) {
@@ -1509,6 +1512,41 @@ export async function actualizarVisibilidadProducto(
       ...actual,
       oculto,
       oculto_hasta: oculto ? hasta : null,
+      updated_at: new Date().toISOString(),
+    };
+
+    await db.productos.put(actualizado);
+    await encolarOperacion(
+      "productos",
+      "UPDATE",
+      productoId,
+      productoSinCostoParaCola(actualizado),
+    );
+    intentarSincronizarEnSegundoPlano();
+    return actualizado;
+  });
+}
+
+/**
+ * R4-B2: actualiza sólo la ubicación/almacén interno de un producto.
+ *
+ * No modifica stock, precios, costo, fotos ni el resto de los campos. Usa un
+ * updater dedicado para no depender de los formularios viejos (que no mandan
+ * `ubicacion` y podrían pisarla con `undefined`); acá `undefined`, vacío o
+ * `null` se guardan como `null`. Normaliza `trim` y corta a ~80 caracteres.
+ * Encola el UPDATE normal para que lo propague el sync.
+ */
+export async function actualizarUbicacionProductoLocal(
+  productoId: string,
+  ubicacion: string | null | undefined,
+): Promise<Producto> {
+  return db.transaction("rw", [db.productos, db.sync_queue], async () => {
+    const actual = await db.productos.get(productoId);
+    if (!actual) throw new Error("Producto no encontrado.");
+
+    const actualizado: Producto = {
+      ...actual,
+      ubicacion: normalizarUbicacionProducto(ubicacion),
       updated_at: new Date().toISOString(),
     };
 

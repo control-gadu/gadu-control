@@ -26,6 +26,7 @@ export const CATEGORIAS_GASTO: readonly string[] = [
   "envíos",
   "impuestos",
   "otros",
+  "reintegros",
 ];
 
 /** Tope de `numeric(12,2)` en Supabase. */
@@ -439,5 +440,95 @@ export function ordenarGastos(
     (a, b) =>
       String(b.fecha).localeCompare(String(a.fecha)) ||
       String(b.created_at).localeCompare(String(a.created_at)),
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* D3: reintegro de una devolución (egreso compensatorio)                     */
+/* -------------------------------------------------------------------------- */
+
+/** Categoría fija de los egresos que devuelven dinero de una venta. */
+export const CATEGORIA_REINTEGRO_DEVOLUCION = "reintegros";
+
+/** Prefijo legible del "proveedor" (beneficiario) de un reintegro. */
+export const PROVEEDOR_REINTEGRO_DEVOLUCION = "Reintegro de devolución";
+
+export interface DatosReintegroDevolucion {
+  /** Venta sobre la que se registró la devolución. */
+  ventaId: string;
+  /** Clave de idempotencia de esa devolución (devolucion_items.clave). */
+  claveDevolucion?: string | null;
+  /** Nombre de la clienta que recibe el reintegro. */
+  clienteNombre?: string | null;
+  motivo?: string | null;
+  monto: number;
+  /** Sólo efectivo o transferencia: son los que descuentan en la caja. */
+  medio: MedioGasto;
+  /** YYYY-MM-DD; si falta se usa `opciones.hoy`. */
+  fecha?: string | null;
+}
+
+/** Notas que vinculan el gasto con la venta y la devolución. */
+function notasReintegroDevolucion(
+  ventaId: string,
+  clave: string | null,
+  motivo: string | null,
+): string {
+  const partes = [
+    "Reintegro de devolución",
+    `venta_id: ${ventaId}`,
+    clave ? `clave_devolucion: ${clave}` : null,
+    motivo ? `motivo: ${motivo}` : null,
+  ].filter((parte): parte is string => Boolean(parte));
+  return partes.join(" · ").slice(0, 500);
+}
+
+/**
+ * D3: arma y valida el egreso compensatorio de una devolución.
+ *
+ * Reutiliza la tabla `gastos` (sin migraciones): categoría fija `reintegros`,
+ * "proveedor" con el nombre de la clienta, y `notas` con `venta_id` + la clave
+ * de la devolución para que quede trazable. Al ser un gasto activo del día,
+ * `gastosDelDia` (caja) y `useAdminMetrics` (utilidad del mes) lo descuentan
+ * solos. No toca `cash_closures` ni ningún cierre histórico.
+ */
+export function construirGastoReintegroDevolucion(
+  datos: DatosReintegroDevolucion,
+  opciones: { hoy: string },
+): ValidacionGasto {
+  const ventaId = String(datos.ventaId ?? "").trim();
+  if (!ventaId) {
+    return {
+      ok: false,
+      error:
+        "Falta la venta de la devolución: el reintegro no se puede vincular.",
+    };
+  }
+  if (datos.medio !== "efectivo" && datos.medio !== "transferencia") {
+    return {
+      ok: false,
+      error: "El reintegro se registra en efectivo o por transferencia.",
+    };
+  }
+
+  const cliente = normalizarProveedor(datos.clienteNombre ?? "");
+  const proveedor = (
+    cliente
+      ? `${PROVEEDOR_REINTEGRO_DEVOLUCION} · ${cliente}`
+      : PROVEEDOR_REINTEGRO_DEVOLUCION
+  ).slice(0, 80);
+  const clave = String(datos.claveDevolucion ?? "").trim();
+  const motivo = normalizarProveedor(datos.motivo ?? "");
+
+  return validarGasto(
+    {
+      proveedor,
+      categoria: CATEGORIA_REINTEGRO_DEVOLUCION,
+      monto: datos.monto,
+      medio: datos.medio,
+      fecha: datos.fecha ?? opciones.hoy,
+      notas: notasReintegroDevolucion(ventaId, clave || null, motivo || null),
+    },
+    opciones,
   );
 }

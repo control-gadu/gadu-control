@@ -2,13 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { useAcceso } from "@/components/auth/AccesoProvider";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { db } from "@/db/dexie";
-import { actualizarVisibilidadProducto } from "@/hooks/useData";
-import { formatMoney } from "@/lib/format";
+import {
+  actualizarVisibilidadProducto,
+  crearGastoLocal,
+} from "@/hooks/useData";
+import { formatMoney, todayISO } from "@/lib/format";
+import { construirGastoReintegroDevolucion } from "@/lib/gastos";
 import {
   itemsDevolvibles,
   validarDevolucion,
@@ -20,7 +25,7 @@ import {
   resumenPublicacionProducto,
   type ResumenPublicacionProducto,
 } from "@/lib/producto";
-import type { Producto, Venta, VentaItem } from "@/types/models";
+import type { GastoInput, Producto, Venta, VentaItem } from "@/types/models";
 
 export interface DevolverVentaSheetProps {
   open: boolean;
@@ -58,16 +63,25 @@ export function DevolverVentaSheet({
   onDone,
 }: DevolverVentaSheetProps) {
   const { toast } = useToast();
+  const { esAdmin } = useAcceso();
   const [cantidades, setCantidades] = useState<Record<string, string>>({});
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [clave, setClave] = useState(claveNueva);
+  // D3: reintegro opcional del dinero. Sólo la dueña puede crear gastos.
+  const [reintegroActivo, setReintegroActivo] = useState(false);
+  const [montoReintegro, setMontoReintegro] = useState("");
+  const [medioReintegro, setMedioReintegro] = useState<
+    "efectivo" | "transferencia"
+  >("efectivo");
   // D8: paso posterior a la devolución con los productos que quedaron ocultos.
   const [resultadoDevolucion, setResultadoDevolucion] = useState<{
     total: boolean;
     monto: number;
     productos: ProductoDevolucion[];
+    /** D3: si se registró el reintegro como egreso (monto y medio). */
+    reintegro: { monto: number; medio: "efectivo" | "transferencia" } | null;
   } | null>(null);
   const [mostrandoId, setMostrandoId] = useState<string | null>(null);
 
@@ -84,6 +98,9 @@ export function DevolverVentaSheet({
     setClave(claveNueva());
     setResultadoDevolucion(null);
     setMostrandoId(null);
+    setReintegroActivo(false);
+    setMontoReintegro("");
+    setMedioReintegro("efectivo");
   }, [open, venta?.id]);
 
   const pedidos: ItemDevolucionPedido[] = devolvibles
@@ -99,6 +116,14 @@ export function DevolverVentaSheet({
     );
     return total + (item?.precioUnitario ?? 0) * pedido.cantidad;
   }, 0);
+
+  /** D3: al marcar el reintegro, propone el total devuelto (se puede editar). */
+  const alternarReintegro = (activo: boolean) => {
+    setReintegroActivo(activo);
+    if (activo && !montoReintegro.trim() && anticipo > 0) {
+      setMontoReintegro(String(anticipo));
+    }
+  };
 
   /** D8: "Mostrar ahora" sólo cambia la visibilidad F56; no toca stock ni precio. */
   const mostrarProducto = async (fila: ProductoDevolucion) => {
@@ -159,6 +184,35 @@ export function DevolverVentaSheet({
       return;
     }
 
+    // D3: el reintegro es opcional y sólo lo registra la dueña. Se valida
+    // antes de la RPC para no dejar una devolución a medias por un monto mal.
+    let gastoReintegro: GastoInput | null = null;
+    if (reintegroActivo && esAdmin) {
+      let clienteNombre: string | null = null;
+      try {
+        clienteNombre =
+          (await db.clientes.get(venta.cliente_id))?.nombre ?? null;
+      } catch {
+        clienteNombre = null;
+      }
+      const reintegro = construirGastoReintegroDevolucion(
+        {
+          ventaId: venta.id,
+          claveDevolucion: clave,
+          clienteNombre,
+          motivo: validado.motivo,
+          monto: Number(montoReintegro.replace(",", ".")),
+          medio: medioReintegro,
+        },
+        { hoy: todayISO() },
+      );
+      if (!reintegro.ok) {
+        setError(reintegro.error);
+        return;
+      }
+      gastoReintegro = reintegro.gasto;
+    }
+
     setGuardando(true);
     const resultado = await registrarDevolucion({
       ventaId: venta.id,
@@ -205,14 +259,42 @@ export function DevolverVentaSheet({
       productosConAviso = [];
     }
 
+    // D3: si el dueño marcó que ya reintegró la plata, se registra el egreso
+    // (tabla gastos existente) recién ahora, con la devolución ya confirmada.
+    let reintegroRegistrado = false;
+    let errorReintegro: string | null = null;
+    if (gastoReintegro) {
+      try {
+        await crearGastoLocal(gastoReintegro);
+        reintegroRegistrado = true;
+      } catch (fallo) {
+        errorReintegro =
+          fallo instanceof Error
+            ? fallo.message
+            : "No se pudo registrar el reintegro.";
+      }
+    }
+
     toast({
       title:
         resultado.devolucionTotal === true
           ? "Venta devuelta completa"
           : "Devolución parcial registrada",
-      description: `${formatMoney(anticipo)} devueltos al stock.`,
+      description:
+        `${formatMoney(anticipo)} devueltos al stock.` +
+        (reintegroRegistrado && gastoReintegro
+          ? ` Reintegro de ${formatMoney(gastoReintegro.monto)} registrado en caja y balance.`
+          : ""),
       tone: "success",
     });
+    if (errorReintegro) {
+      toast({
+        title: "La devolución se registró, pero el reintegro no",
+        description: errorReintegro,
+        tone: "error",
+        duration: 9000,
+      });
+    }
     onDone?.();
 
     if (productosConAviso.length > 0) {
@@ -220,6 +302,10 @@ export function DevolverVentaSheet({
         total: resultado.devolucionTotal === true,
         monto: anticipo,
         productos: productosConAviso,
+        reintegro:
+          reintegroRegistrado && gastoReintegro
+            ? { monto: gastoReintegro.monto, medio: medioReintegro }
+            : null,
       });
     } else {
       onClose();
@@ -275,6 +361,20 @@ export function DevolverVentaSheet({
             </p>
           </div>
 
+          {resultadoDevolucion.reintegro ? (
+            <p className="text-sm text-ink-2">
+              Reintegro registrado en caja y balance:{" "}
+              <strong className="tabular text-ink">
+                {formatMoney(resultadoDevolucion.reintegro.monto)}
+              </strong>{" "}
+              (
+              {resultadoDevolucion.reintegro.medio === "efectivo"
+                ? "efectivo"
+                : "transferencia"}
+              ).
+            </p>
+          ) : null}
+
           <section className="space-y-2">
             <h2 className="text-sm font-semibold text-ink">
               Productos devueltos: estado en el catálogo
@@ -323,8 +423,9 @@ export function DevolverVentaSheet({
       <div className="space-y-4">
         <div className="rounded-md border border-amber/40 bg-amber-soft/40 px-3 py-2 text-sm text-ink-2">
           Devolución <strong>parcial</strong> o total. No borra pagos, cuotas ni
-          el historial: si ya cobraste, el reintegro de dinero se resuelve aparte
-          (caja/balance no se modifican desde acá).
+          el historial. Si ya devolviste la plata, podés registrar abajo el
+          reintegro como egreso: se descuenta de caja y balance (sin modificar
+          los cierres de caja ya guardados).
         </div>
 
         <div className="space-y-2">
@@ -385,6 +486,81 @@ export function DevolverVentaSheet({
             {motivo.trim().length}/200 · obligatorio
           </span>
         </label>
+
+        {esAdmin ? (
+          <fieldset className="space-y-2 rounded-md border border-line p-3">
+            <legend className="px-1 text-sm font-medium text-ink-2">
+              Reintegro de dinero
+            </legend>
+            <label className="flex items-start gap-2 text-sm text-ink-2">
+              <input
+                type="checkbox"
+                checked={reintegroActivo}
+                onChange={(evento) => alternarReintegro(evento.target.checked)}
+                disabled={guardando}
+                className="mt-0.5 h-4 w-4 accent-ink"
+              />
+              <span>
+                Ya le devolví la plata a la clienta y quiero descontarla de caja
+                y balance
+              </span>
+            </label>
+            {reintegroActivo ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="text-sm font-medium text-ink-2">
+                    Monto reintegrado
+                  </span>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    value={montoReintegro}
+                    onChange={(evento) => setMontoReintegro(evento.target.value)}
+                    disabled={guardando}
+                    placeholder={anticipo > 0 ? String(anticipo) : "0"}
+                    className="mt-1"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-sm font-medium text-ink-2">
+                    Medio del reintegro
+                  </span>
+                  <select
+                    value={medioReintegro}
+                    onChange={(evento) =>
+                      setMedioReintegro(
+                        evento.target.value === "transferencia"
+                          ? "transferencia"
+                          : "efectivo",
+                      )
+                    }
+                    disabled={guardando}
+                    className="focus-ring mt-1 h-11 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink"
+                  >
+                    <option value="efectivo">Efectivo</option>
+                    <option value="transferencia">Transferencia</option>
+                  </select>
+                </label>
+              </div>
+            ) : (
+              <p className="text-xs text-ink-3">
+                Sin marcar no se registra ningún egreso: la devolución no toca
+                caja ni balance.
+              </p>
+            )}
+            <p className="text-xs text-ink-3">
+              Se registra como gasto de hoy con categoría{" "}
+              <strong>reintegros</strong>, vinculado a esta venta y a esta
+              devolución. Los cierres de caja ya guardados no se modifican.
+            </p>
+          </fieldset>
+        ) : (
+          <p className="text-xs text-ink-3">
+            El reintegro en caja/balance lo registra la dueña.
+          </p>
+        )}
 
         <p className="text-sm text-ink-2">
           Total a devolver al stock:{" "}

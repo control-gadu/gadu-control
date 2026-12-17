@@ -162,8 +162,8 @@ export function DevolucionesReporte() {
       )}
 
       <p className="text-xs text-ink-3">
-        El reintegro de dinero no se registra automáticamente: caja y balance se
-        gestionan aparte.
+        El reintegro no se registra solo: desde la devolución podés cargarlo
+        como egreso (categoría «reintegros») para que impacte en caja y balance.
       </p>
     </div>
   );
