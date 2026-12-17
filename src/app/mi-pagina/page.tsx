@@ -68,6 +68,7 @@ import {
   type PreguntaFrecuenteLanding,
   type ProductoLanding,
 } from "@/lib/landing";
+import { HorariosEditor } from "@/components/landing/horarios-editor";
 import {
   eliminarImagenLandingAnterior,
   subirImagenLanding,
@@ -236,10 +237,7 @@ export default function MiPaginaPage() {
   const [buscandoDireccion, setBuscandoDireccion] = useState(false);
   const [mensajeDireccion, setMensajeDireccion] = useState("");
   const [direccionFocus, setDireccionFocus] = useState(false);
-  const [horarioDia, setHorarioDia] = useState("Lun a Vie");
-  const [horarioApertura, setHorarioApertura] = useState("09:00");
-  const [horarioCierre, setHorarioCierre] = useState("13:00");
-  const [errorHorario, setErrorHorario] = useState("");
+
 
   /** Indica si hay cambios sin guardar comparando config vs configOriginal. */
   const hayCambios = useMemo(() => {
@@ -1396,180 +1394,11 @@ export default function MiPaginaPage() {
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
-                    label="Horarios"
-                    htmlFor="landing-horarios"
-                    hint="Mañana/tarde, 24 hs, cerrado, sábados, domingos o feriados. Después podés editarlo a mano."
-                  >
-                    <div className="space-y-2">
-                      <Input
-                        id="landing-horarios"
-                        value={config.horarios}
-                        onChange={(e) => cambiar("horarios", e.target.value)}
-                        maxLength={300}
-                        placeholder="Lun a Vie · 09:00–13:00 y 16:00–20:00"
-                      />
-                      <div className="flex flex-wrap gap-1.5">
-                        {ATAJOS_HORARIO.map((atajo) => (
-                          <button
-                            key={atajo.id}
-                            type="button"
-                            onClick={() =>
-                              cambiar(
-                                "horarios",
-                                aplicarAtajoHorario(config.horarios, atajo.id),
-                              )
-                            }
-                            className="focus-ring min-h-8 rounded-full border border-line bg-surface px-2.5 text-xs font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
-                          >
-                            {atajo.label}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] text-ink-3">Sumar:</span>
-                        {EXTRAS_HORARIO.map((extra) => (
-                          <button
-                            key={extra.label}
-                            type="button"
-                            onClick={() =>
-                              cambiar(
-                                "horarios",
-                                agregarHorario(config.horarios, extra.texto),
-                              )
-                            }
-                            className="focus-ring min-h-8 rounded-full border border-dashed border-line bg-surface px-2.5 text-xs font-medium text-ink-2 transition-colors hover:border-line-strong hover:text-ink"
-                          >
-                            {extra.label}
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="space-y-2 rounded-md border border-line bg-surface p-2.5">
-                        <p className="text-xs font-semibold text-ink">
-                          Armar con horas exactas
-                        </p>
-                        <div className="grid gap-2 sm:grid-cols-3">
-                          <select
-                            value={horarioDia}
-                            onChange={(e) => setHorarioDia(e.target.value)}
-                            aria-label="Día del horario"
-                            className="focus-ring h-10 w-full rounded-md border border-line bg-surface px-2 text-sm text-ink"
-                          >
-                            {DIAS_HORARIO.map((dia) => (
-                              <option key={dia} value={dia}>
-                                {dia}
-                              </option>
-                            ))}
-                          </select>
-                          <select
-                            value={horarioApertura}
-                            onChange={(e) => setHorarioApertura(e.target.value)}
-                            aria-label="Hora de apertura"
-                            className="focus-ring h-10 w-full rounded-md border border-line bg-surface px-2 text-sm text-ink"
-                          >
-                            {HORAS_HORARIO.map((hora) => (
-                              <option key={`a-${hora}`} value={hora}>
-                                Apertura {hora}
-                              </option>
-                            ))}
-                          </select>
-                          <select
-                            value={horarioCierre}
-                            onChange={(e) => setHorarioCierre(e.target.value)}
-                            aria-label="Hora de cierre"
-                            className="focus-ring h-10 w-full rounded-md border border-line bg-surface px-2 text-sm text-ink"
-                          >
-                            {HORAS_HORARIO.map((hora) => (
-                              <option key={`c-${hora}`} value={hora}>
-                                Cierre {hora}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => {
-                              if (horarioApertura >= horarioCierre) {
-                                setErrorHorario(
-                                  "La apertura tiene que ser anterior al cierre.",
-                                );
-                                return;
-                              }
-                              setErrorHorario("");
-                              cambiar(
-                                "horarios",
-                                agregarTurnoHorario(
-                                  config.horarios,
-                                  horarioDia,
-                                  horarioApertura,
-                                  horarioCierre,
-                                ),
-                              );
-                            }}
-                          >
-                            Agregar turno
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setErrorHorario("");
-                              cambiar(
-                                "horarios",
-                                agregarEstadoHorario(
-                                  config.horarios,
-                                  horarioDia,
-                                  "Cerrado",
-                                ),
-                              );
-                            }}
-                          >
-                            Día cerrado
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setErrorHorario("");
-                              cambiar(
-                                "horarios",
-                                agregarEstadoHorario(
-                                  config.horarios,
-                                  horarioDia,
-                                  "24 hs",
-                                ),
-                              );
-                            }}
-                          >
-                            24 hs
-                          </Button>
-                        </div>
-                        {errorHorario ? (
-                          <p role="alert" className="text-xs font-medium text-danger">
-                            {errorHorario}
-                          </p>
-                        ) : null}
-                        <p className="text-[11px] text-ink-3">
-                          Se suma al texto. Podés agregar un segundo turno para
-                          el mismo día (mañana y tarde).
-                        </p>
-                      </div>
-
-                      {config.horarios ? (
-                        <p className="rounded-md border border-line bg-surface-2/50 px-3 py-2 text-xs leading-relaxed text-ink-2">
-                          <strong className="text-ink">Resumen:</strong>{" "}
-                          <span className="whitespace-pre-line">
-                            {resumenHorarios(config.horarios)}
-                          </span>
-                        </p>
-                      ) : null}
-                    </div>
-                  </Field>
+                  <HorariosEditor
+                    value={config.horarios}
+                    onChange={(v) => cambiar("horarios", v)}
+                    disabled={cargandoEstado}
+                  />
                   <Field
                     label="WhatsApp"
                     htmlFor="landing-whatsapp"

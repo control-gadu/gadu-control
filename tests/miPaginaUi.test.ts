@@ -52,6 +52,7 @@ test("el botón flotante reemplaza al formulario inferior y usa saludo", () => {
   const flotante = leer("src/components/landing/whatsapp-flotante.tsx");
   const editor = leer("src/app/mi-pagina/page.tsx");
   const horarios = leer("src/lib/landing.ts");
+  const horariosEditor = leer("src/components/landing/horarios-editor.tsx");
 
   assert.match(fuente, /telefonoValido/);
   assert.match(fuente, /consulta-telefono/);
@@ -59,11 +60,11 @@ test("el botón flotante reemplaza al formulario inferior y usa saludo", () => {
   assert.match(flotante, /¡Hola, \$\{comercio\}!/);
   assert.match(flotante, /seccion/);
   assert.match(flotante, /Copiar consulta/);
-  assert.match(editor, /EXTRAS_HORARIO/);
+  assert.match(editor, /HorariosEditor/);
   assert.match(horarios, /Mañana y tarde/);
-  assert.match(editor, /HORAS_HORARIO/);
-  assert.match(editor, /Agregar turno/);
-  assert.match(editor, /Armar con horas exactas/);
+  assert.match(horariosEditor, /HORAS_HORARIO/);
+  assert.match(horariosEditor, /Agregar turno/);
+  assert.match(horariosEditor, /Armar turno/);
 });
 
 test("la landing pública corta a 6, tiene carruseles y no muestra QR", () => {
