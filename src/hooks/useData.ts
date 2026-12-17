@@ -72,6 +72,11 @@ import {
   esProductoEnPapelera,
   filtrarProductosPapelera,
 } from "@/lib/productosPapelera";
+import {
+  RESUMEN_PRODUCTOS_VACIO,
+  resumirProductosCacheado,
+  type ResumenProductosLocal,
+} from "@/lib/productosResumen";
 import { esUuid, normalizarEtiquetas } from "@/lib/catalogo";
 import { aplicarReprogramacion, sanitizarNotaPromesa } from "@/lib/reprogramacion";
 import type {
@@ -792,61 +797,35 @@ export function useProductos(): {
 } {
   const { esAdmin: esAdminActual } = useAcceso();
   const dbStatus = useDbStatus();
-  const { data: datos, isLoading, error } = useDexieLiveQueryWithTimeout<{
-    productos: Producto[];
-    lowStockCount: number;
-    valorInventario: number;
-    valorVentaInventario: number;
-  }>(
-    async () => {
-      const productos = await db.productos
-        .filter(
-          (producto) =>
-            producto.activo !== false && producto.pausado_por_plan !== true,
-        )
-        .toArray();
+  const { data: datos, isLoading, error } =
+    useDexieLiveQueryWithTimeout<ResumenProductosLocal>(
+      async () => {
+        const productos = await db.productos.toArray();
+        // El resumidor cachea por contenido: si la lectura (reactiva o de
+        // respaldo) trae los mismos productos, devuelve la MISMA referencia
+        // sin volver a ordenar ni sumar.
+        return resumirProductosCacheado(
+          productos,
+          esAdminActual,
+          STOCK_BAJO_UMBRAL,
+        );
+      },
+      [esAdminActual],
+      {
+        timeoutMs: 10_000,
+        maxRetries: 2,
+        retryDelayMs: 1_000,
+      }
+    );
 
-      productos.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
-
-      // La UI de empleadas/revendedoras nunca recibe el costo real: se enmascara
-      // en esta capa. El trigger F19 también impide que lo escriban.
-      const productosVisibles = esAdminActual
-        ? productos
-        : productos.map((producto) => ({ ...producto, precio_costo: 0 }));
-
-      const lowStockCount = productosVisibles.filter(
-        (producto) => producto.stock_actual <= STOCK_BAJO_UMBRAL,
-      ).length;
-      const valorInventario = productosVisibles.reduce(
-        (total, producto) => total + producto.precio_costo * producto.stock_actual,
-        0,
-      );
-      const valorVentaInventario = productosVisibles.reduce(
-        (total, producto) => total + producto.precio_venta * producto.stock_actual,
-        0,
-      );
-
-      return {
-        productos: productosVisibles,
-        lowStockCount,
-        valorInventario: redondear2(valorInventario),
-        valorVentaInventario: redondear2(valorVentaInventario),
-      };
-    },
-    [esAdminActual],
-    {
-      timeoutMs: 10_000,
-      maxRetries: 2,
-      retryDelayMs: 1_000,
-    }
-  );
+  const resumen = datos ?? RESUMEN_PRODUCTOS_VACIO;
 
   return {
-    productos: datos?.productos ?? [],
+    productos: resumen.productos,
     isLoading: isLoading,
-    lowStockCount: datos?.lowStockCount ?? 0,
-    valorInventario: datos?.valorInventario ?? 0,
-    valorVentaInventario: datos?.valorVentaInventario ?? 0,
+    lowStockCount: resumen.lowStockCount,
+    valorInventario: resumen.valorInventario,
+    valorVentaInventario: resumen.valorVentaInventario,
     error: error?.message ?? dbStatus.error,
   };
 }
