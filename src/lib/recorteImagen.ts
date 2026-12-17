@@ -4,19 +4,23 @@
  * Todo el cálculo vive acá (sin React ni DOM) para poder probarlo con
  * `node --test`. El ajuste no depende de la pantalla:
  *
- * - `zoom` va de 1 (cover: el recorte más grande 4:5 que entra en la foto, sin
- *   huecos) a 4.
+ * - `zoom` va de 0.5 a 4. En 1 es "cover": el recorte más grande 4:5 que entra
+ *   en la foto, sin huecos. Por debajo de 1 la ventana de recorte es más grande
+ *   que la foto y el editor completa el resto con fondo blanco.
  * - `x` e `y` están normalizados en [-1, 1]. 0 centra el encuadre; ±1 lo lleva
- *   al borde del margen disponible en la foto fuente para ese eje. Si un eje no
- *   tiene margen (la foto ya entra justa en ese sentido), el valor se ignora.
+ *   al borde del margen disponible para ese eje. Si un eje no tiene margen (la
+ *   foto ya entra justa en ese sentido), el valor se ignora.
  *
  * El rectángulo que devuelve `rectanguloRecorte` está en píxeles de la imagen
- * fuente y siempre mide 4:5.
+ * fuente y siempre mide 4:5. Puede tener coordenadas negativas o medidas
+ * mayores que la fuente cuando el zoom está por debajo de 1.
  */
 
 export const ASPECTO_RECORTE = 4 / 5;
-export const ZOOM_MIN = 1;
+export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 4;
+/** Zoom por defecto (cover). No es el mínimo: el editor puede bajar a 0.5. */
+export const ZOOM_INICIAL = 1;
 
 export interface DimensionesImagen {
   ancho: number;
@@ -32,7 +36,7 @@ export interface AjusteRecorte {
 }
 
 export const AJUSTE_RECORTE_INICIAL: AjusteRecorte = {
-  zoom: ZOOM_MIN,
+  zoom: ZOOM_INICIAL,
   x: 0,
   y: 0,
 };
@@ -69,9 +73,13 @@ function rectanguloVacio(): { x: number; y: number; ancho: number; alto: number 
   return { x: 0, y: 0, ancho: 0, alto: 0 };
 }
 
-/** Lleva cualquier zoom a [ZOOM_MIN, ZOOM_MAX]. NaN o valores raros → 1. */
+/**
+ * Lleva un zoom válido a [ZOOM_MIN, ZOOM_MAX]. Un valor no numérico o NaN cae
+ * en ZOOM_INICIAL (1), nunca en el mínimo: el ajuste por defecto sigue siendo
+ * cover. Los extremos ±Infinity se recortan al límite correspondiente.
+ */
 export function limitarZoom(valor: number): number {
-  if (typeof valor !== "number" || Number.isNaN(valor)) return ZOOM_MIN;
+  if (typeof valor !== "number" || Number.isNaN(valor)) return ZOOM_INICIAL;
   return limitar(valor, ZOOM_MIN, ZOOM_MAX);
 }
 
@@ -85,20 +93,25 @@ export function limitarAjusteRecorte(
   const fuente: Partial<AjusteRecorte> =
     ajuste && typeof ajuste === "object" ? ajuste : {};
   return {
-    zoom: limitarZoom(fuente.zoom ?? ZOOM_MIN),
+    zoom: limitarZoom(fuente.zoom ?? ZOOM_INICIAL),
     x: limitarUnidad(fuente.x),
     y: limitarUnidad(fuente.y),
   };
 }
 
 /**
- * Rectángulo de recorte 4:5 en píxeles de la foto fuente.
+ * Rectángulo (ventana) de recorte 4:5 en píxeles de la foto fuente.
  *
- * Con zoom 1 es un "cover": se usa el ancho o el alto completo (el que límite)
- * y se recorta la dimensión sobrante. Cada incremento de zoom achica el
- * rectángulo proporcionalmente. `x` e `y` recorren el margen que sobra.
+ * Con zoom 1 es un "cover": se usa el ancho o el alto completo (el que limite)
+ * y se recorta la dimensión sobrante. Por encima de 1 la ventana achica. Por
+ * debajo de 1 la ventana es más grande que la fuente y puede tener x/y
+ * negativos; el editor pinta fondo blanco en el área que no cubre la foto.
  *
- * Dimensiones inválidas → rectángulo vacío. Nunca devuelve negativos ni NaN.
+ * `x` e `y` recorren el margen disponible de ese eje (positivo si la ventana
+ * entra en la foto; negativo si la foto entra en la ventana).
+ *
+ * Dimensiones inválidas → rectángulo vacío. Ante entradas rotas no devuelve
+ * NaN ni infinitos.
  */
 export function rectanguloRecorte(
   dimensiones: DimensionesImagen,
@@ -114,20 +127,24 @@ export function rectanguloRecorte(
   } = limitarAjusteRecorte(ajuste);
   const { ancho: anchoFuente, alto: altoFuente } = medidas;
 
-  // Cover: el mayor rectángulo 4:5 que cabe en la fuente.
-  let ancho = Math.min(anchoFuente, altoFuente * ASPECTO_RECORTE) / zoom;
-  let alto = ancho / ASPECTO_RECORTE;
+  // Base cover: el mayor rectángulo 4:5 que entra en la fuente. Se calcula
+  // primero y recién después se escala por zoom; así los zooms <1 pueden dar
+  // una ventana mayor que la foto sin clampearse.
+  let anchoBase = Math.min(anchoFuente, altoFuente * ASPECTO_RECORTE);
+  let altoBase = anchoBase / ASPECTO_RECORTE;
 
-  // Por redondeo binario la división puede pasarse un pelo de la fuente.
-  // Corregimos para garantizar que el recorte nunca se salga de la imagen.
-  if (alto > altoFuente) {
-    alto = altoFuente;
-    ancho = alto * ASPECTO_RECORTE;
+  // Por redondeo binario la base puede pasarse un pelo de la fuente.
+  if (altoBase > altoFuente) {
+    altoBase = altoFuente;
+    anchoBase = altoBase * ASPECTO_RECORTE;
   }
-  if (ancho > anchoFuente) {
-    ancho = anchoFuente;
-    alto = ancho / ASPECTO_RECORTE;
+  if (anchoBase > anchoFuente) {
+    anchoBase = anchoFuente;
+    altoBase = anchoBase / ASPECTO_RECORTE;
   }
+
+  const ancho = anchoBase / zoom;
+  const alto = altoBase / zoom;
   if (
     !esNumeroFinito(ancho) ||
     !esNumeroFinito(alto) ||
@@ -137,11 +154,23 @@ export function rectanguloRecorte(
     return rectanguloVacio();
   }
 
-  const sobraX = Math.max(0, anchoFuente - ancho);
-  const sobraY = Math.max(0, altoFuente - alto);
+  // Margen firmado: positivo si la ventana entra en la fuente; negativo si la
+  // fuente entra en la ventana (zoom <1 en ese eje).
+  const sobraX = anchoFuente - ancho;
+  const sobraY = altoFuente - alto;
+  const rangoX = Math.abs(sobraX);
+  const rangoY = Math.abs(sobraY);
   // 0 → centro, 1 → borde derecho/inferior, -1 → borde izquierdo/superior.
-  const x = limitar((sobraX / 2) * (1 + xNormalizado), 0, sobraX);
-  const y = limitar((sobraY / 2) * (1 + yNormalizado), 0, sobraY);
+  const x = limitar(
+    sobraX / 2 + (xNormalizado * rangoX) / 2,
+    Math.min(0, sobraX),
+    Math.max(0, sobraX),
+  );
+  const y = limitar(
+    sobraY / 2 + (yNormalizado * rangoY) / 2,
+    Math.min(0, sobraY),
+    Math.max(0, sobraY),
+  );
 
   return { x, y, ancho, alto };
 }
@@ -178,11 +207,13 @@ export function desplazarRecorte(
   const dx = esNumeroFinito(dxMarco) ? dxMarco : 0;
   const dy = esNumeroFinito(dyMarco) ? dyMarco : 0;
 
-  const sobraX = Math.max(0, medidas.ancho - rect.ancho);
-  const sobraY = Math.max(0, medidas.alto - rect.alto);
-  // Medio margen: es lo que recorre x (o y) al pasar de 0 a 1.
-  const margenX = sobraX / 2;
-  const margenY = sobraY / 2;
+  // Margen firmado: con zoom <1 la ventana puede ser más grande que la foto y
+  // el arrastre mueve la foto dentro del fondo. El valor absoluto es el medio
+  // margen que recorre x (o y) al pasar de 0 a 1.
+  const sobraX = medidas.ancho - rect.ancho;
+  const sobraY = medidas.alto - rect.alto;
+  const margenX = Math.abs(sobraX) / 2;
+  const margenY = Math.abs(sobraY) / 2;
   // Cuántos píxeles de la fuente representa cada píxel del marco.
   const escalaX = rect.ancho / anchoMarco;
   const escalaY = rect.alto / altoMarco;

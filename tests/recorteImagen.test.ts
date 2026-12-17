@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   AJUSTE_RECORTE_INICIAL,
   ASPECTO_RECORTE,
+  ZOOM_INICIAL,
   ZOOM_MAX,
   ZOOM_MIN,
   desplazarRecorte,
@@ -55,8 +56,9 @@ function verificarEncuadre(dimensiones: DimensionesImagen, rect: {
 
 test("expone las constantes del recorte 4:5", () => {
   assert.equal(ASPECTO_RECORTE, 4 / 5);
-  assert.equal(ZOOM_MIN, 1);
+  assert.equal(ZOOM_MIN, 0.5);
   assert.equal(ZOOM_MAX, 4);
+  assert.equal(ZOOM_INICIAL, 1);
   assert.deepEqual(AJUSTE_RECORTE_INICIAL, { zoom: 1, x: 0, y: 0 });
 });
 
@@ -126,12 +128,12 @@ test("el zoom achica el recorte sin mover el centro", () => {
   }
 });
 
-test("el zoom fuera de rango se limita a [1, 4]", () => {
+test("el zoom fuera de rango se limita a [0.5, 4]", () => {
   const dimensiones = { ancho: 1600, alto: 900 };
 
   assert.deepEqual(
     rectanguloRecorte(dimensiones, ajuste({ zoom: 0.2 })),
-    rectanguloRecorte(dimensiones, ajuste({ zoom: 1 })),
+    rectanguloRecorte(dimensiones, ajuste({ zoom: 0.5 })),
   );
   assert.deepEqual(
     rectanguloRecorte(dimensiones, ajuste({ zoom: 99 })),
@@ -144,11 +146,12 @@ test("el zoom fuera de rango se limita a [1, 4]", () => {
 });
 
 test("limitarZoom acepta solo valores finitos dentro del rango", () => {
-  assert.equal(limitarZoom(Number.NaN), ZOOM_MIN);
+  assert.equal(limitarZoom(Number.NaN), ZOOM_INICIAL);
   assert.equal(limitarZoom(-10), ZOOM_MIN);
   assert.equal(limitarZoom(0), ZOOM_MIN);
-  assert.equal(limitarZoom(0.5), ZOOM_MIN);
-  assert.equal(limitarZoom(1), ZOOM_MIN);
+  assert.equal(limitarZoom(0.5), 0.5);
+  assert.equal(limitarZoom(0.7), 0.7);
+  assert.equal(limitarZoom(1), ZOOM_INICIAL);
   assert.equal(limitarZoom(2.5), 2.5);
   assert.equal(limitarZoom(4), ZOOM_MAX);
   assert.equal(limitarZoom(10), ZOOM_MAX);
@@ -167,15 +170,26 @@ test("limitarAjusteRecorte completa y sanea ajustes parciales o nulos", () => {
   });
   assert.deepEqual(
     limitarAjusteRecorte({ zoom: Number.NaN, x: 5, y: -5 }),
-    { zoom: ZOOM_MIN, x: 1, y: -1 },
+    { zoom: ZOOM_INICIAL, x: 1, y: -1 },
   );
   assert.deepEqual(
     limitarAjusteRecorte({
       x: Number.POSITIVE_INFINITY,
       y: Number.NEGATIVE_INFINITY,
     }),
-    { zoom: ZOOM_MIN, x: 1, y: -1 },
+    { zoom: ZOOM_INICIAL, x: 1, y: -1 },
   );
+  // Valores por debajo del mínimo se clampean; valores válidos <1 se respetan.
+  assert.deepEqual(limitarAjusteRecorte({ zoom: 0.2 }), {
+    zoom: ZOOM_MIN,
+    x: 0,
+    y: 0,
+  });
+  assert.deepEqual(limitarAjusteRecorte({ zoom: 0.7 }), {
+    zoom: 0.7,
+    x: 0,
+    y: 0,
+  });
 
   const original = { zoom: 2, x: 0.5, y: -0.5 };
   const saneado = limitarAjusteRecorte(original);
@@ -385,6 +399,7 @@ test("el arrastre sanea el zoom antes de calcular", () => {
     ).zoom,
     ZOOM_MAX,
   );
+  // NaN o inválido cae en ZOOM_INICIAL (1 = cover), no en el mínimo.
   assert.equal(
     desplazarRecorte(
       { zoom: Number.NaN, x: 0, y: 0 },
@@ -394,7 +409,7 @@ test("el arrastre sanea el zoom antes de calcular", () => {
       800,
       1000,
     ).zoom,
-    ZOOM_MIN,
+    ZOOM_INICIAL,
   );
 });
 
@@ -510,4 +525,83 @@ test("flujo típico: imagen horizontal con zoom, desplazamiento y salida", () =>
     ancho: 360,
     alto: 450,
   });
+});
+
+/* -------------------------------------------------------------------------- */
+/* Tests para zoom < 1 (ventana virtual con fondo blanco)                     */
+/* -------------------------------------------------------------------------- */
+
+test("zoom 0.5 en imagen cuadrada: ventana mayor que la foto, centrada con fondo", () => {
+  const dimensiones = { ancho: 1000, alto: 1000 };
+  const rect = rectanguloRecorte(dimensiones, ajuste({ zoom: 0.5 }));
+
+  // Base cover 800×1000; con zoom 0.5 → 1600×2000
+  casi(rect.ancho, 1600);
+  casi(rect.alto, 2000);
+  // La ventana excede la foto; x/y negativos indican cuánto fondo queda a cada lado
+  casi(rect.x, -300); // (1000 - 1600) / 2
+  casi(rect.y, -500); // (1000 - 2000) / 2
+  // Relación 4:5
+  casi(rect.ancho / rect.alto, ASPECTO_RECORTE);
+});
+
+test("zoom 0.7 en imagen horizontal: ventana mayor en Y, menor en X", () => {
+  const dimensiones = { ancho: 1600, alto: 900 };
+  const rect = rectanguloRecorte(dimensiones, ajuste({ zoom: 0.7 }));
+
+  // Base cover 720×900; con zoom 0.7 → ~1029×1286
+  casi(rect.ancho, 720 / 0.7);
+  casi(rect.alto, 900 / 0.7);
+  // En X la ventana entra en la foto (sobra > 0), en Y excede (sobra < 0)
+  const sobraX = dimensiones.ancho - rect.ancho;
+  const sobraY = dimensiones.alto - rect.alto;
+  casi(rect.x, sobraX / 2);
+  casi(rect.y, sobraY / 2);
+  // X: positivo (ventana dentro de la foto); Y: negativo (fondo arriba/abajo)
+  assert.ok(rect.x > 0, "x positivo: ventana entra en la foto");
+  assert.ok(rect.y < 0, "y negativo: fondo arriba/abajo");
+  casi(rect.ancho / rect.alto, ASPECTO_RECORTE);
+});
+
+test("zoom <1 con desplazamiento: la foto se mueve dentro del fondo", () => {
+  const dimensiones = { ancho: 1000, alto: 1000 };
+  const rect = rectanguloRecorte(dimensiones, ajuste({ zoom: 0.5, x: 1, y: -1 }));
+
+  // Ventana 1600×2000 centrada → x=-300, y=-500
+  // x=1 mueve a la derecha el encuadre (hacia el borde derecho del fondo disponible)
+  // rangoX = 600 (1600 - 1000), rango/2 = 300
+  // centro = -300, + rango/2 = 0 (borde derecho del fondo)
+  // y=-1 mueve hacia arriba (hacia borde superior del fondo)
+  // rangoY = 1000 (2000 - 1000), rango/2 = 500
+  // centro = -500, - rango/2 = -1000 (borde superior del fondo)
+  casi(rect.x, 0);
+  casi(rect.y, -1000);
+  casi(rect.ancho, 1600);
+  casi(rect.alto, 2000);
+});
+
+test("arrastre con zoom <1: la foto se mueve dentro del fondo sin salirse", () => {
+  const dimensiones = { ancho: 1000, alto: 1000 };
+  const base = ajuste({ zoom: 0.5 });
+  // Mover 200 px del marco (canvas 720×900)
+  const movido = desplazarRecorte(base, 200, 100, dimensiones, 720, 900);
+
+  // Ventana 1600×2000, escala X = 1600/720 ≈ 2.22
+  // dx = 200 → dx_foto ≈ 444; margenX = 300 → x cambia en -444/300 ≈ -1.48
+  // Clampeado a -1 (tope derecho del fondo)
+  assert.ok(movido.x >= -1 && movido.x <= 1);
+  assert.equal(movido.zoom, 0.5);
+});
+
+test("rectángulo con zoom <1 puede tener x/y negativos y medidas > fuente", () => {
+  const dimensiones = { ancho: 800, alto: 1200 };
+  const rect = rectanguloRecorte(dimensiones, ajuste({ zoom: 0.6 }));
+
+  // Base cover 800×1000; zoom 0.6 → 1333×1667
+  casi(rect.ancho, 800 / 0.6);
+  casi(rect.alto, 1000 / 0.6);
+  // x negativo (fondo a los lados), y negativo (fondo arriba/abajo)
+  assert.ok(rect.x < 0);
+  assert.ok(rect.y < 0);
+  casi(rect.ancho / rect.alto, ASPECTO_RECORTE);
 });

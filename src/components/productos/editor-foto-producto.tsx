@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import {
   AJUSTE_RECORTE_INICIAL,
+  ZOOM_INICIAL,
   ZOOM_MAX,
   ZOOM_MIN,
   dimensionesSalidaRecorte,
@@ -58,9 +59,13 @@ interface Arrastre {
 }
 
 /**
- * Dibuja sobre `ctx` solo la parte de la foto que entra en el recorte. El fondo
- * blanco imita lo que verá el catálogo y evita que un PNG transparente salga
- * negro al exportar JPEG.
+ * Dibuja la foto dentro del rectángulo de recorte. El fondo blanco imita lo que
+ * verá el catálogo y evita que un PNG transparente salga negro al exportar
+ * JPEG.
+ *
+ * El rectángulo puede tener x/y negativos y ancho/alto mayores que la fuente
+ * (cuando zoom < 1). En ese caso se dibuja la intersección de la foto con el
+ * rectángulo y el resto queda en blanco (letterbox).
  */
 function dibujarRecorte(
   ctx: CanvasRenderingContext2D,
@@ -74,17 +79,39 @@ function dibujarRecorte(
   ctx.fillRect(0, 0, anchoDestino, altoDestino);
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(
-    fuente,
-    rect.x,
-    rect.y,
-    rect.ancho,
-    rect.alto,
-    0,
-    0,
-    anchoDestino,
-    altoDestino,
-  );
+
+  const { x, y, ancho, alto } = rect;
+  // ImageBitmap tiene .width/.height, HTMLImageElement tiene .naturalWidth/.naturalHeight
+  const anchoFuente =
+    "width" in fuente ? (fuente as ImageBitmap).width : (fuente as HTMLImageElement).naturalWidth;
+  const altoFuente =
+    "height" in fuente ? (fuente as ImageBitmap).height : (fuente as HTMLImageElement).naturalHeight;
+
+  // Intersección entre el rectángulo y los límites de la fuente
+  const interX = Math.max(0, x);
+  const interY = Math.max(0, y);
+  const interAncho = Math.min(anchoFuente, x + ancho) - interX;
+  const interAlto = Math.min(altoFuente, y + alto) - interY;
+
+  if (interAncho > 0 && interAlto > 0) {
+    // Dónde empieza el recorte en el canvas de destino (0,0 es esquina sup-izq)
+    const destinoX = interX - x;
+    const destinoY = interY - y;
+    // Escalamos la parte visible al tamaño del canvas
+    const escalaX = anchoDestino / ancho;
+    const escalaY = altoDestino / alto;
+    ctx.drawImage(
+      fuente,
+      interX,
+      interY,
+      interAncho,
+      interAlto,
+      destinoX * escalaX,
+      destinoY * escalaY,
+      interAncho * escalaX,
+      interAlto * escalaY,
+    );
+  }
   ctx.restore();
 }
 
@@ -387,7 +414,7 @@ export function EditorFotoProducto({
       open={open}
       onClose={cerrar}
       title={titulo ?? "Ajustar foto del producto"}
-      description="Se guarda en 4:5. Arrastrá la foto para encuadrarla y ajustá el zoom."
+      description="Se guarda en 4:5. Arrastrá la foto para encuadrarla y ajustá el zoom. Con zoom menor a 1× se agrega fondo blanco para mantener la proporción."
       size="md"
       footer={
         <>
