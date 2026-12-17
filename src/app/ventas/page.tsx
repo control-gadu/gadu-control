@@ -15,7 +15,13 @@ import { Avatar } from "@/components/ui/avatar";
 import { useClientes, useVentas } from "@/hooks/useData";
 import { useAcceso } from "@/components/auth/AccesoProvider";
 import { listarEquipo, type MiembroEquipo } from "@/lib/negocioNube";
-import { estadoEfectivoCuota, resumenVenta } from "@/lib/domain";
+import {
+  TOLERANCIA_MONTO,
+  estadoEfectivoCuota,
+  resumenVenta,
+  saldoNetoVenta,
+  saldosNetosPorCuota,
+} from "@/lib/domain";
 import {
   esDevolucionTotal,
   totalNetoVenta,
@@ -88,6 +94,9 @@ export default function VentasPage() {
     return ventas.map((venta) => {
       const cuotas = venta.cuotas ?? [];
       const resumen = resumenVenta(cuotas);
+      // D2: el saldo de la venta descuenta lo ya devuelto (devolución parcial).
+      const saldosNetos = saldosNetosPorCuota(venta, cuotas);
+      const saldoNeto = saldoNetoVenta(venta, cuotas);
       const totalCuotas = cuotas.length || venta.cantidad_cuotas || 0;
       const pagadas =
         cuotas.length > 0
@@ -99,7 +108,8 @@ export default function VentasPage() {
         cuotas.length > 0
           ? cuotas.filter(
               (cuota) =>
-                estadoEfectivoCuota(cuota, hoy) === "vencida" && resumen.saldo > 0,
+                estadoEfectivoCuota(cuota, hoy) === "vencida" &&
+                (saldosNetos.get(cuota.id) ?? 0) > TOLERANCIA_MONTO,
             ).length
           : 0;
       const nombreCliente =
@@ -116,7 +126,7 @@ export default function VentasPage() {
       // migración que reparó un pago parcial). Mandan las cuotas.
       const estadoEfectivo: Venta["estado"] = ventaSinEfecto(venta)
         ? venta.estado
-        : cuotas.length > 0 && resumen.saldo <= 0.01
+        : cuotas.length > 0 && saldoNeto <= 0.01
           ? "completada"
           : "activa";
 
@@ -133,10 +143,10 @@ export default function VentasPage() {
           ventaSinEfecto(venta)
             ? 0
             : cuotas.length > 0
-              ? resumen.saldo
+              ? saldoNeto
               : estadoEfectivo === "completada"
                 ? 0
-                : venta.total,
+                : totalNetoVenta(venta),
         progreso: totalCuotas > 0 ? Math.min(1, pagadas / totalCuotas) : 0,
         estado: estadoDeVenta(estadoEfectivo),
       };

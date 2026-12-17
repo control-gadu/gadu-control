@@ -2,7 +2,12 @@
 
 import { db } from "@/db/dexie";
 import { STOCK_BAJO_UMBRAL } from "@/lib/constants";
-import { saldoCuota, TOLERANCIA_MONTO, ventaSinEfecto } from "@/lib/domain";
+import {
+  saldoCuota,
+  saldosNetosDeCuotas,
+  TOLERANCIA_MONTO,
+  ventaSinEfecto,
+} from "@/lib/domain";
 import { todayISO } from "@/lib/format";
 import { getActiveUserId } from "@/lib/session";
 import type { Notificacion } from "@/types/models";
@@ -52,11 +57,13 @@ async function candidatasDelMomento(): Promise<Candidata[]> {
 
   const ventasPorId = new Map(ventas.map((venta) => [venta.id, venta]));
   const clientesPorId = new Map(clientes.map((cliente) => [cliente.id, cliente]));
+  // D2: los avisos muestran el saldo neto de devoluciones parciales.
+  const saldosNetos = saldosNetosDeCuotas(ventas, cuotas);
 
   const candidatas: Candidata[] = [];
 
   for (const cuota of cuotas) {
-    const saldo = saldoCuota(cuota);
+    const saldo = saldosNetos.get(cuota.id) ?? saldoCuota(cuota);
     if (saldo <= TOLERANCIA_MONTO) continue;
     if (cuota.fecha_vencimiento > hoy) continue;
 

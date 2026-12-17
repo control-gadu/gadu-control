@@ -38,6 +38,10 @@ type CuotaCobrable = Cuota & {
   totalVenta?: number;
   /** Cronograma de la venta, para calcular cuotas restantes exactas. */
   cuotasVenta?: CuotaEstadoCuenta[];
+  /** D1: estado de la venta dueña; si es devuelta/cancelada no se cobra. */
+  estadoVenta?: "activa" | "completada" | "cancelada" | "devuelta";
+  /** D2: saldo neto de la cuota tras devoluciones parciales. */
+  saldoNeto?: number;
 };
 
 interface RegistrarPagoModalProps {
@@ -72,7 +76,11 @@ function CobroSheet({
   const { toast } = useToast();
   const { settings } = useSettings();
   const { negocio } = useAcceso();
-  const saldo = Math.max(0, saldoCuota(cuota));
+  // D2: si la venta tiene devolución parcial, el saldo a cobrar es el neto.
+  const saldo = Math.max(0, cuota.saldoNeto ?? saldoCuota(cuota));
+  // D1: una cuota de una venta devuelta o cancelada no se cobra.
+  const ventaAnulada =
+    cuota.estadoVenta === "devuelta" || cuota.estadoVenta === "cancelada";
   const [monto, setMonto] = useState<string>(() => String(saldo));
   const [metodoPago, setMetodoPago] = useState<MetodoPago>("efectivo");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -114,7 +122,7 @@ function CobroSheet({
 
   const confirmar = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isSubmitting || errorMonto) return;
+    if (isSubmitting || errorMonto || ventaAnulada) return;
 
     setIsSubmitting(true);
     setErrorRegistro(null);
@@ -259,7 +267,7 @@ function CobroSheet({
     }
   };
 
-  const footer = recibo ? undefined : (
+  const footer = recibo || ventaAnulada ? undefined : (
     <Button
       type="submit"
       form={FORM_ID}
@@ -417,6 +425,33 @@ function CobroSheet({
               Cerrar
             </Button>
           </div>
+        </div>
+      ) : ventaAnulada ? (
+        <div className="space-y-4">
+          <div
+            role="alert"
+            className="rounded-lg border border-amber/40 bg-amber-soft/40 px-3 py-2.5 text-sm text-ink-2"
+          >
+            <p className="font-semibold text-ink">
+              {cuota.estadoVenta === "devuelta"
+                ? "Venta devuelta"
+                : "Venta cancelada"}
+            </p>
+            <p className="mt-1">
+              Esta cuota quedó sin efecto: no se puede registrar un cobro sobre
+              una venta{" "}
+              {cuota.estadoVenta === "devuelta" ? "devuelta" : "cancelada"}.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            fullWidth
+            onClick={onClose}
+            className="min-h-11"
+          >
+            Cerrar
+          </Button>
         </div>
       ) : (
         <form id={FORM_ID} onSubmit={confirmar} className="space-y-5" noValidate>

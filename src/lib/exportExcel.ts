@@ -1,5 +1,13 @@
 import { db } from "@/db/dexie";
-import { estadoEfectivoCuota, resumenVenta, saldoCuota } from "@/lib/domain";
+import {
+  TOLERANCIA_MONTO,
+  estadoEfectivoCuota,
+  saldoCuota,
+  saldoNetoVenta,
+  saldosNetosPorCuota,
+  ventaSinEfecto,
+} from "@/lib/domain";
+import { entradasDevolucion } from "@/lib/devoluciones";
 import { todayISO, toISODate } from "@/lib/format";
 import type { Cuota } from "@/types/models";
 
@@ -83,6 +91,7 @@ export async function exportarClientesExcel(): Promise<string> {
     ids.push(venta.id);
     ventasPorCliente.set(venta.cliente_id, ids);
   }
+  const ventaPorId = new Map(ventas.map((venta) => [venta.id, venta]));
 
   const cuotasPorVenta = new Map<string, Cuota[]>();
   for (const cuota of todasCuotas) {
@@ -101,14 +110,22 @@ export async function exportarClientesExcel(): Promise<string> {
 
       for (const ventaId of idsVenta) {
         const cuotas = cuotasPorVenta.get(ventaId) ?? [];
-        const resumen = resumenVenta(cuotas);
-        if (resumen.saldo > 0.01) ventasActivas++;
-        saldo += resumen.saldo;
+        const venta = ventaPorId.get(ventaId);
+        // D2: las ventas canceladas/devueltas no deben deuda y las parciales
+        // se muestran por su saldo neto (saldo de cuotas − devuelto_total).
+        if (ventaSinEfecto(venta)) continue;
+        const saldoNeto = saldoNetoVenta(venta, cuotas);
+        if (saldoNeto > TOLERANCIA_MONTO) ventasActivas++;
+        saldo += saldoNeto;
 
+        const saldosNetos = saldosNetosPorCuota(venta, cuotas);
         for (const cuota of cuotas) {
           const estado = estadoEfectivoCuota(cuota, hoy);
-          if (estado === "vencida") cuotasVencidas++;
-          if (estado !== "pagada" && saldoCuota(cuota) > 0) {
+          const saldoNetoCuota = saldosNetos.get(cuota.id) ?? saldoCuota(cuota);
+          if (estado === "vencida" && saldoNetoCuota > TOLERANCIA_MONTO) {
+            cuotasVencidas++;
+          }
+          if (estado !== "pagada" && saldoNetoCuota > TOLERANCIA_MONTO) {
             if (!proximaCuota || cuota.fecha_vencimiento < proximaCuota) {
               proximaCuota = cuota.fecha_vencimiento;
             }
@@ -211,16 +228,30 @@ export async function exportarCobrosExcel(): Promise<string> {
  * ------------------------------------------------------------------------ */
 
 export async function exportarInventarioExcel(): Promise<string> {
-  const [productos, items] = await Promise.all([
+  const [productos, items, ventas] = await Promise.all([
     db.productos.filter((p) => p.activo !== false).toArray(),
     db.venta_items.toArray(),
+    db.ventas.toArray(),
   ]);
+
+  // D2: las unidades ya devueltas no se cuentan como vendidas.
+  const devueltasPorItem = new Map<string, number>();
+  for (const venta of ventas) {
+    for (const entrada of entradasDevolucion(venta)) {
+      devueltasPorItem.set(
+        entrada.venta_item_id,
+        (devueltasPorItem.get(entrada.venta_item_id) ?? 0) + entrada.cantidad,
+      );
+    }
+  }
 
   const vendidasPorProducto = new Map<string, number>();
   for (const item of items) {
     if (!item.producto_id) continue;
+    const devueltas = devueltasPorItem.get(item.id) ?? 0;
+    const netas = Math.max(0, item.cantidad - devueltas);
     const acumulado = vendidasPorProducto.get(item.producto_id) ?? 0;
-    vendidasPorProducto.set(item.producto_id, acumulado + item.cantidad);
+    vendidasPorProducto.set(item.producto_id, acumulado + netas);
   }
 
   const filas = productos

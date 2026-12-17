@@ -36,6 +36,9 @@ import {
   planificarPago,
   redondear2,
   saldoCuota,
+  saldoNetoVenta,
+  saldosNetosDeCuotas,
+  saldosNetosPorCuota,
   ventaSinEfecto,
   type RadarDelDia,
 } from "@/lib/domain";
@@ -467,6 +470,8 @@ export function useClientes(filtro: FiltroClientes = "todas"): {
 
       const hoy = todayISO();
       const ventaPorId = new Map(ventas.map((venta) => [venta.id, venta]));
+      // D2: saldo neto por cuota (descuenta devoluciones parciales).
+      const saldosNetos = saldosNetosDeCuotas(ventas, cuotas);
       const acumulados = new Map<
         string,
         { total: number; atrasadas: number; proxima: Cuota | null }
@@ -476,7 +481,7 @@ export function useClientes(filtro: FiltroClientes = "todas"): {
         const venta = ventaPorId.get(cuota.venta_id);
         if (!venta || ventaSinEfecto(venta)) continue;
 
-        const saldo = saldoCuota(cuota);
+        const saldo = saldosNetos.get(cuota.id) ?? saldoCuota(cuota);
         if (saldo <= TOLERANCIA_MONTO) continue;
 
         const acumulado = acumulados.get(venta.cliente_id) ?? {
@@ -662,8 +667,10 @@ export function useClienteDetalle(id: string | null | undefined): {
       for (const venta of ventas) {
         if (ventaSinEfecto(venta)) continue;
         totalComprado += totalNetoVenta(venta);
+        // D2: la deuda de la venta es la de sus cuotas ya netas de devolución.
+        const saldosNetos = saldosNetosPorCuota(venta, venta.cuotas);
         for (const cuota of venta.cuotas) {
-          const saldo = saldoCuota(cuota);
+          const saldo = saldosNetos.get(cuota.id) ?? 0;
           if (saldo <= TOLERANCIA_MONTO) continue;
           deudaTotal += saldo;
           if (cuota.fecha_vencimiento < hoy) cuotasVencidas += 1;
@@ -990,6 +997,8 @@ export function useAdminMetrics(): {
       }
 
       const ventaPorId = new Map(ventas.map((venta) => [venta.id, venta]));
+      // D2: cartera, mora y previsión leen el saldo neto de devoluciones.
+      const saldosNetos = saldosNetosDeCuotas(ventas, cuotas);
       const clientesActivos = new Set(clientes.map((cliente) => cliente.id));
       let carteraTotal = 0;
       let vencidoTotal = 0;
@@ -998,7 +1007,7 @@ export function useAdminMetrics(): {
       for (const cuota of cuotas) {
         const venta = ventaPorId.get(cuota.venta_id);
         if (!venta || ventaSinEfecto(venta)) continue;
-        const saldo = saldoCuota(cuota);
+        const saldo = saldosNetos.get(cuota.id) ?? saldoCuota(cuota);
         if (saldo <= TOLERANCIA_MONTO) continue;
         carteraTotal += saldo;
         if (cuota.fecha_vencimiento < hoy) {
@@ -1051,7 +1060,7 @@ export function useAdminMetrics(): {
           const venta = ventaPorId.get(cuota.venta_id);
           if (ventaSinEfecto(venta)) continue;
           if (cuota.fecha_vencimiento !== fecha) continue;
-          const saldo = saldoCuota(cuota);
+          const saldo = saldosNetos.get(cuota.id) ?? saldoCuota(cuota);
           if (saldo <= TOLERANCIA_MONTO) continue;
           monto += saldo;
           cantidad += 1;
@@ -1734,6 +1743,16 @@ export async function registrarPagoCuotaLocal(params: {
       const venta = await db.ventas.get(cuota.venta_id);
       if (!venta) throw new Error("Venta no encontrada");
 
+      // D1: una venta devuelta o cancelada ya no se cobra. La guarda va antes
+      // de tocar cuotas/pagos, para no dejar rastro ni encolar nada.
+      if (ventaSinEfecto(venta)) {
+        throw new Error(
+          venta.estado === "devuelta"
+            ? "Esta venta fue devuelta: no se pueden registrar cobros."
+            : "Esta venta está cancelada: no se pueden registrar cobros.",
+        );
+      }
+
       // Las cuotas y los pagos heredan el negocio de la venta (padre). Si la
       // venta es anterior al multi-tenant, manda el negocio del acceso.
       const negocioId = negocioParaEscritura(getAccesoActual(), venta);
@@ -1811,15 +1830,15 @@ export async function registrarPagoCuotaLocal(params: {
         throw new Error("No se pudo registrar ningún pago.");
       }
 
-      // La venta se completa solo si no queda saldo en ninguna cuota.
-      const saldoVenta = redondear2(
-        cuotasDeLaVenta.reduce((suma, fila) => {
-          const actualizada = cuotasActualizadas.find(
-            (otra) => otra.id === fila.id,
-          );
-          return suma + Math.max(0, saldoCuota(actualizada ?? fila));
-        }, 0),
-      );
+      // D2: la venta se completa cuando no queda saldo NETO: el saldo de las
+      // cuotas ya descuenta la devolución parcial (sin alterar las cuotas).
+      const cuotasParaSaldo = cuotasDeLaVenta.map((fila) => {
+        const actualizada = cuotasActualizadas.find(
+          (otra) => otra.id === fila.id,
+        );
+        return actualizada ?? fila;
+      });
+      const saldoVenta = saldoNetoVenta(venta, cuotasParaSaldo);
 
       const ventaCompletada = saldoVenta <= TOLERANCIA_MONTO;
 
@@ -1851,6 +1870,10 @@ export async function registrarPagoCuotaLocal(params: {
         pagos.find(
           (fila) => fila.cuota_id === (principal?.id ?? cuotaId),
         ) ?? pagos[0];
+      const saldosNetosDespues = saldosNetosPorCuota(
+        venta,
+        cuotasParaSaldo,
+      );
 
       return {
         cuota: principal ?? cuota,
@@ -1859,7 +1882,9 @@ export async function registrarPagoCuotaLocal(params: {
         cuotasActualizadas,
         aplicadoTotal: plan.aplicadoTotal,
         restante: plan.restante,
-        saldoRestante: principal ? saldoCuota(principal) : 0,
+        saldoRestante: principal
+          ? (saldosNetosDespues.get(principal.id) ?? saldoCuota(principal))
+          : 0,
         saldoVenta,
         ventaCompletada,
       };
@@ -1890,6 +1915,15 @@ export async function reprogramarCuotaLocal(params: {
 
       const venta = await db.ventas.get(cuota.venta_id);
       if (!venta) throw new Error("Venta no encontrada.");
+
+      // D1: no se reprograma la cuota de una venta devuelta o cancelada.
+      if (ventaSinEfecto(venta)) {
+        throw new Error(
+          venta.estado === "devuelta"
+            ? "Esta venta fue devuelta: no se puede reprogramar la cuota."
+            : "Esta venta está cancelada: no se puede reprogramar la cuota.",
+        );
+      }
 
       const acceso = getAccesoActual();
       const rol = normalizarRolEfectivo(acceso?.rol ?? null);
@@ -2214,9 +2248,8 @@ export async function anularPagoLocal({ pagoId }: { pagoId: string }) {
           .equals(venta.id)
           .toArray();
 
-        const saldoVenta = redondear2(
-          cuotasDeLaVenta.reduce((suma, fila) => suma + saldoCuota(fila), 0),
-        );
+        // D2: el saldo de la venta ya descuenta las devoluciones parciales.
+        const saldoVenta = saldoNetoVenta(venta, cuotasDeLaVenta);
 
         const estadoVenta = saldoVenta <= TOLERANCIA_MONTO ? "completada" : "activa";
 

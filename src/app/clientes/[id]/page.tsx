@@ -33,9 +33,12 @@ import { useToast } from "@/components/ui/toast";
 import { formatDateTime, formatDateShort, formatMoney, formatPhone, whatsappPhone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
+  TOLERANCIA_MONTO,
   estadoEfectivoCuota,
   resumenVenta,
   saldoCuota,
+  saldoNetoVenta,
+  saldosNetosPorCuota,
   ventaSinEfecto,
 } from "@/lib/domain";
 import {
@@ -66,6 +69,10 @@ type CuotaCobrable = Cuota & {
   saldoVenta?: number;
   totalVenta?: number;
   cuotasVenta?: CuotaEstadoCuenta[];
+  /** D1: estado de la venta dueña; si es devuelta/cancelada no se cobra. */
+  estadoVenta?: "activa" | "completada" | "cancelada" | "devuelta";
+  /** D2: saldo neto de la cuota tras la devolución parcial. */
+  saldoNeto?: number;
 };
 
 type PagoFila = Pago & {
@@ -455,9 +462,14 @@ export default function ClienteDetallePage() {
                   className="w-full text-green-600"
                   onClick={() => {
                     const cuotasConSaldo = ventas
-                      .filter((venta) => venta.estado !== "cancelada")
-                      .flatMap((venta) =>
-                        (venta.cuotas ?? []).map((cuota) => {
+                      .filter((venta) => !ventaSinEfecto(venta))
+                      .flatMap((venta) => {
+                        // D2: el estado de cuenta descuenta la devolución parcial.
+                        const saldosNetos = saldosNetosPorCuota(
+                          venta,
+                          venta.cuotas ?? [],
+                        );
+                        return (venta.cuotas ?? []).map((cuota) => {
                           const pagadoRegistrado =
                             pagadoPorCuota.get(cuota.id) ??
                             cuota.monto_pagado ??
@@ -473,10 +485,12 @@ export default function ClienteDetallePage() {
                             cuota,
                             venta,
                             pagado,
-                            saldo: Math.max(0, cuota.monto - pagado),
+                            saldo:
+                              saldosNetos.get(cuota.id) ??
+                              Math.max(0, cuota.monto - pagado),
                           };
-                        }),
-                      );
+                        });
+                      });
 
                     const pendientes = cuotasConSaldo
                       .filter(({ saldo }) => saldo > 0.01)
@@ -567,6 +581,9 @@ export default function ClienteDetallePage() {
             ) : (
               ventas.map((venta) => {
                 const resumen = resumenVenta(venta.cuotas);
+                // D2: saldo neto de la venta y de cada cuota tras devoluciones parciales.
+                const saldosNetosCuotas = saldosNetosPorCuota(venta, venta.cuotas);
+                const saldoNeto = saldoNetoVenta(venta, venta.cuotas);
                 const producto =
                   venta.items[0]?.nombre_producto ||
                   venta.notas ||
@@ -579,9 +596,12 @@ export default function ClienteDetallePage() {
                   | "cancelada"
                   | "devuelta" = ventaSinEfecto(venta)
                   ? (venta.estado as "cancelada" | "devuelta")
-                  : venta.cuotas.length > 0 && resumen.saldo <= 0.01
+                  : venta.cuotas.length > 0 && saldoNeto <= 0.01
                     ? "completada"
                     : "activa";
+                // D1: una venta devuelta o cancelada no admite cobros ni
+                // reprogramaciones; sus cuotas quedan sin efecto.
+                const ventaAnulada = ventaSinEfecto(venta);
                 return (
                   <Card key={venta.id} className="overflow-hidden">
                     <CardHeader className="gap-2 pb-3">
@@ -674,7 +694,7 @@ export default function ClienteDetallePage() {
                             pagadas
                           </p>
                           <p className="tabular text-sm text-ink-3">
-                            Saldo {formatMoney(resumen.saldo)}
+                            Saldo {formatMoney(saldoNeto)}
                           </p>
                         </div>
                         <ProgressBar
@@ -689,8 +709,19 @@ export default function ClienteDetallePage() {
                       <ul className="border-t border-line">
                         {venta.cuotas.map((cuota) => {
                           const estado = estadoEfectivoCuota(cuota, hoyISO);
-                          const saldo = Math.max(0, saldoCuota(cuota));
+                          const saldoBruto = Math.max(0, saldoCuota(cuota));
+                          const saldo = Math.max(
+                            0,
+                            saldosNetosCuotas.get(cuota.id) ?? saldoBruto,
+                          );
                           const pagada = estado === "pagada";
+                          // D2: la devolución parcial puede cubrir una cuota
+                          // impaga: no se cobra ni se reprograma.
+                          const cubiertaPorDevolucion =
+                            !ventaAnulada &&
+                            !pagada &&
+                            saldoBruto > TOLERANCIA_MONTO &&
+                            saldo <= TOLERANCIA_MONTO;
                           return (
                             <li key={cuota.id} className="ledger-row">
                               <div className="flex flex-wrap items-center gap-3 px-4 py-3">
@@ -702,16 +733,36 @@ export default function ClienteDetallePage() {
                                         de {venta.cuotas.length}
                                       </span>
                                     </p>
-                                    <SelloEstado estado={estado} />
+                                    {ventaAnulada ? (
+                                      <Badge
+                                        tone={
+                                          estadoVenta === "devuelta"
+                                            ? "amber"
+                                            : "danger"
+                                        }
+                                      >
+                                        {estadoVenta === "devuelta"
+                                          ? "Venta devuelta"
+                                          : "Venta cancelada"}
+                                      </Badge>
+                                    ) : cubiertaPorDevolucion ? (
+                                      <Badge tone="neutral">Sin saldo</Badge>
+                                    ) : (
+                                      <SelloEstado estado={estado} />
+                                    )}
                                   </div>
                                   <p className="mt-0.5 text-sm text-ink-3">
-                                    {pagada && cuota.fecha_pago
-                                      ? `Cobrada el ${formatDateShort(
-                                          cuota.fecha_pago
-                                        )}`
-                                      : `Vence ${formatDateShort(
-                                          cuota.fecha_vencimiento
-                                        )}`}
+                                    {ventaAnulada
+                                      ? "Cuota sin efecto: no se cobra ni se reprograma."
+                                      : cubiertaPorDevolucion
+                                        ? "Cubierta por la devolución: no queda saldo por cobrar."
+                                        : pagada && cuota.fecha_pago
+                                          ? `Cobrada el ${formatDateShort(
+                                              cuota.fecha_pago
+                                            )}`
+                                          : `Vence ${formatDateShort(
+                                              cuota.fecha_vencimiento
+                                            )}`}
                                   </p>
                                   {cuota.nota_promesa ? (
                                     <p className="mt-0.5 line-clamp-2 text-xs text-amber">
@@ -731,7 +782,21 @@ export default function ClienteDetallePage() {
                                   ) : null}
                                 </div>
 
-                                {!pagada ? (
+                                {ventaAnulada ? (
+                                  <span
+                                    className="inline-flex min-h-11 items-center pl-1 text-sm font-medium text-ink-3"
+                                    aria-label="Cuota sin efecto: no se cobra ni se reprograma"
+                                  >
+                                    No se cobra
+                                  </span>
+                                ) : cubiertaPorDevolucion ? (
+                                  <span
+                                    className="inline-flex min-h-11 items-center pl-1 text-sm font-medium text-ink-3"
+                                    aria-label="Cuota cubierta por la devolución: no se cobra ni se reprograma"
+                                  >
+                                    Sin saldo
+                                  </span>
+                                ) : !pagada ? (
                                   <div className="flex flex-wrap items-center gap-2">
                                     <Button
                                       size="sm"
@@ -743,19 +808,26 @@ export default function ClienteDetallePage() {
                                           clienteTelefono: cliente.telefono,
                                           totalCuotas: venta.cuotas.length,
                                           productoNombre: producto,
-                                          saldoVenta: resumen.saldo,
+                                          saldoVenta: saldoNeto,
                                           totalVenta: venta.total,
+                                          estadoVenta,
+                                          saldoNeto: saldo,
                                           cuotasVenta: venta.cuotas.map(
-                                            (fila) => ({
-                                              numero: fila.numero_cuota,
-                                              monto: fila.monto,
-                                              fecha_vencimiento:
-                                                fila.fecha_vencimiento,
-                                              pagada:
-                                                fila.estado === "pagada" ||
-                                                saldoCuota(fila) <= 0.01,
-                                              saldo: saldoCuota(fila),
-                                            }),
+                                            (fila) => {
+                                              const saldoFila =
+                                                saldosNetosCuotas.get(fila.id) ??
+                                                saldoCuota(fila);
+                                              return {
+                                                numero: fila.numero_cuota,
+                                                monto: fila.monto,
+                                                fecha_vencimiento:
+                                                  fila.fecha_vencimiento,
+                                                pagada:
+                                                  fila.estado === "pagada" ||
+                                                  saldoFila <= 0.01,
+                                                saldo: saldoFila,
+                                              };
+                                            },
                                           ),
                                         })
                                       }
@@ -904,6 +976,12 @@ export default function ClienteDetallePage() {
                               const cuotaDelPago = pago.cuota_id
                                 ? cuotasPorId.get(pago.cuota_id)
                                 : undefined;
+                              const saldosNetosPago = ventaDelPago
+                                ? saldosNetosPorCuota(
+                                    ventaDelPago,
+                                    ventaDelPago.cuotas ?? [],
+                                  )
+                                : null;
                               const detalle =
                                 (ventaDelPago?.items ?? [])
                                   .map((item) => item.nombre_producto)
@@ -928,20 +1006,33 @@ export default function ClienteDetallePage() {
                                 producto: detalle,
                                 totalVenta: ventaDelPago?.total,
                                 saldoRestante: cuotaDelPago
-                                  ? Math.max(0, saldoCuota(cuotaDelPago))
+                                  ? Math.max(
+                                      0,
+                                      saldosNetosPago?.get(cuotaDelPago.id) ??
+                                        saldoCuota(cuotaDelPago),
+                                    )
                                   : undefined,
                                 saldoVentaTotal: ventaDelPago
-                                  ? resumenVenta(ventaDelPago.cuotas).saldo
+                                  ? saldoNetoVenta(
+                                      ventaDelPago,
+                                      ventaDelPago.cuotas ?? [],
+                                    )
                                   : undefined,
-                                cuotas: ventaDelPago?.cuotas?.map((fila) => ({
-                                  numero: fila.numero_cuota,
-                                  monto: fila.monto,
-                                  fecha_vencimiento: fila.fecha_vencimiento,
-                                  pagada:
-                                    fila.estado === "pagada" ||
-                                    saldoCuota(fila) <= 0.01,
-                                  saldo: saldoCuota(fila),
-                                })),
+                                cuotas: ventaDelPago?.cuotas?.map((fila) => {
+                                  const saldoFila =
+                                    saldosNetosPago?.get(fila.id) ??
+                                    saldoCuota(fila);
+                                  return {
+                                    numero: fila.numero_cuota,
+                                    monto: fila.monto,
+                                    fecha_vencimiento:
+                                      fila.fecha_vencimiento,
+                                    pagada:
+                                      fila.estado === "pagada" ||
+                                      saldoFila <= 0.01,
+                                    saldo: saldoFila,
+                                  };
+                                }),
                               });
                             }}
                             className="min-h-11 text-green-600"

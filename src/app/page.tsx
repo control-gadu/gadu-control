@@ -35,7 +35,7 @@ import {
   formatMoneyParts,
   whatsappPhone,
 } from "@/lib/format";
-import { saldoCuota, type CuotaRadar } from "@/lib/domain";
+import type { CuotaRadar } from "@/lib/domain";
 import { useCierreCajaHoy, useRadarDelDia } from "@/hooks/useData";
 import { seedInitialDataIfNeeded } from "@/db/seedLocalData";
 import { RegistrarPagoModal } from "@/components/cobros/RegistrarPagoModal";
@@ -124,7 +124,8 @@ export default function RadarDelDiaPage() {
       const dias = daysFromToday(cuota.fecha_vencimiento);
       if (dias < 1 || dias > 7) continue;
       const actual = acumulado.get(dias) ?? { monto: 0, cuotas: 0 };
-      actual.monto += saldoCuota(cuota);
+      // D2: saldo neto (ya descuenta devoluciones parciales).
+      actual.monto += cuota.saldoNeto;
       actual.cuotas += 1;
       acumulado.set(dias, actual);
     }
@@ -157,7 +158,7 @@ export default function RadarDelDiaPage() {
         : radar.proximas;
 
   const totalVisible = cuotas.reduce(
-    (total, cuota) => total + (cuota.estado === "pagada" ? 0 : saldoCuota(cuota)),
+    (total, cuota) => total + (cuota.estado === "pagada" ? 0 : cuota.saldoNeto),
     0
   );
 
@@ -538,7 +539,8 @@ function FilaCobro({
   const nombre = cuota.clienteNombre || "Cliente";
   const telefono = whatsappPhone(cuota.clienteTelefono);
   const pagada = cuota.estado === "pagada";
-  const saldo = Math.max(0, saldoCuota(cuota));
+  // D2: el saldo del radar ya viene neto de devoluciones parciales.
+  const saldo = Math.max(0, cuota.saldoNeto);
   const vencimiento = dueLabel(cuota.fecha_vencimiento);
 
   const claseVencimiento =

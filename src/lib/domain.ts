@@ -70,6 +70,11 @@ export interface CuotaRadar
   clienteTelefono: string | null;
   productoNombre: string;
   totalCuotas: number;
+  /**
+   * D2: saldo neto de la cuota tras devoluciones parciales. Si la venta no
+   * tiene devolución coincide con `saldoCuota(cuota)`.
+   */
+  saldoNeto: number;
 }
 
 export interface RadarDelDia {
@@ -117,6 +122,105 @@ export function saldoCuota(
 ): number {
   const saldo = redondear2((cuota.monto ?? 0) - (cuota.monto_pagado ?? 0));
   return saldo > 0 ? saldo : 0;
+}
+
+/** Venta mínima para calcular el saldo neto por devoluciones. */
+export type VentaConDevolucion = Pick<Venta, "estado" | "devuelto_total">;
+
+/** Cuota mínima para repartir una devolución entre sus cuotas. */
+export type CuotaConSaldoNeto = Pick<
+  Cuota,
+  "id" | "numero_cuota" | "monto" | "monto_pagado"
+>;
+
+function devueltoDeVenta(
+  venta: VentaConDevolucion | null | undefined,
+): number {
+  const devuelto = Number(venta?.devuelto_total ?? 0);
+  return Number.isFinite(devuelto) && devuelto > 0 ? devuelto : 0;
+}
+
+/**
+ * D2: saldo neto de una venta después de una devolución parcial.
+ *
+ * `devuelto_total` no modifica las cuotas: si la devolución es parcial la
+ * venta sigue activa con sus cuotas originales. Por eso el saldo cobrable es
+ * el saldo de las cuotas menos lo ya devuelto, nunca por debajo de cero.
+ * Una venta cancelada o devuelta por completo no tiene saldo pendiente.
+ */
+export function saldoNetoVenta(
+  venta: VentaConDevolucion | null | undefined,
+  cuotas: ReadonlyArray<Pick<Cuota, "monto" | "monto_pagado">>,
+): number {
+  if (ventaSinEfecto(venta)) return 0;
+  let saldoBruto = 0;
+  for (const cuota of cuotas) saldoBruto += saldoCuota(cuota);
+  return redondear2(
+    Math.max(0, redondear2(saldoBruto) - devueltoDeVenta(venta)),
+  );
+}
+
+/**
+ * D2: saldo neto de cada cuota después de una devolución parcial.
+ *
+ * La devolución se descuenta de las cuotas impagas de la más antigua a la más
+ * nueva (`numero_cuota` ascendente), sin tocar los montos originales. Las
+ * cuotas ya cubiertas por la devolución quedan en 0. No muta el arreglo.
+ */
+export function saldosNetosPorCuota(
+  venta: VentaConDevolucion | null | undefined,
+  cuotas: ReadonlyArray<CuotaConSaldoNeto>,
+): Map<string, number> {
+  const saldos = new Map<string, number>();
+  if (ventaSinEfecto(venta)) {
+    for (const cuota of cuotas) saldos.set(cuota.id, 0);
+    return saldos;
+  }
+
+  const ordenadas = [...cuotas].sort((a, b) => a.numero_cuota - b.numero_cuota);
+  let pendiente = devueltoDeVenta(venta);
+  for (const cuota of ordenadas) {
+    const saldo = saldoCuota(cuota);
+    const aplicado = Math.min(pendiente, saldo);
+    saldos.set(cuota.id, redondear2(saldo - aplicado));
+    pendiente = redondear2(pendiente - aplicado);
+  }
+  return saldos;
+}
+
+/**
+ * D2: índice `cuotaId → saldo neto` para un lote de ventas y sus cuotas.
+ * Las cuotas sin venta asociada conservan su saldo original.
+ */
+export function saldosNetosDeCuotas(
+  ventas: ReadonlyArray<Pick<Venta, "id" | "estado" | "devuelto_total">>,
+  cuotas: ReadonlyArray<
+    Pick<
+      Cuota,
+      "id" | "venta_id" | "numero_cuota" | "monto" | "monto_pagado"
+    >
+  >,
+): Map<string, number> {
+  const ventaPorId = new Map(ventas.map((venta) => [venta.id, venta]));
+  const cuotasPorVenta = new Map<string, CuotaConSaldoNeto[]>();
+  for (const cuota of cuotas) {
+    const lista = cuotasPorVenta.get(cuota.venta_id) ?? [];
+    lista.push(cuota);
+    cuotasPorVenta.set(cuota.venta_id, lista);
+  }
+
+  const saldos = new Map<string, number>();
+  for (const [ventaId, lista] of cuotasPorVenta) {
+    const venta = ventaPorId.get(ventaId);
+    if (!venta) {
+      for (const cuota of lista) saldos.set(cuota.id, saldoCuota(cuota));
+      continue;
+    }
+    for (const [id, saldo] of saldosNetosPorCuota(venta, lista)) {
+      saldos.set(id, saldo);
+    }
+  }
+  return saldos;
 }
 
 /**
@@ -405,6 +509,7 @@ function aCuotaRadar(
   venta: Venta | undefined,
   cliente: Cliente | undefined,
   productoNombre: string,
+  saldoNeto: number,
 ): CuotaRadar {
   return {
     ...cuota,
@@ -415,6 +520,7 @@ function aCuotaRadar(
     totalCuotas: venta?.cantidad_cuotas ?? 0,
     numero_cuota: cuota.numero_cuota,
     fecha_vencimiento: cuota.fecha_vencimiento,
+    saldoNeto,
   };
 }
 
@@ -427,6 +533,8 @@ export function calcularRadar(entrada: EntradaRadar): RadarDelDia {
 
   const ventaPorId = new Map(ventas.map((venta) => [venta.id, venta]));
   const clientePorId = new Map(clientes.map((cliente) => [cliente.id, cliente]));
+  // D2: la devolución parcial reduce el saldo cobrable sin tocar las cuotas.
+  const saldosNetos = saldosNetosDeCuotas(ventas, cuotas);
   const itemsPorVenta = new Map<string, VentaItem[]>();
   for (const item of items) {
     const lista = itemsPorVenta.get(item.venta_id) ?? [];
@@ -446,7 +554,7 @@ export function calcularRadar(entrada: EntradaRadar): RadarDelDia {
     const venta = ventaPorId.get(cuota.venta_id);
     if (ventaSinEfecto(venta)) continue;
 
-    const saldo = saldoCuota(cuota);
+    const saldo = saldosNetos.get(cuota.id) ?? saldoCuota(cuota);
     if (saldo <= TOLERANCIA_MONTO) continue;
 
     carteraTotal += saldo;
@@ -491,6 +599,7 @@ export function calcularRadar(entrada: EntradaRadar): RadarDelDia {
       datos.venta,
       datos.cliente,
       datos.productoNombre,
+      datos.saldo,
     );
 
   let cobradoHoy = 0;
