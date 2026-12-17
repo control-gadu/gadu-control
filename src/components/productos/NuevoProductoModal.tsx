@@ -81,6 +81,10 @@ import {
   quitarFoto,
 } from "@/lib/galeriaProducto";
 import {
+  CONCURRENCIA_SUBIDA_FOTOS,
+  subirFotosEnParalelo,
+} from "@/lib/subidaFotos";
+import {
   eliminarImagenProductoAnterior,
   subirImagenProductoProcesada,
 } from "@/lib/storageProductos";
@@ -306,6 +310,10 @@ export function NuevoProductoModal({
   const subidasLoteRef = useRef(0);
   const guardadaLocalLoteRef = useRef(false);
   const avisoOrientacionLoteRef = useRef(false);
+  /** Recortes confirmados del lote nuevo, en el orden en que se eligieron. */
+  const recortesPendientesRef = useRef<Blob[]>([]);
+  /** Si el lote anterior tuvo fallos, el reintento se completa en serie. */
+  const reintentoEnSerieRef = useRef(false);
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState<false | "validando" | "guardando">(false);
 
@@ -548,6 +556,7 @@ export function NuevoProductoModal({
     subidasLoteRef.current = 0;
     guardadaLocalLoteRef.current = false;
     avisoOrientacionLoteRef.current = avisoOrientacion;
+    recortesPendientesRef.current = [];
     setFotoEnEdicion({
       tipo: "nueva",
       archivo: validos[0],
@@ -555,17 +564,86 @@ export function NuevoProductoModal({
     });
   };
 
-  const confirmarFoto = async (recorte: Blob) => {
-    if (!fotoEnEdicion) return;
+  /**
+   * Sube los recortes confirmados del lote con hasta 3 subidas en paralelo.
+   *
+   * `subirFotosEnParalelo` devuelve un resultado por foto en el orden en que
+   * se eligieron: las exitosas se agregan a la galería en ese mismo orden y
+   * una falla puntual no descarta a las demás. Si el lote anterior tuvo
+   * fallos, el reintento se completa en serie (concurrencia 1).
+   */
+  const subirRecortesPendientes = async () => {
+    const recortes = recortesPendientesRef.current;
+    recortesPendientesRef.current = [];
+    if (recortes.length === 0) return;
+
     setSubiendoFoto(true);
     try {
-      const subida = await subirImagenProductoProcesada(recorte, negocioId);
-      if (!subida.ok || !subida.url) {
-        throw new Error(subida.error ?? "Probá de nuevo en unos segundos.");
-      }
-      const url = subida.url;
+      const resultados = await subirFotosEnParalelo(
+        recortes,
+        (recorte) => subirImagenProductoProcesada(recorte, negocioId),
+        {
+          concurrencia: reintentoEnSerieRef.current
+            ? 1
+            : CONCURRENCIA_SUBIDA_FOTOS,
+        },
+      );
 
-      if (fotoEnEdicion.tipo === "guardada") {
+      const urls: string[] = [];
+      let fallidas = 0;
+      for (const resultado of resultados) {
+        if (resultado.ok && resultado.url) {
+          urls.push(resultado.url);
+        } else {
+          fallidas += 1;
+        }
+      }
+
+      if (urls.length > 0) {
+        // Mismo orden de selección, aunque las subidas terminen desordenadas.
+        setImagenes((previas) =>
+          urls.reduce((acumuladas, url) => agregarFoto(acumuladas, url), previas),
+        );
+        // Verde automático: la foto se subió/cambió desde este dispositivo.
+        setFotoActualizadaEn(new Date().toISOString());
+        subidasLoteRef.current += urls.length;
+        if (resultados.some((resultado) => resultado.ok && resultado.local)) {
+          guardadaLocalLoteRef.current = true;
+        }
+      }
+
+      if (fallidas > 0) {
+        reintentoEnSerieRef.current = true;
+        toast({
+          title:
+            fallidas === 1
+              ? "Una foto no se pudo subir"
+              : `${fallidas} fotos no se pudieron subir`,
+          description:
+            urls.length > 0
+              ? "Las demás quedaron en la galería. Probá de nuevo con las que faltan."
+              : "Probá de nuevo en unos segundos.",
+          tone: "error",
+        });
+      } else {
+        reintentoEnSerieRef.current = false;
+      }
+    } finally {
+      setSubiendoFoto(false);
+    }
+  };
+
+  const confirmarFoto = async (recorte: Blob) => {
+    if (!fotoEnEdicion) return;
+
+    if (fotoEnEdicion.tipo === "guardada") {
+      setSubiendoFoto(true);
+      try {
+        const subida = await subirImagenProductoProcesada(recorte, negocioId);
+        if (!subida.ok || !subida.url) {
+          throw new Error(subida.error ?? "Probá de nuevo en unos segundos.");
+        }
+        const url = subida.url;
         setImagenes((actuales) =>
           actuales.map((actual, indice) =>
             indice === fotoEnEdicion.indice ? url : actual,
@@ -581,31 +659,39 @@ export function NuevoProductoModal({
           tone: subida.local ? "info" : "success",
         });
         return;
+      } finally {
+        setSubiendoFoto(false);
       }
-
-      setImagenes((previas) => agregarFoto(previas, url));
-      // Verde automático: la foto se subió/cambió desde este dispositivo.
-      setFotoActualizadaEn(new Date().toISOString());
-      subidasLoteRef.current += 1;
-      if (subida.local) guardadaLocalLoteRef.current = true;
-
-      if (fotoEnEdicion.restantes.length > 0) {
-        const [siguiente, ...resto] = fotoEnEdicion.restantes;
-        setFotoEnEdicion({ tipo: "nueva", archivo: siguiente, restantes: resto });
-        return;
-      }
-
-      setFotoEnEdicion(null);
-      finalizarLoteFotos();
-    } finally {
-      setSubiendoFoto(false);
     }
+
+    // Fotos nuevas: el recorte queda pendiente hasta completar el lote. Recién
+    // al confirmar la última se suben todos juntos (hasta 3 en paralelo).
+    recortesPendientesRef.current.push(recorte);
+
+    if (fotoEnEdicion.restantes.length > 0) {
+      const [siguiente, ...resto] = fotoEnEdicion.restantes;
+      setFotoEnEdicion({ tipo: "nueva", archivo: siguiente, restantes: resto });
+      return;
+    }
+
+    await subirRecortesPendientes();
+    setFotoEnEdicion(null);
+    finalizarLoteFotos();
   };
 
   const cerrarEditorFoto = () => {
     if (subiendoFoto) return;
-    if (fotoEnEdicion?.tipo === "nueva") finalizarLoteFotos();
+    const eraNueva = fotoEnEdicion?.tipo === "nueva";
     setFotoEnEdicion(null);
+    if (!eraNueva) return;
+    if (recortesPendientesRef.current.length > 0) {
+      // Lo ya confirmado en el lote no se descarta: se sube antes de cerrar.
+      void subirRecortesPendientes()
+        .catch(() => undefined)
+        .then(() => finalizarLoteFotos());
+      return;
+    }
+    finalizarLoteFotos();
   };
 
   const ajustarFotoGuardada = async (indice: number) => {
