@@ -7,6 +7,7 @@ import {
   ZOOM_INICIAL,
   ZOOM_MAX,
   ZOOM_MIN,
+  ZOOM_PASO,
   desplazarRecorte,
   dimensionesSalidaRecorte,
   limitarAjusteRecorte,
@@ -604,4 +605,62 @@ test("rectángulo con zoom <1 puede tener x/y negativos y medidas > fuente", () 
   assert.ok(rect.x < 0);
   assert.ok(rect.y < 0);
   casi(rect.ancho / rect.alto, ASPECTO_RECORTE);
+});
+
+/* -------------------------------------------------------------------------- */
+/* Tests para pasos de zoom y centrado                                         */
+/* -------------------------------------------------------------------------- */
+
+test("limitarZoom respeta ZOOM_PASO y no cae en ZOOM_MIN ante NaN", () => {
+  assert.equal(limitarZoom(1.2), 1.2);
+  assert.equal(limitarZoom(1.2 + ZOOM_PASO), 1.3);
+  assert.equal(limitarZoom(1.3 - ZOOM_PASO), 1.2);
+  assert.equal(limitarZoom(Number.NaN), ZOOM_INICIAL);
+});
+
+test("limitarAjusteRecorte clampa zoom a [ZOOM_MIN, ZOOM_MAX] y x/y a [-1, 1]", () => {
+  assert.deepEqual(limitarAjusteRecorte({ zoom: 5, x: 5, y: -5 }), {
+    zoom: ZOOM_MAX,
+    x: 1,
+    y: -1,
+  });
+  assert.deepEqual(limitarAjusteRecorte({ zoom: 0.2, x: -2, y: 2 }), {
+    zoom: ZOOM_MIN,
+    x: -1,
+    y: 1,
+  });
+});
+
+test("centrar resetea x=0, y=0 manteniendo zoom", () => {
+  const inicial = ajuste({ zoom: 2.5, x: 0.5, y: -0.3 });
+  const centrado = limitarAjusteRecorte({ zoom: inicial.zoom, x: 0, y: 0 });
+  assert.deepEqual(centrado, { zoom: 2.5, x: 0, y: 0 });
+});
+
+test("zoom pasos -/+ no superan límites", () => {
+  const base = ajuste({ zoom: ZOOM_MIN });
+  const subido = limitarAjusteRecorte({ ...base, zoom: base.zoom + ZOOM_PASO });
+  assert.equal(subido.zoom, ZOOM_MIN + ZOOM_PASO);
+
+  const techo = ajuste({ zoom: ZOOM_MAX });
+  const bajado = limitarAjusteRecorte({ ...techo, zoom: techo.zoom - ZOOM_PASO });
+  assert.equal(bajado.zoom, ZOOM_MAX - ZOOM_PASO);
+
+  // Intentar bajar del mínimo clampa
+  assert.deepEqual(
+    limitarAjusteRecorte({ zoom: ZOOM_MIN - ZOOM_PASO }),
+    { zoom: ZOOM_MIN, x: 0, y: 0 },
+  );
+  // Intentar subir del máximo clampa
+  assert.deepEqual(
+    limitarAjusteRecorte({ zoom: ZOOM_MAX + ZOOM_PASO }),
+    { zoom: ZOOM_MAX, x: 0, y: 0 },
+  );
+});
+
+test("centrar en 1× (ZOOM_INICIAL) resetea zoom y posición", () => {
+  const conZoom = ajuste({ zoom: 3, x: 1, y: -1 });
+  const reseteado = limitarAjusteRecorte({ zoom: ZOOM_INICIAL, x: 0, y: 0 });
+  assert.deepEqual(reseteado, { zoom: ZOOM_INICIAL, x: 0, y: 0 });
+  assert.notDeepEqual(reseteado, conZoom);
 });

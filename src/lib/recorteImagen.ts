@@ -21,6 +21,10 @@ export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 4;
 /** Zoom por defecto (cover). No es el mínimo: el editor puede bajar a 0.5. */
 export const ZOOM_INICIAL = 1;
+/** Paso de zoom para botones +/- (discreto, amigable para móvil). */
+export const ZOOM_PASO = 0.1;
+/** Paso de zoom para botones +/- (discreto, amigable para móvil). */
+export const ZOOM_PASO = 0.1;
 
 export interface DimensionesImagen {
   ancho: number;

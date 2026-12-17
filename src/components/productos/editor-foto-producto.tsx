@@ -8,7 +8,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { AlertTriangle, Check, Crosshair, LoaderCircle } from "lucide-react";
+import { AlertTriangle, Check, Crosshair, LoaderCircle, Minus, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
@@ -17,6 +17,7 @@ import {
   ZOOM_INICIAL,
   ZOOM_MAX,
   ZOOM_MIN,
+  ZOOM_PASO,
   dimensionesSalidaRecorte,
   desplazarRecorte,
   limitarAjusteRecorte,
@@ -519,22 +520,47 @@ export function EditorFotoProducto({
                 {`${ajuste.zoom.toFixed(2)}×`}
               </span>
             </div>
-            <input
-              id={zoomId}
-              type="range"
-              min={ZOOM_MIN}
-              max={ZOOM_MAX}
-              step={0.01}
-              value={ajuste.zoom}
-              onChange={(evento) => cambiarZoom(Number(evento.target.value))}
-              disabled={ocupado}
-              aria-label="Zoom"
-              aria-valuetext={`${ajuste.zoom.toFixed(2)}×`}
-              className="mt-2 w-full accent-accent disabled:opacity-50"
-            />
+            <div className="flex items-center gap-2 mt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => cambiarZoom(ajuste.zoom - ZOOM_PASO)}
+                disabled={ocupado || ajuste.zoom <= ZOOM_MIN}
+                aria-label="Disminuir zoom"
+                iconLeft={<Minus aria-hidden="true" className="h-4 w-4" />}
+              >
+                <span className="sr-only">Disminuir zoom</span>
+              </Button>
+              <input
+                id={zoomId}
+                type="range"
+                min={ZOOM_MIN}
+                max={ZOOM_MAX}
+                step={0.01}
+                value={ajuste.zoom}
+                onChange={(evento) => cambiarZoom(Number(evento.target.value))}
+                disabled={ocupado}
+                aria-label="Zoom"
+                aria-valuetext={`${ajuste.zoom.toFixed(2)}×`}
+                className="mt-2 flex-1 w-full accent-accent disabled:opacity-50"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => cambiarZoom(ajuste.zoom + ZOOM_PASO)}
+                disabled={ocupado || ajuste.zoom >= ZOOM_MAX}
+                aria-label="Aumentar zoom"
+                iconRight={<Plus aria-hidden="true" className="h-4 w-4" />}
+              >
+                <span className="sr-only">Aumentar zoom</span>
+              </Button>
+            </div>
           </div>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="outline"
