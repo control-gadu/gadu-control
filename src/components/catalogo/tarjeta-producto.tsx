@@ -65,6 +65,7 @@ export function TarjetaProducto({
   onFavorito,
 }: TarjetaProductoProps) {
   const escasez = textoEscasez(producto.stock_actual);
+  const reservado = Math.max(0, Math.trunc(Number(producto.reservado ?? 0)));
   const guardadosNumero = Math.trunc(Number(guardados));
   const etiquetas = producto.etiquetas ?? [];
   const etiquetasPersonalizadas = etiquetas.filter(
@@ -96,6 +97,10 @@ export function TarjetaProducto({
     },
     etiquetas.includes("mas_vendido") && {
       label: "🔥 MÁS VENDIDO",
+      className: "bg-amber text-ink",
+    },
+    reservado > 0 && {
+      label: reservado > 1 ? `${reservado} reservados` : "Reservado",
       className: "bg-amber text-ink",
     },
     ...etiquetasPersonalizadas.slice(0, 2).map((etiqueta) => ({

@@ -15,6 +15,7 @@ import {
   type NegocioCatalogo,
   type ProductoCatalogo,
 } from "@/lib/catalogo";
+import type { ReservaEncargo } from "@/lib/reservaEncargo";
 import { todayISO } from "@/lib/format";
 import { debeMostrarGrupoOcasion, ocasionActiva, agruparProductosOcasion, motivoOcasion, productosDeOcasion, TEXTO_VOLVER_CATALOGO_PRINCIPAL, textoVerTodosOcasion } from "@/lib/calendarioEstacional";
 import { avisoCatalogo, priorizarCatalogo, temporadaDeFecha } from "@/lib/temporadasCatalogo";
@@ -74,6 +75,11 @@ import { consultarPromosActivas } from "@/lib/promoNube";
 export interface VidrieraCatalogoProps {
   negocio: NegocioCatalogo;
   productos: ProductoCatalogo[];
+  /**
+   * Reservas por encargo locales (las aporta el wrapper cliente que lee
+   * IndexedDB). Se restan del stock visible sin tocar `stock_actual` real.
+   */
+  reservas?: readonly ReservaEncargo[];
   /** `?ref=` de la URL: se propaga a cada ficha para la atribución. */
   referido?: string | null;
   /** Teléfono de la vendedora del `?ref=` (para el destino del WhatsApp). */
@@ -115,6 +121,7 @@ export interface VidrieraCatalogoProps {
 export function VidrieraCatalogo({
   negocio,
   productos,
+  reservas = [],
   referido,
   vendedorTelefono,
   vendedorNombre,
@@ -133,7 +140,7 @@ export function VidrieraCatalogo({
   const [promosActuales, setPromosActuales] =
     useState<PromoPublica[]>(promosIniciales);
   const visibles = useMemo(() => {
-    const base = productosVisibles(productos);
+    const base = productosVisibles(productos, reservas);
     const porProducto = new Map(
       promosActuales.map((fila) => [fila.producto.id, fila]),
     );
@@ -143,7 +150,7 @@ export function VidrieraCatalogo({
         ? aplicarPromoAProducto(producto, promoActiva)
         : producto;
     });
-  }, [productos, promosActuales]);
+  }, [productos, promosActuales, reservas]);
   const categorias = useMemo(() => categoriasCatalogo(visibles), [visibles]);
   const [categoria, setCategoria] = useState<string | null>(null);
   const [filtroRapido, setFiltroRapido] = useState<FiltroPromocion | null>(

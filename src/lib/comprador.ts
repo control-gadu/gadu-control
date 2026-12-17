@@ -212,20 +212,53 @@ export function bloqueDatosComprador(
 
 // Viñetas habituales (incluye las de listas de WhatsApp y citas). El `*` no
 // se come acá porque también puede ser negrita: la etiqueta lo tolera aparte.
-const RE_VINETA = /^[\s•·▪▫◦‣∙●○■□▶►▸▹✓✔☑➤➢›»>\-–—]+\s*/u;
-const RE_NUMERACION = /^\d{1,2}[.)]\s*/;
+const RE_VINETA = /^[\s•·▪▫◦‣∙●○■□▶►▸▹✓✔☑➤➢›»>\-–—❯✦★◆◇]+\s*/u;
+const RE_NUMERACION = /^(?:\d{1,2}[.)]|\[\d+\]|[0-9#*]\uFE0F?\u20E3)\s*/;
 
-// Acepta `Nombre:`, `*Nombre:*`, `*Nombre*:`, `Whats App:` y `Teléfono:`.
-const RE_ETIQUETA_COMPRADOR =
-  /^(?:\*{1,3}|_{1,3}|~{1,2})?\s*(nombre|apellido|whats\s*app|tel[eé]fono)\s*(?:\*{1,3}|_{1,3}|~{1,2})?\s*:\s*(?:\*{1,3}|_{1,3}|~{1,2})?\s*(.*)$/i;
+// Adornos que no son letras ni números (emojis, iconos, comillas, asteriscos)
+// al comienzo de la línea. Se limpia en bucle para tolerar combinaciones como
+// "• 👤 Nombre: Ana".
+const RE_ADORNO_INICIAL = /^[^\p{L}\p{N}]+/u;
+
+const ETIQUETAS_COMPRADOR = [
+  "nombre\\s*(?:completo|y\\s+apellidos?|y\\s+apellido)",
+  "nombres?",
+  "apellidos?",
+  "whats\\s*app",
+  "wsp",
+  "wpp",
+  "tel[eé]fono(?:\\s+(?:celular|m[oó]vil|fijo))?",
+  "tel",
+  "cel(?:ular)?",
+  "phone",
+  "m[oó]vil",
+  "contacto",
+  "cliente",
+  "n[uú]mero",
+  "nro\\.?",
+].join("|");
+
+const RE_ETIQUETA_COMPRADOR = new RegExp(
+  `^(?:\\*{1,3}|_{1,3}|~{1,2})?\\s*(${ETIQUETAS_COMPRADOR})\\s*(?:\\*{1,3}|_{1,3}|~{1,2})?\\s*:\\s*(?:\\*{1,3}|_{1,3}|~{1,2})?\\s*(.*)$`,
+  "i",
+);
 
 type CampoComprador = "nombre" | "apellido" | "whatsapp" | "telefono";
 
 function quitarVineta(linea: string): string {
   let resto = linea.trim();
-  resto = resto.replace(RE_VINETA, "");
-  resto = resto.replace(RE_NUMERACION, "");
-  resto = resto.replace(RE_VINETA, "");
+
+  // Varias capas de prefijos: cita (>), viñeta, numeración, emoji/icono…
+  // Se repite hasta estabilizar para tolerar "• 👤 Nombre:" o "1. - Nombre:".
+  for (let vuelta = 0; vuelta < 4; vuelta += 1) {
+    const anterior = resto;
+    resto = resto.replace(/^>\s*/, "");
+    resto = resto.replace(RE_VINETA, "");
+    resto = resto.replace(RE_NUMERACION, "");
+    resto = resto.replace(RE_ADORNO_INICIAL, "");
+    if (resto === anterior) break;
+  }
+
   return resto.trim();
 }
 
@@ -234,23 +267,86 @@ function campoDeEtiqueta(etiqueta: string): CampoComprador {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/\s+/g, "");
+    .replace(/[\s.]+/g, "");
+
+  if (
+    base === "nombre" ||
+    base === "nombres" ||
+    base === "nombrecompleto" ||
+    base === "nombreyapellido" ||
+    base === "nombreyapellidos"
+  ) {
+    return "nombre";
+  }
+  if (base === "apellido" || base === "apellidos") return "apellido";
 
   switch (base) {
-    case "nombre":
-      return "nombre";
-    case "apellido":
-      return "apellido";
     case "whatsapp":
+    case "wsp":
+    case "wpp":
+    case "tel":
+    case "cel":
+    case "celular":
+    case "phone":
+    case "movil":
+    case "contacto":
+    case "cliente":
       return "whatsapp";
     default:
       return "telefono";
   }
 }
 
+/** Saca adornos, comillas y emojis decorativos que envuelven el valor. */
 function limpiarValorEtiqueta(valor: string): string {
-  return valor.replace(/^[*_~]+|[*_~]+$/g, "").trim();
+  let limpio = valor.trim();
+
+  // Markdown y comillas pueden venir uno dentro del otro ("*Ana*").
+  for (let vuelta = 0; vuelta < 3; vuelta += 1) {
+    const anterior = limpio;
+    limpio = limpio
+      .replace(/^[*_~]+|[*_~]+$/g, "")
+      .replace(/^["“”'‘’«»]+|["“”'‘’«»]+$/g, "")
+      .trim();
+    if (limpio === anterior) break;
+  }
+
+  return limpio
+    .replace(
+      /^[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F\u200D]+\s*/gu,
+      "",
+    )
+    .replace(
+      /\s*[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F\u200D]+$/gu,
+      "",
+    )
+    .trim();
 }
+
+/**
+ * Si el número vino como link de WhatsApp (`wa.me/...` o
+ * `api.whatsapp.com/send?phone=...`), devuelve sólo los dígitos del teléfono.
+ */
+function limpiarWhatsappExtraido(valor: string): string {
+  const limpio = limpiarValorEtiqueta(valor);
+  const enlace =
+    /(?:https?:\/\/)?(?:wa\.me\/|api\.whatsapp\.com\/send\/?\?phone=|web\.whatsapp\.com\/send\/?\?phone=)([^?#&\s]+)/i.exec(
+      limpio,
+    );
+  if (!enlace) return limpio;
+
+  let destino = enlace[1];
+  try {
+    destino = decodeURIComponent(destino);
+  } catch {
+    /* link mal codificado: probamos con los dígitos tal cual */
+  }
+  const digitos = destino.replace(/\D/g, "");
+  return digitos || limpio;
+}
+
+/** Cota defensiva para recorrer un mensaje pegado (WhatsApp permite 65.536). */
+export const MAX_TEXTO_COMPRADOR = 65_536;
 
 /**
  * Extrae el bloque desde un mensaje completo copiado de WhatsApp.
@@ -272,7 +368,27 @@ export function parsearDatosComprador(
   let whatsapp = "";
   let telefono = "";
 
-  for (const lineaOriginal of texto.split(/\r\n|\n|\r/)) {
+  const guardarCampo = (etiqueta: string, valorCrudo: string) => {
+    const campo = campoDeEtiqueta(etiqueta);
+    const valor =
+      campo === "whatsapp"
+        ? limpiarWhatsappExtraido(valorCrudo)
+        : limpiarValorEtiqueta(valorCrudo);
+    if (!valor) return;
+
+    // Ante campos repetidos, se conserva la primera aparición con contenido.
+    if (campo === "nombre" && !nombre) nombre = valor;
+    if (campo === "apellido" && !apellido) apellido = valor;
+    if (campo === "whatsapp" && !whatsapp) whatsapp = valor;
+    if (campo === "telefono" && !telefono) telefono = valor;
+  };
+
+  const entrada =
+    texto.length > MAX_TEXTO_COMPRADOR
+      ? texto.slice(0, MAX_TEXTO_COMPRADOR)
+      : texto;
+
+  for (const lineaOriginal of entrada.split(/\r\n|\n|\r/)) {
     const linea = quitarControles(
       quitarHtml(lineaOriginal.normalize("NFC")),
     )
@@ -280,18 +396,16 @@ export function parsearDatosComprador(
       .trim();
     if (!linea) continue;
 
-    const coincidencia = RE_ETIQUETA_COMPRADOR.exec(quitarVineta(linea));
-    if (!coincidencia) continue;
+    const sinVineta = quitarVineta(linea);
+    if (!sinVineta) continue;
 
-    const campo = campoDeEtiqueta(coincidencia[1]);
-    const valor = limpiarValorEtiqueta(coincidencia[2]);
-    if (!valor) continue;
-
-    // Ante campos repetidos, se conserva la primera aparición con contenido.
-    if (campo === "nombre" && !nombre) nombre = valor;
-    if (campo === "apellido" && !apellido) apellido = valor;
-    if (campo === "whatsapp" && !whatsapp) whatsapp = valor;
-    if (campo === "telefono" && !telefono) telefono = valor;
+    // Algunos mensajes traen varios campos en la misma línea separados por
+    // "|" o ";": "Nombre: Ana | Apellido: Pérez".
+    for (const segmento of sinVineta.split(/\s*[|;]\s*/)) {
+      const coincidencia = RE_ETIQUETA_COMPRADOR.exec(segmento);
+      if (!coincidencia) continue;
+      guardarCampo(coincidencia[1], coincidencia[2]);
+    }
   }
 
   return normalizarDatosComprador({

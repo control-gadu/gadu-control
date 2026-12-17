@@ -11,6 +11,7 @@ import { useSuscripcion } from "@/components/auth/SuscripcionProvider";
 import { crearClienteLocal } from "@/hooks/useData";
 import {
   DATOS_COMPRADOR_VACIO,
+  MAX_TEXTO_COMPRADOR,
   buscarClientesSimilares,
   nombreCompletoComprador,
   normalizarDatosComprador,
@@ -49,6 +50,7 @@ export function ClienteDelPedido({
   const [datos, setDatos] = useState<DatosComprador>(DATOS_COMPRADOR_VACIO);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
+  const [notaExtraccion, setNotaExtraccion] = useState("");
 
   const coincidencias = useMemo(
     () => buscarClientesSimilares(clientes, datos),
@@ -61,10 +63,11 @@ export function ClienteDelPedido({
   const extraerDelMensaje = (texto: string) => {
     const encontrados = parsearDatosComprador(texto);
     if (!tieneDatosComprador(encontrados)) {
+      setNotaExtraccion("");
       toast({
         title: "No encontramos datos del comprador",
         description:
-          "El mensaje tiene que incluir Nombre, Apellido y WhatsApp del comprador.",
+          "El mensaje tiene que incluir líneas como “Nombre:”, “Apellido:” y “WhatsApp:”.",
         tone: "info",
       });
       return;
@@ -75,16 +78,33 @@ export function ClienteDelPedido({
       whatsapp: encontrados.whatsapp || actual.whatsapp,
     }));
     setError("");
+
+    const faltan: string[] = [];
+    if (!encontrados.nombre) faltan.push("Nombre");
+    if (!encontrados.apellido) faltan.push("Apellido");
+    if (!encontrados.whatsapp) faltan.push("WhatsApp");
+    const completa = faltan.length === 0;
+
+    setNotaExtraccion(
+      completa
+        ? "Datos completos encontrados: Nombre, Apellido y WhatsApp."
+        : `Extracción parcial. Faltan: ${faltan.join(", ")}.`,
+    );
     toast({
-      title: "Datos del comprador cargados",
-      description: "Revisalos y elegí un cliente existente o guardalo en la libreta.",
-      tone: "success",
+      title: completa
+        ? "Datos del comprador cargados"
+        : "Datos parciales del comprador",
+      description: completa
+        ? "Revisalos y elegí un cliente existente o guardalo en la libreta."
+        : `Revisá los campos que faltan (${faltan.join(", ")}).`,
+      tone: completa ? "success" : "info",
     });
   };
 
   const cambiarCampo = (campo: keyof DatosComprador, valor: string) => {
     setDatos((actual) => ({ ...actual, [campo]: valor }));
     setError("");
+    setNotaExtraccion("");
   };
 
   const usarCliente = (cliente: Cliente) => {
@@ -163,15 +183,20 @@ export function ClienteDelPedido({
             <Textarea
               id={`${ID_PREFIJO}-mensaje`}
               value={mensaje}
-              onChange={(evento) => setMensaje(evento.target.value)}
+              onChange={(evento) => {
+                setMensaje(evento.target.value);
+                setNotaExtraccion("");
+              }}
               onPaste={(evento) => {
                 const pegado = evento.clipboardData.getData("text");
                 if (!pegado.trim()) return;
                 evento.preventDefault();
-                setMensaje(pegado);
-                extraerDelMensaje(pegado);
+                const recortado = pegado.slice(0, MAX_TEXTO_COMPRADOR);
+                setMensaje(recortado);
+                extraerDelMensaje(recortado);
               }}
               rows={3}
+              maxLength={MAX_TEXTO_COMPRADOR}
               placeholder="Pegá acá el mensaje que te llegó..."
               aria-label="Mensaje de WhatsApp del comprador"
             />
@@ -185,6 +210,11 @@ export function ClienteDelPedido({
             >
               Extraer datos del mensaje
             </Button>
+            {notaExtraccion ? (
+              <p role="status" aria-live="polite" className="text-xs text-ink-2">
+                {notaExtraccion}
+              </p>
+            ) : null}
           </div>
         </Field>
 

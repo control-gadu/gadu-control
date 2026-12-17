@@ -10,6 +10,7 @@ import {
   Banknote,
   CalendarDays,
   Check,
+  Clock,
   Minus,
   PackagePlus,
   Plus,
@@ -52,11 +53,23 @@ import {
 import { NuevoClienteModal } from "@/components/clientes/NuevoClienteModal";
 import { ClienteDelPedido } from "@/components/ventas/cliente-del-pedido";
 import { NuevaVentaCargando } from "@/components/ventas/nueva-venta-cargando";
+import { ReservaEncargoModal } from "@/components/ventas/reserva-encargo-modal";
+import { useReservasEncargo } from "@/hooks/useReservasEncargo";
 import {
   calcularPlanCuotas,
   describirVencimientos,
 } from "@/lib/cuotasCalculator";
-import { esUuid, planParaVenta, precioParaVenta } from "@/lib/catalogo";
+import {
+  aplicarReservasCatalogo,
+  esUuid,
+  planParaVenta,
+  precioParaVenta,
+} from "@/lib/catalogo";
+import {
+  estadoReserva,
+  stockVisible,
+  type ReservaEncargo,
+} from "@/lib/reservaEncargo";
 import { dependenciasPrecargaVenta } from "@/lib/ventaPrecarga";
 import { consultarPromosActivas } from "@/lib/promoNube";
 import {
@@ -119,6 +132,16 @@ function mensajeDeError(error: unknown): string {
   return "Revisá que el cliente exista y que el stock siga disponible.";
 }
 
+function formatearVencimientoReserva(iso: string): string {
+  const fecha = new Date(iso);
+  if (Number.isNaN(fecha.getTime())) return "—";
+  const dia = String(fecha.getDate()).padStart(2, "0");
+  const mes = String(fecha.getMonth() + 1).padStart(2, "0");
+  const horas = String(fecha.getHours()).padStart(2, "0");
+  const minutos = String(fecha.getMinutes()).padStart(2, "0");
+  return `${dia}/${mes} ${horas}:${minutos}`;
+}
+
 export default function NuevaVentaPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -173,6 +196,13 @@ export default function NuevaVentaPage() {
   }, [esAdmin]);
   const { clientes, isLoading: cargandoClientes } = useClientes();
   const { productos, isLoading: cargandoProductos } = useProductos();
+  const {
+    reservas: reservasEncargo,
+    vigentes: reservasVigentes,
+    cargando: cargandoReservas,
+    convertirReserva,
+    liberarReserva,
+  } = useReservasEncargo();
   const { bloqueado, motivo, diasRestantes, abrirAviso } = useSuscripcion();
 
   const [modo, setModo] = useState<Modo>("producto");
@@ -195,6 +225,9 @@ export default function NuevaVentaPage() {
   const [saltarDomingos, setSaltarDomingos] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [productoRapidoAbierto, setProductoRapidoAbierto] = useState(false);
+  const [productoParaReservar, setProductoParaReservar] =
+    useState<Producto | null>(null);
+  const [reservasEnVenta, setReservasEnVenta] = useState<string[]>([]);
   const [planProAbierto, setPlanProAbierto] = useState(false);
   const [fechaInicio] = useState(() => new Date());
 
@@ -220,10 +253,74 @@ export default function NuevaVentaPage() {
     [clientes, clienteId],
   );
 
-  const productoPorId = useMemo(
-    () => new Map(productos.map((producto) => [producto.id, producto])),
-    [productos],
+  // Stock visible = stock real menos reservas por encargo vigentes. Las
+  // reservas marcadas "usar en la venta" vuelven a sumarse para poder vender
+  // justamente esas unidades; al confirmar se convierten en venta.
+  const reservasSeleccionadasPorProducto = useMemo(() => {
+    const mapa = new Map<string, number>();
+    for (const id of reservasEnVenta) {
+      const reserva = reservasEncargo.find((fila) => fila.id === id);
+      if (!reserva || estadoReserva(reserva) !== "vigente") continue;
+      const cantidad = Number.isFinite(reserva.cantidad)
+        ? Math.max(0, Math.trunc(reserva.cantidad))
+        : 0;
+      mapa.set(
+        reserva.producto_id,
+        (mapa.get(reserva.producto_id) ?? 0) + cantidad,
+      );
+    }
+    return mapa;
+  }, [reservasEnVenta, reservasEncargo]);
+
+  const stockVisiblePorProducto = useMemo(() => {
+    const mapa = new Map<string, number>();
+    for (const producto of productos) {
+      mapa.set(producto.id, stockVisible(producto, reservasEncargo));
+    }
+    return mapa;
+  }, [productos, reservasEncargo]);
+
+  const productosConStockVisible = useMemo(
+    () => aplicarReservasCatalogo(productos, reservasEncargo),
+    [productos, reservasEncargo],
   );
+
+  const productosParaVenta = useMemo(
+    () =>
+      productosConStockVisible.map((producto) => ({
+        ...producto,
+        stock_actual:
+          producto.stock_actual +
+          (reservasSeleccionadasPorProducto.get(producto.id) ?? 0),
+      })),
+    [productosConStockVisible, reservasSeleccionadasPorProducto],
+  );
+
+  const productoPorId = useMemo(
+    () =>
+      new Map(
+        productosParaVenta.map((producto) => [producto.id, producto] as const),
+      ),
+    [productosParaVenta],
+  );
+
+  // Si una reserva se vence (o su producto sale del carrito) se desmarca para
+  // no convertir en venta algo que ya no se está vendiendo.
+  useEffect(() => {
+    setReservasEnVenta((actuales) => {
+      if (actuales.length === 0) return actuales;
+      const idsEnCarrito = new Set(items.map((item) => item.productoId));
+      const siguientes = actuales.filter((id) => {
+        const reserva = reservasEncargo.find((fila) => fila.id === id);
+        return (
+          reserva !== undefined &&
+          estadoReserva(reserva) === "vigente" &&
+          idsEnCarrito.has(reserva.producto_id)
+        );
+      });
+      return siguientes.length === actuales.length ? actuales : siguientes;
+    });
+  }, [items, reservasEncargo]);
   const promosPorProducto = useMemo(
     () =>
       new Map(
@@ -373,7 +470,8 @@ export default function NuevaVentaPage() {
     }
     if (
       (dependenciasPrecarga.clientes && cargandoClientes) ||
-      (dependenciasPrecarga.productos && cargandoProductos)
+      (dependenciasPrecarga.productos && cargandoProductos) ||
+      (dependenciasPrecarga.productos && cargandoReservas)
     ) {
       return;
     }
@@ -394,7 +492,9 @@ export default function NuevaVentaPage() {
 
     const nuevos: ItemCarrito[] = [];
     for (const pedido of pedidos) {
-      const producto = productos.find((fila) => fila.id === pedido.productoId);
+      const producto = productosParaVenta.find(
+        (fila) => fila.id === pedido.productoId,
+      );
       if (!producto || producto.stock_actual <= 0) continue;
       nuevos.push({
         productoId: producto.id,
@@ -442,7 +542,9 @@ export default function NuevaVentaPage() {
       setMontoManual(String(Math.round(montoUrl)));
       setUsarPlan(false);
     } else if (nuevos.length === 1 && nuevos[0].cantidad === 1) {
-      const producto = productos.find((fila) => fila.id === nuevos[0].productoId);
+      const producto = productosParaVenta.find(
+        (fila) => fila.id === nuevos[0].productoId,
+      );
       if (producto && planParaVenta(producto)) setUsarPlan(true);
     }
 
@@ -453,11 +555,12 @@ export default function NuevaVentaPage() {
   }, [
     cargandoClientes,
     cargandoProductos,
+    cargandoReservas,
     dependenciasPrecarga,
     clienteIdUrl,
     clientes,
     productoIdUrl,
-    productos,
+    productosParaVenta,
     toast,
     itemsUrlPrecarga,
     cantidadUrl,
@@ -571,13 +674,13 @@ export default function NuevaVentaPage() {
 
   const productosFiltrados = useMemo(() => {
     const termino = buscarProducto.trim().toLowerCase();
-    if (!termino) return productos;
-    return productos.filter(
+    if (!termino) return productosParaVenta;
+    return productosParaVenta.filter(
       (p) =>
         p.nombre.toLowerCase().includes(termino) ||
         p.categoria.toLowerCase().includes(termino),
     );
-  }, [productos, buscarProducto]);
+  }, [productosParaVenta, buscarProducto]);
 
   const hayProblemaStock = esPrestamo
     ? false
@@ -641,13 +744,17 @@ export default function NuevaVentaPage() {
   };
 
   const agregarProducto = (producto: Producto) => {
-    if (producto.stock_actual <= 0) return;
+    // El stock que manda es el visible (real - reservas vigentes + las
+    // reservas marcadas para esta venta), no el stock_actual crudo.
+    const disponible =
+      productoPorId.get(producto.id)?.stock_actual ?? producto.stock_actual;
+    if (disponible <= 0) return;
 
     setItems((previos) => {
       const existente = previos.find((item) => item.productoId === producto.id);
 
       if (existente) {
-        if (existente.cantidad >= producto.stock_actual) return previos;
+        if (existente.cantidad >= disponible) return previos;
         return previos.map((item) =>
           item.productoId === producto.id
             ? { ...item, cantidad: item.cantidad + 1 }
@@ -701,6 +808,87 @@ export default function NuevaVentaPage() {
 
   const quitarProducto = (productoId: string) => {
     setItems((previos) => previos.filter((item) => item.productoId !== productoId));
+    setReservasEnVenta((actuales) => actuales.filter((id) => {
+      const reserva = reservasEncargo.find((fila) => fila.id === id);
+      return reserva ? reserva.producto_id !== productoId : false;
+    }));
+  };
+
+  /** Suma a la venta las unidades de una reserva por encargo vigente. */
+  const usarReservaEnVenta = (reserva: ReservaEncargo) => {
+    if (estadoReserva(reserva) !== "vigente") return;
+    if (reservasEnVenta.includes(reserva.id)) return;
+
+    const producto = productoPorId.get(reserva.producto_id);
+    if (!producto) {
+      toast({
+        title: "Producto no disponible",
+        description: "El producto de esta reserva ya no está en tu catálogo.",
+        tone: "error",
+      });
+      return;
+    }
+
+    const cantidadReserva = Math.max(
+      1,
+      Math.trunc(Number(reserva.cantidad) || 1),
+    );
+    const limite = producto.stock_actual + cantidadReserva;
+
+    setReservasEnVenta((actuales) =>
+      actuales.includes(reserva.id) ? actuales : [...actuales, reserva.id],
+    );
+    setItems((previos) => {
+      const existente = previos.find(
+        (item) => item.productoId === reserva.producto_id,
+      );
+      if (existente) {
+        const cantidad = Math.min(limite, existente.cantidad + cantidadReserva);
+        return previos.map((item) =>
+          item.productoId === reserva.producto_id
+            ? { ...item, cantidad }
+            : item,
+        );
+      }
+      return [
+        ...previos,
+        {
+          productoId: producto.id,
+          nombre: producto.nombre,
+          precioUnitario: precioOfertaDe(producto) ?? precioParaVenta(producto),
+          precioLista: precioParaVenta(producto),
+          precioPromo: precioOfertaDe(producto),
+          promoAplicada: precioOfertaDe(producto) != null,
+          cantidad: Math.min(limite, cantidadReserva),
+        },
+      ];
+    });
+
+    toast({
+      title: "Reserva lista para la venta",
+      description: `${producto.nombre} · al confirmar la venta, la reserva se convierte en venta.`,
+      tone: "info",
+    });
+  };
+
+  const liberarReservaDesdeVenta = async (reserva: ReservaEncargo) => {
+    const liberada = await liberarReserva(reserva.id);
+    if (!liberada) {
+      toast({
+        title: "No pudimos liberar la reserva",
+        description: "Probá de nuevo en unos segundos.",
+        tone: "error",
+      });
+      return;
+    }
+    setReservasEnVenta((actuales) =>
+      actuales.filter((id) => id !== reserva.id),
+    );
+    toast({
+      title: "Reserva liberada",
+      description: "El stock visible vuelve a estar disponible.",
+      tone: "success",
+    });
   };
 
   const confirmarVenta = async () => {
@@ -728,7 +916,7 @@ export default function NuevaVentaPage() {
         ? `${PRESTAMO_NOMBRE}${interesNumero > 0 ? ` · interés ${interesNumero}%` : ""}`
         : items.map((item) => `${item.nombre} (${item.cantidad} unid)`).join(", ");
 
-      await crearVentaACreditoLocal({
+      const ventaCreada = await crearVentaACreditoLocal({
         clienteId,
         items: conceptos,
         frecuencia,
@@ -740,6 +928,32 @@ export default function NuevaVentaPage() {
         origenRef,
         userId: acceso?.userId ?? undefined,
       });
+
+      // Las reservas marcadas "usar en la venta" pasan a convertidas: la venta
+      // ya descontó el stock real y, si siguieran vigentes, se descontarían
+      // dos veces del stock visible.
+      if (!esPrestamo && reservasEnVenta.length > 0) {
+        const productosVendidos = new Set(
+          conceptos
+            .map((concepto) => concepto.productoId)
+            .filter((id): id is string => Boolean(id)),
+        );
+        const aConvertir: ReservaEncargo[] = [];
+        for (const id of reservasEnVenta) {
+          const reserva = reservasEncargo.find((fila) => fila.id === id);
+          if (
+            reserva &&
+            productosVendidos.has(reserva.producto_id) &&
+            estadoReserva(reserva) === "vigente"
+          ) {
+            aConvertir.push(reserva);
+          }
+        }
+        for (const reserva of aConvertir) {
+          await convertirReserva(reserva.id, ventaCreada.venta.id);
+        }
+        setReservasEnVenta([]);
+      }
 
       toast({
         title: esPrestamo ? "Préstamo registrado" : "Venta registrada",
@@ -1159,6 +1373,9 @@ export default function NuevaVentaPage() {
                                 {sinStock
                                   ? "sin stock"
                                   : `${producto.stock_actual} en stock`}
+                                {producto.reservado > 0
+                                  ? ` · ${producto.reservado} reservado${producto.reservado === 1 ? "" : "s"}`
+                                  : ""}
                               </p>
                             </div>
                             {enCarrito > 0 ? (
@@ -1166,23 +1383,35 @@ export default function NuevaVentaPage() {
                                 {enCarrito}
                               </Badge>
                             ) : null}
-                            <Button
-                              size="sm"
-                              variant={enCarrito > 0 ? "outline" : "primary"}
-                              onClick={() => agregarProducto(producto)}
-                              disabled={sinStock || sinMasStock}
-                              aria-label={
-                                sinStock
-                                  ? `${producto.nombre} sin stock`
-                                  : sinMasStock
-                                    ? `No queda más stock de ${producto.nombre}`
-                                    : `Agregar ${producto.nombre}`
-                              }
-                              className="shrink-0 gap-1 px-2 sm:px-3"
-                            >
-                              <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                              Agregar
-                            </Button>
+                            <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                              <Button
+                                size="sm"
+                                variant={enCarrito > 0 ? "outline" : "primary"}
+                                onClick={() => agregarProducto(producto)}
+                                disabled={sinStock || sinMasStock}
+                                aria-label={
+                                  sinStock
+                                    ? `${producto.nombre} sin stock`
+                                    : sinMasStock
+                                      ? `No queda más stock de ${producto.nombre}`
+                                      : `Agregar ${producto.nombre}`
+                                }
+                                className="shrink-0 gap-1 px-2 sm:px-3"
+                              >
+                                <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                                Agregar
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setProductoParaReservar(producto)}
+                                aria-label={`Reservar por encargo ${producto.nombre}`}
+                                className="shrink-0 gap-1 px-2 sm:px-3"
+                              >
+                                <Clock className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                                Reservar
+                              </Button>
+                            </div>
                           </div>
                         </li>
                       );
@@ -1193,6 +1422,67 @@ export default function NuevaVentaPage() {
 
                 </>
                 )}
+
+                {reservasVigentes.length > 0 ? (
+                  <div className="space-y-2 rounded-md border border-amber/40 bg-amber-soft/30 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-ink">
+                        Reservas por encargo vigentes
+                      </h3>
+                      <span className="text-xs text-ink-3">
+                        {reservasVigentes.length}{" "}
+                        {reservasVigentes.length === 1 ? "reserva" : "reservas"}
+                      </span>
+                    </div>
+                    <ul className="space-y-2">
+                      {reservasVigentes.map((reserva) => {
+                        const producto = productoPorId.get(reserva.producto_id);
+                        const enVenta = reservasEnVenta.includes(reserva.id);
+                        const nombre = producto?.nombre ?? "Producto no disponible";
+                        return (
+                          <li
+                            key={reserva.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface px-2.5 py-2"
+                          >
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-ink">
+                                {nombre} · {reserva.cantidad}{" "}
+                                {reserva.cantidad === 1 ? "unidad" : "unidades"}
+                              </p>
+                              <p className="text-xs text-ink-3">
+                                Vence {formatearVencimientoReserva(reserva.vence_en)}
+                                {reserva.cliente_nombre
+                                  ? ` · ${reserva.cliente_nombre}`
+                                  : ""}
+                              </p>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant={enVenta ? "outline" : "primary"}
+                                onClick={() => usarReservaEnVenta(reserva)}
+                                disabled={!producto || enVenta}
+                                aria-label={`Usar la reserva de ${nombre} en esta venta`}
+                              >
+                                {enVenta ? "En esta venta" : "Usar en la venta"}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => void liberarReservaDesdeVenta(reserva)}
+                                aria-label={`Liberar la reserva de ${nombre}`}
+                              >
+                                Liberar
+                              </Button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ) : null}
 
                 <div className="space-y-2">
                   <h3 className="eyebrow">En esta venta</h3>
@@ -2001,6 +2291,25 @@ export default function NuevaVentaPage() {
         open={productoRapidoAbierto}
         onClose={() => setProductoRapidoAbierto(false)}
         onCreado={alCrearProducto}
+      />
+
+      <ReservaEncargoModal
+        open={productoParaReservar !== null}
+        onClose={() => setProductoParaReservar(null)}
+        producto={
+          productoParaReservar
+            ? {
+                id: productoParaReservar.id,
+                nombre: productoParaReservar.nombre,
+              }
+            : null
+        }
+        negocioId={acceso?.negocioId ?? null}
+        stockVisibleActual={
+          productoParaReservar
+            ? (stockVisiblePorProducto.get(productoParaReservar.id) ?? 0)
+            : null
+        }
       />
 
       <PlanUpgradeModal

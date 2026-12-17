@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { whatsappPhone } from "../src/lib/format.ts";
 import {
+  aplicarReservasCatalogo,
   categoriasCatalogo,
   buscarProductos,
   filtrarCatalogo,
@@ -41,6 +42,7 @@ import {
   urlProducto,
   type ProductoCatalogo,
 } from "../src/lib/catalogo.ts";
+import type { ReservaEncargo } from "../src/lib/reservaEncargo.ts";
 import {
   deserializarAcceso,
   serializarAcceso,
@@ -389,6 +391,109 @@ test("los productos sin stock no llegan a la grilla", () => {
     productosVisibles(productos).map((producto) => producto.id),
     ["1"],
   );
+});
+
+/* -------------------------------------------------------------------------- */
+/* Reserva por encargo: stock visible y deslistado                            */
+/* -------------------------------------------------------------------------- */
+
+const AHORA_RESERVA = "2026-12-17T12:00:00.000Z";
+
+function reservaCatalogo(
+  parcial: Partial<ReservaEncargo> = {},
+): ReservaEncargo {
+  return {
+    id: "reserva-1",
+    producto_id: "1",
+    cantidad: 1,
+    plazo_horas: 5,
+    creada_en: "2026-12-17T07:00:00.000Z",
+    vence_en: "2026-12-17T17:00:00.000Z",
+    estado: "vigente",
+    ...parcial,
+  };
+}
+
+test("aplicarReservasCatalogo descuenta el stock visible y marca reservado sin mutar", () => {
+  const original = productoDe("1", "Blusa", "Ropa", 5);
+  const reservas = [
+    reservaCatalogo({ id: "r1", producto_id: "1", cantidad: 2 }),
+    reservaCatalogo({ id: "r2", producto_id: "1", cantidad: 1 }),
+  ];
+
+  const resultado = aplicarReservasCatalogo([original], reservas, AHORA_RESERVA);
+
+  assert.equal(resultado.length, 1);
+  assert.equal(resultado[0]?.stock_actual, 2);
+  assert.equal(resultado[0]?.reservado, 3);
+  // El stock real y el objeto original no se tocan.
+  assert.equal(original.stock_actual, 5);
+  assert.equal(original.reservado, undefined);
+  assert.notEqual(resultado[0], original);
+});
+
+test("una reserva vigente puede deslistar el producto de productosVisibles", () => {
+  const productos = [
+    productoDe("1", "Blusa", "Ropa", 2),
+    productoDe("2", "Falda", "Ropa", 3),
+  ];
+
+  // Se reserva todo el stock de la blusa: sale del catálogo.
+  const completas = productosVisibles(
+    productos,
+    [reservaCatalogo({ producto_id: "1", cantidad: 2 })],
+    AHORA_RESERVA,
+  );
+  assert.deepEqual(
+    completas.map((producto) => producto.id),
+    ["2"],
+  );
+
+  // Con una reserva parcial sigue listada, con stock visible y reservado.
+  const parciales = productosVisibles(
+    productos,
+    [reservaCatalogo({ producto_id: "1", cantidad: 1 })],
+    AHORA_RESERVA,
+  );
+  const blusa = parciales.find((producto) => producto.id === "1");
+  assert.ok(blusa);
+  assert.equal(blusa.stock_actual, 1);
+  assert.equal(blusa.reservado, 1);
+
+  // Los productos originales conservan su stock_actual real.
+  assert.equal(productos[0]?.stock_actual, 2);
+});
+
+test("reservas vencidas, convertidas o liberadas no descuentan stock visible", () => {
+  const productos = [productoDe("1", "Blusa", "Ropa", 3)];
+  const ahora = AHORA_RESERVA;
+  const reservas = [
+    reservaCatalogo({ id: "vencida", vence_en: "2026-12-17T11:00:00.000Z" }),
+    reservaCatalogo({ id: "convertida", estado: "convertida", cantidad: 3 }),
+    reservaCatalogo({ id: "liberada", estado: "liberada", cantidad: 2 }),
+  ];
+
+  const resultado = aplicarReservasCatalogo(productos, reservas, ahora);
+  assert.equal(resultado[0]?.stock_actual, 3);
+  assert.equal(resultado[0]?.reservado, 0);
+  assert.deepEqual(
+    productosVisibles(productos, reservas, ahora).map((p) => p.id),
+    ["1"],
+  );
+});
+
+test("productosVisibles sin reservas mantiene el comportamiento de siempre", () => {
+  const productos = [
+    productoDe("1", "Con stock", "Carteras", 1),
+    productoDe("2", "Agotado", "Carteras", 0),
+  ];
+  const resultado = productosVisibles(productos);
+  assert.deepEqual(
+    resultado.map((producto) => producto.id),
+    ["1"],
+  );
+  assert.equal(resultado[0]?.stock_actual, 1);
+  assert.equal(resultado[0]?.reservado, undefined);
 });
 
 test("normalizarReferido limpia el nombre de quien recomienda", () => {

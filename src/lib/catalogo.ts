@@ -3,6 +3,12 @@ import {
   bloqueDatosComprador,
   type DatosComprador,
 } from "./comprador.ts";
+import {
+  estadoReserva,
+  stockVisible,
+  type MomentoReserva,
+  type ReservaEncargo,
+} from "./reservaEncargo.ts";
 
 /**
  * Helpers puros del catálogo público.
@@ -124,6 +130,11 @@ export interface ProductoCatalogo {
   /** Fase 158: timestamp de última actualización de foto (para verde automático). */
   foto_actualizada_en?: string | null;
   stock_actual: number;
+  /**
+   * Unidades apartadas por reservas por encargo vigentes (se calcula en el
+   * cliente al aplicar las reservas locales; no viene de la RPC).
+   */
+  reservado?: number;
   imagen_url: string | null;
   /** Fase 62: galería de hasta 10 fotos. */
   imagenes?: string[] | null;
@@ -1054,11 +1065,51 @@ function visibleEnCatalogo(
   return /^\d{4}-\d{2}-\d{2}$/.test(hasta) && hasta <= hoy;
 }
 
+/**
+ * Aplica las reservas vigentes sobre una copia de los productos del catálogo.
+ *
+ * Devuelve copias con `stock_actual` = stock visible (real - reservado) y
+ * `reservado` = unidades apartadas. **No modifica** los productos originales
+ * ni el `stock_actual` real guardado en la base: el descuento es sólo de
+ * presentación/cálculo.
+ */
+export function aplicarReservasCatalogo<
+  T extends { id: string; stock_actual: number },
+>(
+  productos: readonly T[],
+  reservas: readonly ReservaEncargo[] = [],
+  ahora: MomentoReserva = Date.now(),
+): Array<T & { reservado: number }> {
+  const lista = Array.isArray(reservas) ? reservas : [];
+  return productos.map((producto) => {
+    const reservado = lista.reduce((total, reserva) => {
+      if (!reserva || reserva.producto_id !== producto.id) return total;
+      if (estadoReserva(reserva, ahora) !== "vigente") return total;
+      const cantidad = Number(reserva.cantidad);
+      return Number.isFinite(cantidad) && cantidad > 0
+        ? total + Math.trunc(cantidad)
+        : total;
+    }, 0);
+
+    return {
+      ...producto,
+      stock_actual: stockVisible(producto, lista, ahora),
+      reservado,
+    };
+  });
+}
+
 export function productosVisibles(
   productos: readonly ProductoCatalogo[],
+  reservas: readonly ReservaEncargo[] = [],
+  ahora: MomentoReserva = Date.now(),
 ): ProductoCatalogo[] {
+  const conReservas =
+    Array.isArray(reservas) && reservas.length > 0
+      ? aplicarReservasCatalogo(productos, reservas, ahora)
+      : productos;
   return ordenarProductosCatalogo(
-    productos.filter(
+    conReservas.filter(
       (producto) =>
         Number.isFinite(producto.stock_actual) &&
         producto.stock_actual > 0 &&

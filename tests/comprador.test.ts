@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   DATOS_COMPRADOR_VACIO,
+  MAX_TEXTO_COMPRADOR,
   bloqueDatosComprador,
   buscarClientesSimilares,
   normalizarDatosComprador,
@@ -402,4 +403,294 @@ test("buscarClientesSimilares no modifica la lista ni los clientes", () => {
     resultado.map((coincidencia) => coincidencia.motivos),
     [["telefono", "nombre"], ["telefono"]],
   );
+});
+
+/* -------------------------------------------------------------------------- */
+/* Parser — Casos borde y variaciones reales de WhatsApp                      */
+/* -------------------------------------------------------------------------- */
+
+test("parsearDatosComprador acepta etiquetas abreviadas: Tel, Cel, Celular, Phone, Móvil, Movil", () => {
+  const base = "Nombre: Ana\nApellido: Pérez\n";
+  for (const etiqueta of ["Tel", "Cel", "Celular", "Phone", "Móvil", "Movil", "Contacto", "Cliente"]) {
+    const texto = `${base}${etiqueta}: 11 5555-0101`;
+    const resultado = parsearDatosComprador(texto);
+    assert.deepEqual(
+      resultado,
+      { nombre: "Ana", apellido: "Pérez", whatsapp: "11 5555-0101" },
+      `falló con etiqueta: ${etiqueta}`,
+    );
+  }
+});
+
+test("parsearDatosComprador tolera emojis antes de la etiqueta", () => {
+  const texto = "👤 Nombre: Ana\n📱 WhatsApp: 11 5555-0101\n👤 Apellido: Pérez";
+  assert.deepEqual(parsearDatosComprador(texto), {
+    nombre: "Ana",
+    apellido: "Pérez",
+    whatsapp: "11 5555-0101",
+  });
+});
+
+test("parsearDatosComprador tolera markdown **Negrita** y __Subrayado__ en etiquetas", () => {
+  const texto = "**Nombre**: Ana\n__Apellido__: Pérez\n**WhatsApp**: 11 5555-0101";
+  assert.deepEqual(parsearDatosComprador(texto), {
+    nombre: "Ana",
+    apellido: "Pérez",
+    whatsapp: "11 5555-0101",
+  });
+});
+
+test("parsearDatosComprador tolera líneas reenviadas con prefijo '>'", () => {
+  const texto = "> Nombre: Ana\n> Apellido: Pérez\n> WhatsApp: 11 5555-0101";
+  assert.deepEqual(parsearDatosComprador(texto), {
+    nombre: "Ana",
+    apellido: "Pérez",
+    whatsapp: "11 5555-0101",
+  });
+});
+
+test("parsearDatosComprador tolera viñetas Unicode adicionales (❯, ➤, ✦, ★, ◆, ◇, ■, □, ●, ○)", () => {
+  const viñetas = ["❯", "➤", "✦", "★", "◆", "◇", "■", "□", "●", "○"];
+  for (const v of viñetas) {
+    const texto = `${v} Nombre: Ana\n${v} Apellido: Pérez\n${v} WhatsApp: 11 5555-0101`;
+    assert.deepEqual(
+      parsearDatosComprador(texto),
+      { nombre: "Ana", apellido: "Pérez", whatsapp: "11 5555-0101" },
+      `falló con viñeta: ${v}`,
+    );
+  }
+});
+
+test("parsearDatosComprador tolera etiquetas con dos puntos pegados y espacios extra", () => {
+  const variantes = [
+    { linea: "Nombre :Ana", espera: { nombre: "Ana", apellido: "Pérez", whatsapp: "" } },
+    { linea: "Nombre:  Ana", espera: { nombre: "Ana", apellido: "Pérez", whatsapp: "" } },
+    { linea: "Nombre :  Ana", espera: { nombre: "Ana", apellido: "Pérez", whatsapp: "" } },
+    { linea: "Apellido : Pérez", espera: { nombre: "Ana", apellido: "Pérez", whatsapp: "" } },
+    { linea: "WhatsApp:11 5555-0101", espera: { nombre: "Ana", apellido: "Pérez", whatsapp: "11 5555-0101" } },
+    { linea: "WhatsApp : 11 5555-0101", espera: { nombre: "Ana", apellido: "Pérez", whatsapp: "11 5555-0101" } },
+  ];
+  for (const { linea, espera } of variantes) {
+    const texto = `Nombre: Ana\nApellido: Pérez\n${linea}`;
+    const resultado = parsearDatosComprador(texto);
+    assert.deepEqual(resultado, espera, `falló con: ${linea}`);
+  }
+});
+
+test("parsearDatosComprador ignora líneas que no son del bloque del comprador (Precio, Total, Producto)", () => {
+  const texto = [
+    "Datos del comprador:",
+    "Nombre: Ana",
+    "Apellido: Pérez",
+    "WhatsApp: 11 5555-0101",
+    "",
+    "Producto: Anillo",
+    "Precio: $ 15.000",
+    "Total: $ 15.000",
+    "Cantidad: 1",
+  ].join("\n");
+  assert.deepEqual(parsearDatosComprador(texto), {
+    nombre: "Ana",
+    apellido: "Pérez",
+    whatsapp: "11 5555-0101",
+  });
+});
+
+test("parsearDatosComprador tolera salto de línea Windows (\\r\\n) y solo \\r", () => {
+  const crlf = "Nombre: Ana\r\nApellido: Pérez\r\nWhatsApp: 11 5555-0101";
+  const cr = "Nombre: Ana\rApellido: Pérez\rWhatsApp: 11 5555-0101";
+  assert.deepEqual(parsearDatosComprador(crlf), {
+    nombre: "Ana",
+    apellido: "Pérez",
+    whatsapp: "11 5555-0101",
+  });
+  assert.deepEqual(parsearDatosComprador(cr), {
+    nombre: "Ana",
+    apellido: "Pérez",
+    whatsapp: "11 5555-0101",
+  });
+});
+
+test("parsearDatosComprador prioriza WhatsApp sobre Teléfono aunque Teléfono venga primero", () => {
+  const texto = "Teléfono: 011 4444-2222\nNombre: Ana\nWhatsApp: 11 5555-0101\nApellido: Pérez";
+  assert.deepEqual(parsearDatosComprador(texto), {
+    nombre: "Ana",
+    apellido: "Pérez",
+    whatsapp: "11 5555-0101",
+  });
+});
+
+test("parsearDatosComprador conserva la primera aparición si hay campos repetidos", () => {
+  const texto = "Nombre: Ana\nNombre: Ana María\nApellido: Pérez\nWhatsApp: 11 5555-0101";
+  assert.deepEqual(parsearDatosComprador(texto), {
+    nombre: "Ana",
+    apellido: "Pérez",
+    whatsapp: "11 5555-0101",
+  });
+});
+
+test("parsearDatosComprador tolera líneas con tabuladores y espacios múltiples", () => {
+  const texto = "Nombre:\tAna\t\nApellido:\t\tPérez\t\nWhatsApp:\t11 5555-0101\t";
+  assert.deepEqual(parsearDatosComprador(texto), {
+    nombre: "Ana",
+    apellido: "Pérez",
+    whatsapp: "11 5555-0101",
+  });
+});
+
+test("parsearDatosComprador devuelve vacío si el mensaje solo tiene 'Datos del comprador:' sin campos", () => {
+  const texto = "Datos del comprador:\nNombre:\nApellido:\nWhatsApp:";
+  assert.deepEqual(parsearDatosComprador(texto), {
+    nombre: "",
+    apellido: "",
+    whatsapp: "",
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* Parser — Etiquetas alternativas adicionales                                 */
+/* -------------------------------------------------------------------------- */
+
+test("parsearDatosComprador acepta 'Contacto:' y 'Cliente:' como alias de WhatsApp", () => {
+  for (const etiqueta of ["Contacto", "Cliente"]) {
+    const texto = `Nombre: Ana\nApellido: Pérez\n${etiqueta}: 11 5555-0101`;
+    const resultado = parsearDatosComprador(texto);
+    assert.deepEqual(
+      resultado,
+      { nombre: "Ana", apellido: "Pérez", whatsapp: "11 5555-0101" },
+      `falló con etiqueta: ${etiqueta}`,
+    );
+  }
+});
+
+test("parsearDatosComprador tolera etiquetas con tilde: Móvil, Teléfono", () => {
+  for (const etiqueta of ["Móvil", "Teléfono", "Celular"]) {
+    const texto = `Nombre: Ana\nApellido: Pérez\n${etiqueta}: 11 5555-0101`;
+    const resultado = parsearDatosComprador(texto);
+    assert.deepEqual(
+      resultado,
+      { nombre: "Ana", apellido: "Pérez", whatsapp: "11 5555-0101" },
+      `falló con etiqueta: ${etiqueta}`,
+    );
+  }
+});
+
+/* -------------------------------------------------------------------------- */
+/* Viñetas adicionales                                                        */
+/* -------------------------------------------------------------------------- */
+
+test("parsearDatosComprador tolera viñetas numéricas con paréntesis: 1) 2) 3)", () => {
+  const texto = "1) Nombre: Ana\n2) Apellido: Pérez\n3) WhatsApp: 11 5555-0101";
+  assert.deepEqual(parsearDatosComprador(texto), {
+    nombre: "Ana",
+    apellido: "Pérez",
+    whatsapp: "11 5555-0101",
+  });
+});
+
+test("parsearDatosComprador tolera viñetas con corchetes: [1] [2] [3]", () => {
+  const texto = "[1] Nombre: Ana\n[2] Apellido: Pérez\n[3] WhatsApp: 11 5555-0101";
+  assert.deepEqual(parsearDatosComprador(texto), {
+    nombre: "Ana",
+    apellido: "Pérez",
+    whatsapp: "11 5555-0101",
+  });
+});
+
+/* -------------------------------------------------------------------------- */
+/* Parser — Adornos combinados, etiquetas compuestas y valores sucios          */
+/* -------------------------------------------------------------------------- */
+
+test("parsearDatosComprador tolera adornos combinados: viñeta + emoji y emoji + viñeta", () => {
+  assert.deepEqual(
+    parsearDatosComprador(
+      "• 👤 Nombre: Ana\n• 📱 WhatsApp: 11 5555-0101\n• 🏷 Apellido: Pérez",
+    ),
+    DATOS_ANA,
+  );
+  assert.deepEqual(
+    parsearDatosComprador("☎️ Teléfono: 11 5555-0101\nNombre: Ana\nApellido: Pérez"),
+    DATOS_ANA,
+  );
+  assert.deepEqual(
+    parsearDatosComprador("✅ Apellido: Pérez\n👤 Nombre: Ana\n📞 WhatsApp: 11 5555-0101"),
+    DATOS_ANA,
+  );
+});
+
+test("parsearDatosComprador acepta numeración con emoji de teclado (1️⃣, 2️⃣)", () => {
+  const texto =
+    "1️⃣ Nombre: Ana\n2️⃣ Apellido: Pérez\n3️⃣ WhatsApp: 11 5555-0101";
+  assert.deepEqual(parsearDatosComprador(texto), DATOS_ANA);
+});
+
+test("parsearDatosComprador acepta 'Nombre completo' y 'Nombre y apellido'", () => {
+  for (const etiqueta of ["Nombre completo", "Nombre y apellido", "Nombre y apellidos"]) {
+    const texto = `${etiqueta}: Ana Pérez\nWhatsApp: 11 5555-0101`;
+    assert.deepEqual(
+      parsearDatosComprador(texto),
+      { nombre: "Ana Pérez", apellido: "", whatsapp: "11 5555-0101" },
+      `falló con: ${etiqueta}`,
+    );
+  }
+});
+
+test("parsearDatosComprador acepta varios campos en una misma línea con | o ;", () => {
+  assert.deepEqual(
+    parsearDatosComprador("Nombre: Ana | Apellido: Pérez | WhatsApp: 11 5555-0101"),
+    DATOS_ANA,
+  );
+  assert.deepEqual(
+    parsearDatosComprador("Nombre: Ana; Apellido: Pérez; WhatsApp: 11 5555-0101"),
+    DATOS_ANA,
+  );
+});
+
+test("parsearDatosComprador saca comillas y emojis decorativos del valor", () => {
+  assert.deepEqual(
+    parsearDatosComprador(
+      'Nombre: "Ana"\nApellido: “Pérez”\nWhatsApp: 📱 11 5555-0101 📞',
+    ),
+    DATOS_ANA,
+  );
+  assert.deepEqual(
+    parsearDatosComprador("Nombre: 👤 Ana\nApellido: Pérez 🏷\nWhatsApp: 11 5555-0101"),
+    DATOS_ANA,
+  );
+});
+
+test("parsearDatosComprador extrae el número desde un link de WhatsApp", () => {
+  assert.deepEqual(
+    parsearDatosComprador(
+      "Nombre: Ana\nApellido: Pérez\nWhatsApp: https://wa.me/5491155550101?text=hola",
+    ),
+    { nombre: "Ana", apellido: "Pérez", whatsapp: "5491155550101" },
+  );
+  assert.deepEqual(
+    parsearDatosComprador(
+      "Nombre: Ana\nApellido: Pérez\nWhatsApp: api.whatsapp.com/send?phone=%2B5491155550101",
+    ),
+    { nombre: "Ana", apellido: "Pérez", whatsapp: "5491155550101" },
+  );
+});
+
+test("parsearDatosComprador acepta Número/Nro y Teléfono celular como teléfono", () => {
+  for (const etiqueta of ["Número", "Nro", "Nro.", "Teléfono celular"]) {
+    const texto = `Nombre: Ana\nApellido: Pérez\n${etiqueta}: 11 5555-0101`;
+    assert.deepEqual(
+      parsearDatosComprador(texto),
+      DATOS_ANA,
+      `falló con: ${etiqueta}`,
+    );
+  }
+});
+
+test("parsearDatosComprador no recorre más allá del tope defensivo de texto", () => {
+  const relleno = "x".repeat(MAX_TEXTO_COMPRADOR);
+  assert.deepEqual(
+    parsearDatosComprador(`${relleno}\nNombre: Ana`),
+    DATOS_COMPRADOR_VACIO,
+  );
+  // Los datos que sí entran antes del tope se leen normalmente.
+  assert.equal(parsearDatosComprador(`Nombre: Ana\n${relleno}`).nombre, "Ana");
 });

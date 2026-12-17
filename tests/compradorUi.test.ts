@@ -45,3 +45,14 @@ test("venta nueva muestra el panel Cliente del pedido y permite pegar el mensaje
   assert.match(panel, /crearClienteLocal/);
   assert.match(panel, /nombreCompletoComprador/);
 });
+
+test("el panel avisa extracción parcial y acota el mensaje pegado", () => {
+  assert.match(panel, /MAX_TEXTO_COMPRADOR/);
+  assert.match(panel, /maxLength=\{MAX_TEXTO_COMPRADOR\}/);
+  assert.match(panel, /pegado\.slice\(0, MAX_TEXTO_COMPRADOR\)/);
+  assert.match(panel, /setNotaExtraccion/);
+  assert.match(panel, /Datos parciales del comprador/);
+  assert.match(panel, /Extracción parcial\. Faltan:/);
+  assert.match(panel, /role="status"/);
+  assert.match(panel, /aria-live="polite"/);
+});

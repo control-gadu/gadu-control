@@ -33,6 +33,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import {
+  aplicarReservasCatalogo,
   categoriaVisible as categoriaPublica,
   descripcionProducto,
   etiquetaDisponibilidad,
@@ -47,6 +48,7 @@ import {
   type NegocioCatalogo,
   type ProductoCatalogo,
 } from "@/lib/catalogo";
+import { useReservasEncargo } from "@/hooks/useReservasEncargo";
 import { registrarEventoCatalogo } from "@/lib/traficoNube";
 import { cn } from "@/lib/utils";
 
@@ -128,9 +130,32 @@ export function DetalleProductoPublico({
   guardados,
   promo,
 }: DetalleProductoPublicoProps) {
+  // Las reservas por encargo viven en el IndexedDB local (sin SQL remoto):
+  // se aplican en el cliente para mostrar disponibilidad visible y "Reservado".
+  const { reservas } = useReservasEncargo();
+  const productoBaseVisible = useMemo(
+    () => aplicarReservasCatalogo([productoBase], reservas)[0] ?? productoBase,
+    [productoBase, reservas],
+  );
+  const productosConReservas = useMemo(
+    () => aplicarReservasCatalogo(productos, reservas),
+    [productos, reservas],
+  );
+  const relacionadosConReservas = useMemo(
+    () => aplicarReservasCatalogo(relacionados, reservas),
+    [relacionados, reservas],
+  );
+  const ideasRegaloConReservas = useMemo(
+    () => aplicarReservasCatalogo(ideasRegalo, reservas),
+    [ideasRegalo, reservas],
+  );
+  const ocasionProductosConReservas = useMemo(
+    () => aplicarReservasCatalogo(ocasionProductos, reservas),
+    [ocasionProductos, reservas],
+  );
   const producto = promo
-    ? aplicarPromoAProducto(productoBase, promo)
-    : productoBase;
+    ? aplicarPromoAProducto(productoBaseVisible, promo)
+    : productoBaseVisible;
   const variantes = producto.variantes ?? [];
   const [colorSeleccionado, setColorSeleccionado] = useState<string | null>(
     variantes[0]?.color ?? null,
@@ -145,7 +170,7 @@ export function DetalleProductoPublico({
       problema.clave === "sin_cuotas" || problema.clave === "cuotas_invalidas",
   );
   // P2: carrito y favoritos compartidos con la vidriera.
-  const carrito = useCarritoCatalogo(negocio.id, productos);
+  const carrito = useCarritoCatalogo(negocio.id, productosConReservas);
   const [favoritos, setFavoritos] = useState<string[]>([]);
   const [incrementoFavoritos, setIncrementoFavoritos] = useState(0);
   const guardadosVisibles = contarFavoritos(guardados, incrementoFavoritos);
@@ -175,11 +200,11 @@ export function DetalleProductoPublico({
   const sugerencia = useMemo(
     () =>
       sugerenciasDe({
-        productos: [...productos, producto],
+        productos: [...productosConReservas, producto],
         productoActual: producto,
         intereses: { categorias: interesesGuardados },
       }),
-    [productos, producto, interesesGuardados],
+    [productosConReservas, producto, interesesGuardados],
   );
 
   const favorito = favoritos.includes(producto.id);
@@ -398,6 +423,13 @@ export function DetalleProductoPublico({
             Disponible
           </p>
         )}
+        {Math.trunc(Number(producto.reservado ?? 0)) > 0 ? (
+          <p className="mt-2 text-xs font-semibold text-amber">
+            {Math.trunc(Number(producto.reservado ?? 0)) === 1
+              ? "1 unidad reservada por encargo"
+              : `${Math.trunc(Number(producto.reservado ?? 0))} unidades reservadas por encargo`}
+          </p>
+        ) : null}
 
         {codigo ? (
           <p className="mt-3 text-sm text-ink-2">
@@ -596,10 +628,10 @@ export function DetalleProductoPublico({
 
       <MasParaDescubrir
         negocio={negocio}
-        relacionados={relacionados}
-        ideasRegalo={ideasRegalo}
+        relacionados={relacionadosConReservas}
+        ideasRegalo={ideasRegaloConReservas}
         ocasion={ocasion}
-        ocasionProductos={ocasionProductos}
+        ocasionProductos={ocasionProductosConReservas}
         referido={referido}
         onAgregar={carrito.agregar}
         onRestar={(fila) => carrito.restar(fila.id)}

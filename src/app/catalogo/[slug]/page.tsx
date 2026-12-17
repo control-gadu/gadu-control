@@ -7,7 +7,7 @@ import { EncabezadoCatalogo } from "@/components/catalogo/encabezado-catalogo";
 import { ErrorCatalogo } from "@/components/catalogo/error-catalogo";
 import { SinProductos } from "@/components/catalogo/sin-productos";
 import { TemaCatalogo } from "@/components/catalogo/tema-catalogo";
-import { VidrieraCatalogo } from "@/components/catalogo/vidriera-catalogo";
+import { CatalogoConReservasLocales } from "@/components/catalogo/catalogo-con-reservas-locales";
 import {
   descripcionCatalogo,
   imagenParaCompartir,
@@ -232,7 +232,7 @@ export default async function CatalogoPublicoPage({
       {visibles.length === 0 ? (
         <SinProductos negocio={negocio} />
       ) : (
-        <VidrieraCatalogo
+        <CatalogoConReservasLocales
           negocio={negocio}
           productos={visibles}
           referido={referido}
