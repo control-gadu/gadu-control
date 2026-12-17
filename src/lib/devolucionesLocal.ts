@@ -10,6 +10,11 @@ import type { ResultadoDevolucion } from "./devolucionesNube";
  * La RPC es la fuente de verdad: acá sólo se actualizan la venta y el stock
  * locales para que la UI reaccione sin esperar al próximo pull. No se encola
  * nada (el servidor ya lo escribió) y el pull siguiente pisa con lo mismo.
+ *
+ * D6: NO se pisa `updated_at` con la hora del cliente. La RPC ya estampó su
+ * `updated_at` en el servidor y el pull lo trae; si acá pusiéramos una fecha
+ * posterior, `mezclarTabla` creería que lo local es más nuevo y re-encolaría
+ * la fila (o podría pisar cambios remotos más recientes).
  */
 export async function aplicarDevolucionLocal(
   venta: Pick<Venta, "id">,
@@ -47,14 +52,13 @@ export async function aplicarDevolucionLocal(
         resultado.devueltaPor !== undefined
           ? resultado.devueltaPor
           : actual.devuelta_por ?? null,
-      updated_at: new Date().toISOString(),
     });
   }
 
   for (const producto of resultado.productos ?? []) {
+    // D6: se actualiza el stock sin tocar `updated_at` (ver comentario de arriba).
     await db.productos.update(producto.id, {
       stock_actual: producto.stock_actual,
-      updated_at: new Date().toISOString(),
     });
   }
 }

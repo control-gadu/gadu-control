@@ -13,6 +13,10 @@ import { LAST_SYNC_KEY, USER_ID_LOCAL } from "@/lib/constants";
 import { registrarBackgroundSync } from "@/lib/backgroundSync";
 import { esperaParaSyncAutomatico } from "@/lib/syncAutomatico";
 import {
+  protegerAnulacionPago,
+  protegerDevolucionVenta,
+} from "@/lib/syncDevoluciones";
+import {
   clienteAptoParaVenta,
   esHijaDeVenta,
   evaluarDependenciaHija,
@@ -286,7 +290,8 @@ async function reapropiarTabla<
   userId: string,
   negocioId: string | null,
   ahora: string,
-  campo: CampoVersion = "updated_at",
+  /** Campo de versión a estampar; `null` para tablas sin versión (pagos). */
+  campo: CampoVersion | null = "updated_at",
 ): Promise<number> {
   let total = 0;
 
@@ -296,7 +301,7 @@ async function reapropiarTabla<
     .modify((fila) => {
       const registro = fila as unknown as Record<string, unknown>;
       registro.user_id = userId;
-      registro[campo] = ahora;
+      if (campo) registro[campo] = ahora;
     });
 
   // 2. Negocio: completa las filas viejas (sin tenant). No pisamos un negocio
@@ -307,7 +312,7 @@ async function reapropiarTabla<
       .modify((fila) => {
         const registro = fila as unknown as Record<string, unknown>;
         registro.negocio_id = negocioId;
-        registro[campo] = ahora;
+        if (campo) registro[campo] = ahora;
       });
   }
 
@@ -349,7 +354,8 @@ export async function claimLocalData(userId: string): Promise<number> {
       total += await reapropiarTabla(db.ventas, userId, negocioId, ahora);
       total += await reapropiarTabla(db.venta_items, userId, negocioId, ahora);
       total += await reapropiarTabla(db.cuotas, userId, negocioId, ahora);
-      total += await reapropiarTabla(db.pagos, userId, negocioId, ahora);
+      // `pagos` no tiene updated_at: no se le estampa una versión inexistente.
+      total += await reapropiarTabla(db.pagos, userId, negocioId, ahora, null);
       total += await reapropiarTabla(db.gastos, userId, negocioId, ahora);
       // Los cierres usan `actualizado_en` como marca de versión.
       total += await reapropiarTabla(
@@ -632,7 +638,7 @@ async function ejecutarSincronizacion(): Promise<ResultadoSincronizacion> {
             ? userId
             : autor;
 
-        const registro: Record<string, unknown> = { ...base, user_id };
+        let registro: Record<string, unknown> = { ...base, user_id };
 
         // El negocio del acceso completa payloads viejos (filas sin tenant).
         if (
@@ -784,6 +790,29 @@ async function ejecutarSincronizacion(): Promise<ResultadoSincronizacion> {
               "El cliente de esta venta pertenece a otro negocio. Revisá el cliente y reintentá.",
             );
             continue;
+          }
+        }
+
+        // D6: un payload pudo encolarse antes de que la RPC de devolución
+        // (ventas) o la anulación (pagos) escribiera en la nube. Antes del
+        // upsert miramos la fila remota y conservamos lo ya registrado:
+        // devolución no se reduce; anulación de pago no se revierte.
+        if (item.table === "ventas" || item.table === "pagos") {
+          try {
+            const { data: remotoActual, error: errorRemoto } = await cliente
+              .from(item.table)
+              .select("*")
+              .eq("id", item.recordId)
+              .maybeSingle();
+            if (!errorRemoto && remotoActual) {
+              const remoto = comoRegistro(remotoActual);
+              registro =
+                item.table === "ventas"
+                  ? protegerDevolucionVenta(registro, remoto)
+                  : protegerAnulacionPago(registro, remoto);
+            }
+          } catch {
+            // Si no se puede leer la fila remota, sigue el upsert de siempre.
           }
         }
 
@@ -967,8 +996,13 @@ export async function getSyncState(): Promise<SyncState> {
   };
 }
 
-/** Campo de versión de cada tabla: la mayoría usa `updated_at`. */
-type CampoVersion = "updated_at" | "actualizado_en";
+/**
+ * Campo de versión de cada tabla: la mayoría usa `updated_at`.
+ *
+ * `pagos` no tiene `updated_at` en la base: su único cambio posterior al alta
+ * es la anulación, así que se compara por `anulado_en` (su fecha).
+ */
+type CampoVersion = "updated_at" | "actualizado_en" | "anulado_en";
 
 const VERSION_POR_TABLA: Record<string, CampoVersion> = {
   clientes: "updated_at",
@@ -976,7 +1010,7 @@ const VERSION_POR_TABLA: Record<string, CampoVersion> = {
   ventas: "updated_at",
   venta_items: "updated_at",
   cuotas: "updated_at",
-  pagos: "updated_at",
+  pagos: "anulado_en",
   cash_closures: "actualizado_en",
   gastos: "updated_at",
 };
@@ -1053,7 +1087,19 @@ async function mezclarTabla<
     if (local && versionDe(local, campo) > versionDe(remota, campo)) {
       // La local es más nueva: se respeta y se encola para que suba.
       conservadas += 1;
-      await encolarOperacion(nombre, "UPDATE", remota.id, local);
+      // D6: antes de reencolarla, conservar la devolución/anulación que ya
+      // está registrada en la nube (el payload local puede ser viejo).
+      const registroLocal = comoRegistro(local);
+      const fusion =
+        nombre === "ventas"
+          ? protegerDevolucionVenta(registroLocal, comoRegistro(remota))
+          : nombre === "pagos"
+            ? protegerAnulacionPago(registroLocal, comoRegistro(remota))
+            : registroLocal;
+      if (fusion !== registroLocal) {
+        await tabla.put(fusion as T);
+      }
+      await encolarOperacion(nombre, "UPDATE", remota.id, fusion);
       continue;
     }
 
