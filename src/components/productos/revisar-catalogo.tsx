@@ -6,8 +6,13 @@ import { AlertTriangle, Package, Filter } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
+import { useToast } from "@/components/ui/toast";
+import { actualizarVisibilidadProducto } from "@/hooks/useData";
 import { formatMoney } from "@/lib/format";
-import { problemasProducto } from "@/lib/producto";
+import {
+  problemasProducto,
+  resumenPublicacionProducto,
+} from "@/lib/producto";
 import {
   listarCombosNube,
   textoMotivoNoPublicado,
@@ -38,6 +43,33 @@ export function RevisarCatalogo({
   const [combosNoVisibles, setCombosNoVisibles] = useState<ComboAdmin[]>([]);
   const [cargandoCombos, setCargandoCombos] = useState(false);
   const [soloSinCuotas, setSoloSinCuotas] = useState(false);
+  const { toast } = useToast();
+  const [mostrandoId, setMostrandoId] = useState<string | null>(null);
+
+  // D8: atajo "Mostrar ahora" para productos ocultos (no pausados ni papelera).
+  const mostrarProducto = async (producto: Producto) => {
+    if (mostrandoId) return;
+    setMostrandoId(producto.id);
+    try {
+      await actualizarVisibilidadProducto(producto.id, false, null);
+      toast({
+        title: "Producto visible",
+        description: `${producto.nombre} vuelve al catálogo público.`,
+        tone: "success",
+      });
+    } catch (fallo) {
+      toast({
+        title: "No pudimos mostrar el producto",
+        description:
+          fallo instanceof Error
+            ? fallo.message
+            : "Probá de nuevo en unos segundos.",
+        tone: "error",
+      });
+    } finally {
+      setMostrandoId(null);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -75,6 +107,7 @@ export function RevisarCatalogo({
             producto,
             problemas: problemasProducto(producto, soloContado),
             soloContado,
+            publicacion: resumenPublicacionProducto(producto),
           };
         })
         .filter((fila) => {
@@ -125,38 +158,58 @@ export function RevisarCatalogo({
             </p>
           ) : (
             <ul className="max-h-72 space-y-1.5 overflow-y-auto">
-              {conProblemas.map(({ producto, problemas, soloContado }) => (
-                <li
-                  key={producto.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line px-2.5 py-2"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-ink">
-                      {producto.nombre}
-                      {soloContado ? (
-                        <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-emerald/50 bg-emerald-soft px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                          Solo contado
+              {conProblemas.map(
+                ({ producto, problemas, soloContado, publicacion }) => (
+                  <li
+                    key={producto.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line px-2.5 py-2"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-ink">
+                        {producto.nombre}
+                        {soloContado ? (
+                          <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-emerald/50 bg-emerald-soft px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                            Solo contado
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] font-medium text-amber">
+                        {problemas.map((problema) => (
+                          <span key={problema.clave}>· {problema.etiqueta}</span>
+                        ))}
+                        <span className="text-ink-3 tabular">
+                          · {formatMoney(producto.precio_venta)}
+                        </span>
+                      </span>
+                      {publicacion.nota ? (
+                        <span className="mt-0.5 block text-[11px] text-ink-3">
+                          {publicacion.nota}
                         </span>
                       ) : null}
                     </span>
-                    <span className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] font-medium text-amber">
-                      {problemas.map((problema) => (
-                        <span key={problema.clave}>· {problema.etiqueta}</span>
-                      ))}
-                      <span className="text-ink-3 tabular">
-                        · {formatMoney(producto.precio_venta)}
-                      </span>
-                    </span>
-                  </span>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => onEditar(producto)}
-                  >
-                    Editar
-                  </Button>
-                </li>
-              ))}
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {publicacion.accionRapida === "mostrar" ? (
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          onClick={() => void mostrarProducto(producto)}
+                          loading={mostrandoId === producto.id}
+                          disabled={mostrandoId !== null}
+                        >
+                          Mostrar ahora
+                        </Button>
+                      ) : null}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onEditar(producto)}
+                      >
+                        Editar
+                      </Button>
+                    </div>
+                  </li>
+                ),
+              )}
             </ul>
           )}
         </section>

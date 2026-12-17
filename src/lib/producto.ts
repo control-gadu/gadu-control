@@ -129,6 +129,98 @@ export function etiquetaVisibilidad(
   return `Oculto hasta ${dia}/${mes}`;
 }
 
+/* -------------------------------------------------------------------------- */
+/* D8: estado de publicación y acción rápida                                  */
+/* -------------------------------------------------------------------------- */
+
+export type EstadoPublicacionProducto =
+  | "publicado"
+  | "oculto"
+  | "sin_stock"
+  | "pausado_plan"
+  | "papelera";
+
+/** Única acción rápida que puede resolverse sin salir del catálogo. */
+export type AccionRapidaPublicacion = "mostrar";
+
+export interface ResumenPublicacionProducto {
+  estado: EstadoPublicacionProducto;
+  /** Etiqueta corta para mostrar en la UI. */
+  etiqueta: string;
+  /** ¿Hoy se ve en el catálogo público? (misma regla que la vitrina). */
+  visible: boolean;
+  /**
+   * Atajo seguro: sólo `mostrar` cuando el producto está oculto por Fase 56.
+   * Pausado por plan y papelera tienen su flujo específico (no se fuerzan acá).
+   */
+  accionRapida: AccionRapidaPublicacion | null;
+  /** Explicación cuando el estado no se resuelve con la acción rápida. */
+  nota: string | null;
+}
+
+/**
+ * D8: estado de publicación de un producto y si admite el atajo "Mostrar".
+ *
+ * Orden de prioridad: pausado por plan → papelera → oculto (F56) → sin stock
+ * → publicado. `oculto_hasta` vencido cuenta como publicado (la ocultación ya
+ * expiró). No mira precios, cuotas ni planes: solo visibilidad y stock.
+ */
+export function resumenPublicacionProducto(
+  producto: {
+    activo?: boolean | null;
+    pausado_por_plan?: boolean | null;
+    oculto?: boolean | null;
+    oculto_hasta?: string | null;
+    stock_actual?: number | null;
+  },
+  hoy: string = fechaHoyLocal(),
+): ResumenPublicacionProducto {
+  if (producto.pausado_por_plan === true) {
+    return {
+      estado: "pausado_plan",
+      etiqueta: "Pausado por el plan",
+      visible: false,
+      accionRapida: null,
+      nota: "Se reactiva desde Cuenta → Productos pausados.",
+    };
+  }
+  if (producto.activo === false) {
+    return {
+      estado: "papelera",
+      etiqueta: "En la papelera",
+      visible: false,
+      accionRapida: null,
+      nota: "Se republica desde la vista Papelera de Productos.",
+    };
+  }
+  if (estadoVisibilidad(producto, hoy) === "oculto") {
+    return {
+      estado: "oculto",
+      etiqueta: "Oculto en el catálogo",
+      visible: false,
+      accionRapida: "mostrar",
+      nota: null,
+    };
+  }
+  const stock = Number(producto.stock_actual ?? 0);
+  if (!Number.isFinite(stock) || Math.trunc(stock) <= 0) {
+    return {
+      estado: "sin_stock",
+      etiqueta: "Sin stock",
+      visible: false,
+      accionRapida: null,
+      nota: "Cuando repongas stock vuelve a mostrarse solo.",
+    };
+  }
+  return {
+    estado: "publicado",
+    etiqueta: "Publicado",
+    visible: true,
+    accionRapida: null,
+    nota: null,
+  };
+}
+
 /** Clave de un problema de catálogo detectado en un producto. */
 export type ClaveProblemaProducto =
   | "sin_precio"

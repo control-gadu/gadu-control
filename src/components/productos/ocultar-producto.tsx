@@ -1,16 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, CalendarClock, EyeOff } from "lucide-react";
+import { AlertTriangle, CalendarClock, Eye, EyeOff } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { combosConProducto } from "@/lib/combosNube";
 import {
-  estadoVisibilidad,
   fechaHoyLocal,
-  type VisibilidadProducto,
+  resumenPublicacionProducto,
 } from "@/lib/producto";
 import type { Producto } from "@/types/models";
 
@@ -60,8 +59,39 @@ export function OcultarProductoModal({
   if (!producto) return null;
 
   const hoy = fechaHoyLocal();
-  const visibilidad: VisibilidadProducto = estadoVisibilidad(producto, hoy);
-  const yaOculto = visibilidad === "oculto";
+  const publicacion = resumenPublicacionProducto(producto, hoy);
+  const yaOculto = publicacion.estado === "oculto";
+  // D8: pausado por plan y papelera tienen su flujo específico. Este modal
+  // sólo muestra/republica ocultos (F56) y nunca fuerza cambios sobre ellos.
+  const requiereFlujoEspecifico =
+    publicacion.estado === "papelera" || publicacion.estado === "pausado_plan";
+
+  if (requiereFlujoEspecifico) {
+    return (
+      <Sheet
+        open
+        onClose={onClose}
+        title="Visibilidad del producto"
+        description={producto.nombre}
+      >
+        <div className="space-y-4">
+          <div
+            role="status"
+            className="rounded-lg border border-line bg-surface-2/50 px-3 py-2.5 text-sm text-ink-2"
+          >
+            <p className="flex items-center gap-2 font-semibold text-ink">
+              <EyeOff aria-hidden="true" className="h-4 w-4" />
+              {publicacion.etiqueta}
+            </p>
+            <p className="mt-1">{publicacion.nota}</p>
+          </div>
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cerrar
+          </Button>
+        </div>
+      </Sheet>
+    );
+  }
 
   const calcularHasta = (): string | null => {
     if (opcion === "indefinido") return null;
@@ -103,18 +133,27 @@ export function OcultarProductoModal({
     <Sheet
       open
       onClose={onClose}
-      title="Ocultar del catálogo"
-      description={`${producto.nombre} · dejá de mostrarlo sin borrarlo`}
+      title={yaOculto ? "Producto oculto en el catálogo" : "Ocultar del catálogo"}
+      description={
+        yaOculto
+          ? `${producto.nombre} · mostralo de nuevo cuando quieras`
+          : `${producto.nombre} · dejá de mostrarlo sin borrarlo`
+      }
     >
       <div className="space-y-4">
         <div className="rounded-lg border border-line bg-surface-2/50 px-3 py-2.5 text-sm text-ink-2">
           <p className="flex items-center gap-2 font-semibold text-ink">
-            <EyeOff aria-hidden="true" className="h-4 w-4" />
+            {yaOculto ? (
+              <EyeOff aria-hidden="true" className="h-4 w-4" />
+            ) : (
+              <Eye aria-hidden="true" className="h-4 w-4" />
+            )}
             {yaOculto ? "Ahora está oculto" : "Ahora se muestra en el catálogo"}
           </p>
           <p className="mt-1">
-            Ocultarlo no borra el producto ni cambia el stock: sólo deja de
-            aparecer en el catálogo público.
+            {yaOculto
+              ? "Sigue guardado con su stock y precios: sólo está fuera de la vidriera pública. Podés mostrarlo ahora mismo."
+              : "Ocultarlo no borra el producto ni cambia el stock: sólo deja de aparecer en el catálogo público."}
           </p>
           {combos.length > 0 ? (
             <p className="mt-2 flex items-start gap-1.5 text-amber">
@@ -187,26 +226,30 @@ export function OcultarProductoModal({
         ) : null}
 
         <div className="flex flex-col gap-2 sm:flex-row-reverse">
+          {yaOculto ? (
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => void ejecutar(false, null)}
+              disabled={guardando}
+              iconLeft={<Eye aria-hidden="true" className="h-4 w-4" />}
+            >
+              {guardando ? "Guardando…" : "Mostrar ahora"}
+            </Button>
+          ) : null}
           <Button
             type="button"
-            variant="primary"
+            variant={yaOculto ? "outline" : "primary"}
             onClick={() => void guardar()}
             disabled={guardando}
             iconLeft={<CalendarClock aria-hidden="true" className="h-4 w-4" />}
           >
-            {guardando ? "Guardando…" : "Ocultar producto"}
+            {guardando
+              ? "Guardando…"
+              : yaOculto
+                ? "Guardar fecha de ocultamiento"
+                : "Ocultar producto"}
           </Button>
-          {yaOculto ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => void ejecutar(false, null)}
-              disabled={guardando}
-              iconLeft={<EyeOff aria-hidden="true" className="h-4 w-4" />}
-            >
-              Mostrar ahora
-            </Button>
-          ) : null}
           <Button
             type="button"
             variant="ghost"
