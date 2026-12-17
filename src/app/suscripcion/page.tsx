@@ -8,6 +8,7 @@ import {
   Copy,
   CreditCard,
   Crown,
+  Gift,
   MessageCircle,
   RefreshCw,
   Ticket,
@@ -22,6 +23,7 @@ import {
   tonoEstadoSuscripcion,
   tonoUso,
 } from "@/components/suscripcion/helpers";
+import { TarjetaReferidos } from "@/components/cuenta/tarjeta-referidos";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -844,6 +846,8 @@ export default function SuscripcionPage() {
           precioLista={planActual?.precioUsd ?? null}
         />
       ) : null}
+
+      {esAdmin ? <TarjetaReferidos /> : null}
 
       {!cobro.configurado ? (
         <Card tone="amber">

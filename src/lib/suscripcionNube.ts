@@ -124,7 +124,7 @@ export interface ResultadoMiSuscripcion {
   error?: string;
 }
 
-function parseSuscripcion(valor: unknown): Suscripcion | null {
+export function parseSuscripcion(valor: unknown): Suscripcion | null {
   const fila = comoObjeto(valor);
   if (!fila) return null;
 
