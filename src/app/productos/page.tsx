@@ -13,6 +13,7 @@ import {
   ImageOff,
   LoaderCircle,
   Lock,
+  MapPin,
   MessageCircle,
   Package,
   Pencil,
@@ -42,6 +43,7 @@ import { ReemplazarFotoProducto } from "@/components/productos/reemplazar-foto-p
 import { OcultarProductoModal } from "@/components/productos/ocultar-producto";
 import { RevisarCatalogo } from "@/components/productos/revisar-catalogo";
 import { PromoRelampagoEditor } from "@/components/productos/promo-relampago-editor";
+import { UbicacionProductoSheet } from "@/components/ventas/ubicacion-producto-sheet";
 import { PlanUpgradeModal } from "@/components/suscripcion/PlanProModal";
 import { useAcceso } from "@/components/auth/AccesoProvider";
 import { useSuscripcion } from "@/components/auth/SuscripcionProvider";
@@ -190,6 +192,9 @@ export default function ProductosPage() {
   const [aEliminar, setAEliminar] = useState<Producto | null>(null);
   /** Fase 56: producto al que se le está cambiando la visibilidad. */
   const [aOcultar, setAOcultar] = useState<Producto | null>(null);
+  /** R4-B3: producto cuya ubicación/almacén se está editando. */
+  const [productoParaUbicacion, setProductoParaUbicacion] =
+    useState<Producto | null>(null);
   const [eliminando, setEliminando] = useState(false);
   /** Producto cuya copia se está creando (spinner en su tarjeta). */
   const [duplicandoId, setDuplicandoId] = useState<string | null>(null);
@@ -1355,6 +1360,11 @@ export default function ProductosPage() {
             const sinCosto = costoFaltante(producto, esAdmin);
             const actualizacion = textoActualizacion(producto);
             const tituloFechaActualizacion = tituloActualizacion(producto);
+            const ubicacion =
+              typeof producto.ubicacion === "string"
+                ? producto.ubicacion.trim()
+                : "";
+            const tieneUbicacion = ubicacion.length > 0;
 
             return (
               <li key={producto.id} className="min-w-0">
@@ -1515,6 +1525,44 @@ export default function ProductosPage() {
                         En cuotas: {resumenCuotas}
                       </p>
                     ) : null}
+
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                      <span className="flex min-w-0 items-start gap-1 text-ink-3">
+                        <MapPin
+                          className="mt-px h-3.5 w-3.5 shrink-0"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                        <span className="break-words">
+                          {tieneUbicacion ? (
+                            <>
+                              <span className="text-ink-3">Ubicación: </span>
+                              <span className="font-medium text-ink-2">
+                                {ubicacion}
+                              </span>
+                            </>
+                          ) : (
+                            "Sin ubicación registrada"
+                          )}
+                        </span>
+                      </span>
+                      {editarProductos ? (
+                        <button
+                          type="button"
+                          onClick={() => setProductoParaUbicacion(producto)}
+                          aria-label={
+                            tieneUbicacion
+                              ? `Editar ubicación de ${producto.nombre}`
+                              : `Asignar ubicación a ${producto.nombre}`
+                          }
+                          className="focus-ring rounded-sm font-semibold text-accent underline-offset-4 hover:underline"
+                        >
+                          {tieneUbicacion
+                            ? "Editar ubicación"
+                            : "Asignar ubicación"}
+                        </button>
+                      ) : null}
+                    </div>
 
                     <div className="flex items-center justify-between gap-2 border-t border-line pt-2">
                       {!esAdmin ? (
@@ -1677,6 +1725,14 @@ export default function ProductosPage() {
           open={modalAbierto}
           producto={enEdicion}
           onClose={cerrarModal}
+        />
+      ) : null}
+
+      {editarProductos ? (
+        <UbicacionProductoSheet
+          open={productoParaUbicacion !== null}
+          onClose={() => setProductoParaUbicacion(null)}
+          producto={productoParaUbicacion}
         />
       ) : null}
 
