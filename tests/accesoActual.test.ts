@@ -15,6 +15,7 @@ import {
   puedeCobrar,
   puedeCrearClientes,
   puedeEditarProductos,
+  puedeGestionarCombos,
   puedeVerBalance,
   puedeVerContabilidad,
   serializarAcceso,
@@ -232,4 +233,61 @@ test("hay etiqueta legible para cada rol efectivo", () => {
   for (const rol of ["admin", "empleado", "revendedor", "superadmin"] as const) {
     assert.ok(ETIQUETA_ROL[rol]?.length > 0, `falta etiqueta de ${rol}`);
   }
+});
+
+/* -------------------------------------------------------------------------- */
+/* Tests para puedeGestionarCombos                                              */
+/* -------------------------------------------------------------------------- */
+
+test("dueña y empleada gestionan combos con plan Pro", () => {
+  assert.equal(puedeGestionarCombos("admin", "pro", true), true);
+  assert.equal(puedeGestionarCombos("empleado", "pro", true), true);
+});
+
+test("dueña y empleada gestionan combos con plan Premium", () => {
+  assert.equal(puedeGestionarCombos("admin", "premium", false), true);
+  assert.equal(puedeGestionarCombos("empleado", "premium", false), true);
+});
+
+test("dueña y empleada gestionan combos con plan Founder", () => {
+  assert.equal(puedeGestionarCombos("admin", "founder", false), true);
+  assert.equal(puedeGestionarCombos("empleado", "founder", false), true);
+});
+
+test("dueña y empleada gestionan combos con planPro=true (trial o Pro real)", () => {
+  assert.equal(puedeGestionarCombos("admin", "freemium", true), true);
+  assert.equal(puedeGestionarCombos("empleado", "freemium", true), true);
+});
+
+test("Freemium sin planPro bloquea a dueña y empleada", () => {
+  assert.equal(puedeGestionarCombos("admin", "freemium", false), false);
+  assert.equal(puedeGestionarCombos("empleado", "freemium", false), false);
+});
+
+test("Freemium con planCodigo null y planPro false bloquea", () => {
+  assert.equal(puedeGestionarCombos("admin", null, false), false);
+  assert.equal(puedeGestionarCombos("empleado", undefined, false), false);
+});
+
+test("Revendedora nunca gestiona combos (ni con Pro)", () => {
+  assert.equal(puedeGestionarCombos("revendedor", "pro", true), false);
+  assert.equal(puedeGestionarCombos("revendedor", "premium", false), false);
+  assert.equal(puedeGestionarCombos("revendedor", "founder", false), false);
+});
+
+test("Superadmin nunca gestiona combos (no pertenece a negocio)", () => {
+  assert.equal(puedeGestionarCombos("superadmin", "pro", true), false);
+  assert.equal(puedeGestionarCombos("superadmin", "founder", false), false);
+});
+
+test("Rol null/undefined nunca gestiona combos", () => {
+  assert.equal(puedeGestionarCombos(null, "pro", true), false);
+  assert.equal(puedeGestionarCombos(undefined, "founder", false), false);
+});
+
+test("Case-insensitive en planCodigo", () => {
+  assert.equal(puedeGestionarCombos("admin", "Pro", false), true);
+  assert.equal(puedeGestionarCombos("empleado", "PREMIUM", false), true);
+  assert.equal(puedeGestionarCombos("admin", "Founder", false), true);
+  assert.equal(puedeGestionarCombos("empleado", "FOUNDER", false), true);
 });

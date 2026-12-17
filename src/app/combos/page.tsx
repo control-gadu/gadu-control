@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -27,9 +27,10 @@ import {
   textoMotivoNoPublicado,
   type ComboAdmin,
 } from "@/lib/combosNube";
+import { puedeGestionarCombos, esAdmin } from "@/lib/accesoActual";
 
 /**
- * Combos del catálogo (Fase 58) — panel de la dueña y empleadas.
+ * Combos del catÃ¡logo (Fase 58) â€” panel de la dueÃ±a y empleadas.
  *
  * Los combos se guardan directo en Supabase: no usan Dexie ni el motor de sync.
  */
@@ -53,7 +54,7 @@ function CombosSkeleton() {
 }
 
 export default function CombosPage() {
-  const { editarProductos, esAdmin, cargando: cargandoAcceso, negocio } = useAcceso();
+  const { rol, planPro, planCodigo, cargando: cargandoAcceso, negocio } = useAcceso();
   const negocioId = negocio.id;
   const { toast } = useToast();
   const [combos, setCombos] = useState<ComboAdmin[]>([]);
@@ -66,8 +67,10 @@ export default function CombosPage() {
   const [aEliminar, setAEliminar] = useState<ComboAdmin | null>(null);
   const [eliminando, setEliminando] = useState(false);
   const [cambiandoActivo, setCambiandoActivo] = useState<string | null>(null);
-  // C5: diagnóstico de la RPC pública de combos.
+  // C5: diagnÃ³stico de la RPC pÃºblica de combos.
   const [avisoVidriera, setAvisoVidriera] = useState<string | null>(null);
+
+  const puedeGestionar = puedeGestionarCombos(rol, planCodigo, planPro);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -81,7 +84,7 @@ export default function CombosPage() {
     setCombos(resultado.combos);
   }, [negocioId]);
 
-  // C5: si la vidriera pública no puede leer combos, avisarlo en el panel.
+  // C5: si la vidriera pÃºblica no puede leer combos, avisarlo en el panel.
   useEffect(() => {
     let activo = true;
     if (!negocio.slug) {
@@ -97,15 +100,15 @@ export default function CombosPage() {
         }
         setAvisoVidriera(
           estado.estado === "no_sql"
-            ? "La vidriera pública no encuentra la función de combos. Aplicá la Fase 58 en Supabase y recargá el schema cache (NOTIFY pgrst, 'reload schema')."
-            : `La vidriera pública no responde: ${
-                estado.error ?? "revisá la Fase 58 y el schema cache de Supabase."
+            ? "La vidriera pÃºblica no encuentra la funciÃ³n de combos. AplicÃ¡ la Fase 58 en Supabase y recargÃ¡ el schema cache (NOTIFY pgrst, 'reload schema')."
+            : `La vidriera pÃºblica no responde: ${
+                estado.error ?? "revisÃ¡ la Fase 58 y el schema cache de Supabase."
               }`,
         );
       })
       .catch(() => {
         if (activo) {
-          setAvisoVidriera("La vidriera pública no responde. Revisá la Fase 58 en Supabase.");
+          setAvisoVidriera("La vidriera pÃºblica no responde. RevisÃ¡ la Fase 58 en Supabase.");
         }
       });
     return () => {
@@ -114,9 +117,9 @@ export default function CombosPage() {
   }, [negocio.slug]);
 
   useEffect(() => {
-    if (!editarProductos) return;
+    if (!puedeGestionar) return;
     void cargar();
-  }, [cargar, editarProductos]);
+  }, [cargar, puedeGestionar]);
 
   // 3.5: deep link `/combos?editar=<id>` para abrir el modal directo.
   const [deepLinkHecho, setDeepLinkHecho] = useState(false);
@@ -133,14 +136,21 @@ export default function CombosPage() {
   if (cargandoAcceso) {
     return (
       <div className="space-y-5 pb-8">
-        <PageHeader eyebrow="Catálogo" title="Combos" backHref="/productos" />
+        <PageHeader eyebrow="CatÃ¡logo" title="Combos" backHref="/productos" />
         <ListSkeleton rows={3} />
       </div>
     );
   }
 
-  if (!editarProductos) {
-    return <SinPermiso motivo="Los combos los arma la dueña o una empleada con permiso de productos." />;
+  if (!puedeGestionar) {
+    return (
+      <SinPermiso
+        motivo={
+          "Los combos los crean la dueÃ±a o una empleada con permiso de productos, " +
+          "y requieren plan Pro, Premium o Founder."
+        }
+      />
+    );
   }
 
   const confirmarEliminacion = async () => {
@@ -165,11 +175,11 @@ export default function CombosPage() {
   const alternarActivo = async (combo: ComboAdmin) => {
     if (!negocioId) return;
     const publicar = !combo.activo;
-    if (publicar && combo.origen === "consulta" && !esAdmin) {
+    if (publicar && combo.origen === "consulta" && !esAdmin(rol)) {
       toast({
-        title: "Sólo la dueña puede publicar propuestas",
+        title: "SÃ³lo la dueÃ±a puede publicar propuestas",
         description:
-          "Podés revisar y editar el borrador; la aprobación final es de la dueña.",
+          "PodÃ©s revisar y editar el borrador; la aprobaciÃ³n final es de la dueÃ±a.",
         tone: "error",
       });
       return;
@@ -193,8 +203,8 @@ export default function CombosPage() {
     toast({
       title: publicar ? "Combo publicado" : "Combo oculto",
       description: publicar
-        ? "Ya aparece en el catálogo público."
-        : "Dejó de mostrarse en el catálogo público.",
+        ? "Ya aparece en el catÃ¡logo pÃºblico."
+        : "DejÃ³ de mostrarse en el catÃ¡logo pÃºblico.",
       tone: "success",
     });
     void cargar();
@@ -203,9 +213,9 @@ export default function CombosPage() {
   return (
     <div className="space-y-5 pb-8">
       <PageHeader
-        eyebrow="Catálogo"
+        eyebrow="CatÃ¡logo"
         title="Combos"
-        subtitle="Agrupá productos con un descuento manual. El catálogo lo muestra como oferta y la consulta llega por WhatsApp."
+        subtitle="AgrupÃ¡ productos con un descuento manual. El catÃ¡logo lo muestra como oferta y la consulta llega por WhatsApp."
         backHref="/productos"
         action={
           <Button
@@ -241,8 +251,8 @@ export default function CombosPage() {
       ) : combos.length === 0 ? (
         <EmptyState
           icon={Package}
-          title="Todavía no hay combos"
-          description="Armá un combo con 2 o más productos y un descuento. Aparece en tu catálogo público."
+          title="TodavÃ­a no hay combos"
+          description="ArmÃ¡ un combo con 2 o mÃ¡s productos y un descuento. Aparece en tu catÃ¡logo pÃºblico."
         />
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -283,7 +293,7 @@ export default function CombosPage() {
                       <Badge tone="neutral">Sin verificar</Badge>
                     )}
                     {combo.descuentoPct > 0 ? (
-                      <Badge tone="accent">−{combo.descuentoPct}%</Badge>
+                      <Badge tone="accent">âˆ’{combo.descuentoPct}%</Badge>
                     ) : null}
                   </div>
                   {combo.etiqueta ? (
@@ -297,7 +307,7 @@ export default function CombosPage() {
                     {combo.estado ? (
                       <span className="text-ink-3">
                         {" "}
-                        · {combo.estado.itemsDisponibles} disponible
+                        Â· {combo.estado.itemsDisponibles} disponible
                         {combo.estado.itemsDisponibles === 1 ? "" : "s"}
                       </span>
                     ) : null}
@@ -305,16 +315,14 @@ export default function CombosPage() {
                   {combo.activo && combo.estado && !combo.estado.publicado ? (
                     <p className="text-xs font-medium text-danger">
                       {textoMotivoNoPublicado(combo.estado.motivo)}. Corregilo para
-                      que se vea en el catálogo.
+                      que se vea en el catÃ¡logo.
                     </p>
                   ) : null}
                   {!combo.activo ? (
                     <p className="text-xs font-medium text-ink-2">
-                      {combo.origen === "consulta"
-                        ? esAdmin
-                          ? "Propuesta de consulta: revisá stock, precio e imagen y publicala."
-                          : "Propuesta de consulta: la dueña debe aprobarla antes de publicarla."
-                        : "El combo está oculto: activalo para publicarlo."}
+                      {combo.origen === "consulta" ? esAdmin(rol) ? "Propuesta de consulta: revisÃ¡ stock, precio e imagen y publicala."
+                          : "Propuesta de consulta: la dueÃ±a debe aprobarla antes de publicarla."
+                        : "El combo estÃ¡ oculto: activalo para publicarlo."}
                     </p>
                   ) : null}
                   <div className="mt-auto flex flex-wrap items-center justify-end gap-1 border-t border-line pt-2">
@@ -325,7 +333,7 @@ export default function CombosPage() {
                         rel="noopener noreferrer"
                         className="focus-ring mr-auto rounded-md px-2 py-1 text-xs font-semibold text-accent hover:underline"
                       >
-                        Ver en catálogo
+                        Ver en catÃ¡logo
                       </a>
                     ) : (
                       <Button
@@ -345,7 +353,7 @@ export default function CombosPage() {
                         cambiandoActivo === combo.id ||
                         (!combo.activo &&
                           combo.origen === "consulta" &&
-                          !esAdmin)
+                          !esAdmin(rol))
                       }
                       aria-label={
                         combo.activo
@@ -369,8 +377,8 @@ export default function CombosPage() {
                     >
                       <Pencil className="h-4 w-4" aria-hidden="true" />
                     </Button>
-                    {/* A3: el borrado es sólo de la dueña (RLS combos_delete_admin). */}
-                    {esAdmin ? (
+                    {/* A3: el borrado es sÃ³lo de la dueÃ±a (RLS combos_delete_admin). */}
+                    {esAdmin(rol) ? (
                       <Button
                         size="icon"
                         variant="ghost"
@@ -409,10 +417,10 @@ export default function CombosPage() {
 
       <ConfirmDialog
         open={Boolean(aEliminar)}
-        title="¿Eliminar el combo?"
+        title="Â¿Eliminar el combo?"
         description={
           aEliminar
-            ? `${aEliminar.nombre} deja de mostrarse en el catálogo. Los productos y las ventas no se tocan.`
+            ? `${aEliminar.nombre} deja de mostrarse en el catÃ¡logo. Los productos y las ventas no se tocan.`
             : ""
         }
         confirmLabel="Eliminar"
@@ -427,3 +435,4 @@ export default function CombosPage() {
     </div>
   );
 }
+

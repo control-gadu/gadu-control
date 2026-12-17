@@ -189,6 +189,24 @@ export function puedeVerContabilidad(
   return esAdmin(rol);
 }
 
+/**
+ * ¿Puede crear/editar combos?
+ * Sólo admin (dueña) y empleado con plan Pro, Premium o Founder.
+ * El plan se determina por `planPro === true` (trial o Pro real) o
+ * `planCodigo` en "pro" | "premium" | "founder".
+ * Freemium, prueba vencida o sin plan -> false.
+ */
+export function puedeGestionarCombos(
+  rol: RolEfectivo | null | undefined,
+  planCodigo: string | null | undefined,
+  planPro: boolean | undefined,
+): boolean {
+  if (!esAdmin(rol) && !esEmpleado(rol)) return false;
+  if (planPro === true) return true;
+  const codigo = String(planCodigo ?? "").toLowerCase();
+  return codigo === "pro" || codigo === "premium" || codigo === "founder";
+}
+
 /** ¿Esta cuenta tiene acceso a la libreta (algún rol válido y activo)? */
 export function tieneAcceso(acceso: Acceso | null | undefined): acceso is Acceso {
   if (!acceso) return false;
