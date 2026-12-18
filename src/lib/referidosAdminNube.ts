@@ -68,6 +68,13 @@ export interface AdminReferidoAccion {
   error?: string;
 }
 
+export interface ConsolidarReferidosResultado {
+  ok: boolean;
+  revisados: number;
+  consolidados: number;
+  error?: string;
+}
+
 const texto = (valor: unknown): string | null =>
   typeof valor === "string" && valor.trim() ? valor.trim() : null;
 
@@ -234,6 +241,44 @@ export async function revertirReferidoAdmin(
     return {
       ok: false,
       motivo: "error",
+      error: fallo instanceof Error ? fallo.message : undefined,
+    };
+  }
+}
+
+export async function consolidarReferidosAdmin(
+  p_limit = 200,
+): Promise<ConsolidarReferidosResultado> {
+  const cliente = getSupabaseClient();
+  if (!cliente) return { ok: false, revisados: 0, consolidados: 0, error: "sin_sql" };
+
+  try {
+    const { data, error } = await cliente.rpc("consolidar_referidos", {
+      p_limit,
+    });
+    if (error) return { ok: false, revisados: 0, consolidados: 0, error: error.message };
+
+    const cuerpo = (data ?? {}) as Record<string, unknown>;
+    if (cuerpo.ok !== true) {
+      return {
+        ok: false,
+        revisados: 0,
+        consolidados: 0,
+        error: texto(cuerpo.motivo) ?? "error",
+      };
+    }
+
+    return {
+      ok: true,
+      revisados: typeof cuerpo.revisados === "number" ? cuerpo.revisados : 0,
+      consolidados:
+        typeof cuerpo.consolidados === "number" ? cuerpo.consolidados : 0,
+    };
+  } catch (fallo) {
+    return {
+      ok: false,
+      revisados: 0,
+      consolidados: 0,
       error: fallo instanceof Error ? fallo.message : undefined,
     };
   }

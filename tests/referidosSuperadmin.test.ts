@@ -45,3 +45,12 @@ test("UI y helper usan el dashboard y la reversión", () => {
   assert.match(nav, /\/superadmin\/referidos/);
   assert.match(nav, /Referidos/);
 });
+
+test("helper expone consolidarReferidosAdmin y panel tiene botón Consolidar ahora", () => {
+  assert.match(helper, /consolidarReferidosAdmin/);
+  assert.match(helper, /consolidar_referidos/);
+  assert.match(helper, /ConsolidarReferidosResultado/);
+  assert.match(panel, /Consolidar ahora/);
+  assert.match(panel, /consolidarReferidosAdmin/);
+  assert.match(panel, /consolidar\(\s*\)/);
+});

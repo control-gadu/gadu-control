@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import {
+  consolidarReferidosAdmin,
   consultarReferidosAdmin,
   mensajeErrorReferidosAdmin,
   revertirReferidoAdmin,
@@ -102,6 +103,24 @@ export function ReferidosPanel() {
     await cargar();
   }
 
+  async function consolidar() {
+    const resultado = await consolidarReferidosAdmin(200);
+    if (!resultado.ok) {
+      toast({
+        title: "No pudimos consolidar",
+        description: resultado.error ?? "Error desconocido",
+        tone: "error",
+      });
+      return;
+    }
+    toast({
+      title: "Consolidación completada",
+      description: `${resultado.revisados} revisados · ${resultado.consolidados} consolidados`,
+      tone: "success",
+    });
+    await cargar();
+  }
+
   const resumen = datos?.resumen;
   const referidos = datos?.referidos ?? [];
   const beneficios = datos?.beneficios ?? [];
@@ -146,10 +165,22 @@ export function ReferidosPanel() {
               <Users aria-hidden="true" className="h-5 w-5 text-accent" />
               <h2 className="text-h3 text-ink">Atribuciones</h2>
             </div>
-            <Button type="button" variant="ghost" size="sm" onClick={() => void cargar()} disabled={cargando}>
-              <RotateCw aria-hidden="true" className="h-4 w-4" />
-              Actualizar
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={consolidar}
+                disabled={cargando}
+              >
+                <RotateCw aria-hidden="true" className="h-4 w-4" />
+                Consolidar ahora
+              </Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => void cargar()} disabled={cargando}>
+                <RotateCw aria-hidden="true" className="h-4 w-4" />
+                Actualizar
+              </Button>
+            </div>
           </div>
 
           {cargando ? (
