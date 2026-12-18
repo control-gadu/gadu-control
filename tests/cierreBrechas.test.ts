@@ -55,8 +55,8 @@ test("A-03: Registro de Accesos describe el alcance real del soporte", () => {
   const registro = leer("src/components/cuenta/registro-accesos.tsx");
 
   assert.doesNotMatch(registro, /no permite leer tus ventas, pagos ni\s+datos de clientas/);
-  assert.match(registro, /puede ver y modificar los datos/);
-  assert.match(registro, /opera con la sesión de la cuenta/);
+  assert.match(registro, /Según la acción, el soporte puede/);
+  assert.match(registro, /sesión[\s\n]+completa/);
   assert.match(registro, /queda auditado/);
 });
 

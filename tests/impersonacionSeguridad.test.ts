@@ -54,3 +54,21 @@ test("se conserva la validación por usuario o email del target", () => {
   assert.match(soporte, /emailActual/);
   assert.match(soporte, /emailObjetivo/);
 });
+
+test("etiquetaAccion para impersonacion_fin muestra texto correcto", () => {
+  const leer = (ruta: string) =>
+    readFileSync(new URL("../" + ruta, import.meta.url), "utf8");
+  const pagina = leer("src/components/cuenta/registro-accesos.tsx");
+  // Verificar directamente los strings en el source (UTF-8 real con acentos)
+  assert.match(pagina, /Soporte salió del sistema/);
+  assert.match(pagina, /Soporte ingresó al sistema/);
+  assert.match(pagina, /Soporte consultó tu cuenta/);
+  // Y que la funcion tiene los 3 branches
+  const fnStart = pagina.indexOf("function etiquetaAccion");
+  const fnEnd = pagina.indexOf("export function RegistroAccesos", fnStart);
+  assert.ok(fnStart >= 0 && fnEnd > fnStart);
+  const fnBody = pagina.slice(fnStart, fnEnd);
+  assert.match(fnBody, /impersonacion_fin/);
+  assert.match(fnBody, /impersonacion_inicio/);
+  assert.match(fnBody, /soporte_ver_cuenta/);
+});
