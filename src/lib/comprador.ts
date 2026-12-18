@@ -121,7 +121,8 @@ function quitarHtml(texto: string): string {
 /** Reemplaza controles C0/C1 por espacio y elimina marcas invisibles. */
 function quitarControles(texto: string): string {
   return texto
-    .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ")
+    // Preservar tab (U+0009) que se usa como separador de campo.
+    .replace(/[\u0000-\u0008\u000a-\u001f\u007f-\u009f]/g, " ")
     .replace(
       /[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g,
       "",
@@ -388,25 +389,49 @@ export function parsearDatosComprador(
       ? texto.slice(0, MAX_TEXTO_COMPRADOR)
       : texto;
 
+  // Separador de líneas: newline, CRLF, o tabulador (algunos mensajes usan tabs
+  // como separadores de línea entre registros).
+  // Pero NO dividimos por tab aquí si el tab podría ser separador de campo.
+  // Primero dividimos por newlines, luego por cada línea procesamos tabs.
   for (const lineaOriginal of entrada.split(/\r\n|\n|\r/)) {
     const linea = quitarControles(
       quitarHtml(lineaOriginal.normalize("NFC")),
     )
-      .replace(/\s+/g, " ")
       .trim();
     if (!linea) continue;
 
     const sinVineta = quitarVineta(linea);
     if (!sinVineta) continue;
 
-    // Algunos mensajes traen varios campos en la misma línea separados por
-    // "|" o ";": "Nombre: Ana | Apellido: Pérez".
-    for (const segmento of sinVineta.split(/\s*[|;]\s*/)) {
-      const coincidencia = RE_ETIQUETA_COMPRADOR.exec(segmento);
-      if (!coincidencia) continue;
-      guardarCampo(coincidencia[1], coincidencia[2]);
-    }
-  }
+   // Algunos mensajes traen varios campos en la misma línea separados por
+   // "|" , ";" o tabulador: "Nombre: Ana | Apellido: Pérez", "Nombre:\tAna\tApellido:\tPérez".
+   // También puede venir con el prefijo "Datos del comprador:" en la misma línea.
+   // Heurística: solo dividir por tabulador si la línea tiene múltiples dos puntos
+   // (indicando múltiples campos en la misma línea). Si solo hay un dos puntos,
+   // los tabs son solo relleno/espaciado, no separadores de campo.
+   const tieneMultiplesCampos = (sinVineta.match(/:/g) || []).length > 1;
+   const separadorRegex = tieneMultiplesCampos ? /\s*[|;\t]\s*/ : /\s*[|;]\s*/;
+   const segmentosRaw = sinVineta.split(separadorRegex);
+   for (const segmentoRaw of segmentosRaw) {
+     // Normalizar espacios en blanco dentro del segmento (colapsar tabs/espacios).
+     const segmento = segmentoRaw
+       .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ")
+       .replace(/[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g, "")
+       .replace(/<\s*(script|style|iframe|object|embed|noscript|template)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, " ")
+       .replace(/<[^>]*>/g, " ")
+       .replace(/\s+/g, " ")
+       .trim();
+     // Ignorar el prefijo "Datos del comprador:" si viene al inicio del segmento.
+     let seg = segmento.trim();
+     if (seg.toLowerCase().startsWith("datos del comprador:")) {
+       seg = seg.slice("datos del comprador:".length).trim();
+     }
+     if (!seg) continue;
+     const coincidencia = RE_ETIQUETA_COMPRADOR.exec(seg);
+     if (!coincidencia) continue;
+     guardarCampo(coincidencia[1], coincidencia[2]);
+   }
+ }
 
   return normalizarDatosComprador({
     nombre,
