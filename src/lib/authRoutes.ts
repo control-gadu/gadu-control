@@ -170,6 +170,22 @@ export function esRutaPublica(pathname: string): boolean {
 }
 
 /**
+ * Endpoints server-to-server con autenticación propia (secreto/HMAC).
+ *
+ * Usan un bucket de rate limit dedicado en el middleware: no deben caer en el
+ * contador global de 60/min del tráfico de navegación de /api. La comparación
+ * es por ruta exacta normalizada: no abre prefijos ni subrutas.
+ */
+const RUTAS_API_MAQUINA: readonly string[] = [
+  "/api/gadu/entitlement-turnos",
+  "/api/cron/mantenimiento",
+];
+
+export function esApiMaquina(pathname: string): boolean {
+  return RUTAS_API_MAQUINA.includes(normalizarRuta(pathname));
+}
+
+/**
  * Valida el parámetro `next` de login/callback.
  *
  * Solo acepta rutas internas. Evita redirecciones abiertas a otro dominio

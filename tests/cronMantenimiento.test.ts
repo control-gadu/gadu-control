@@ -214,3 +214,29 @@ test(".env.example documenta CRON_SECRET (sin valor real)", () => {
   assert.match(envExample, /^#?\s*CRON_SECRET=/m);
   assert.doesNotMatch(envExample, /CRON_SECRET=\S{20,}/);
 });
+
+test("PUENTE-1: el cron loguea sólo conteos saneados y error.name", () => {
+  assert.match(
+    route,
+    /console\.info\("\[cron\] mantenimiento ok:", JSON\.stringify\(resultado\.tareas\)\)/,
+  );
+  assert.match(
+    route,
+    /console\.warn\(\s*"\[cron\] mantenimiento con fallos:",\s*JSON\.stringify\(resultado\.tareas\),?\s*\)/,
+  );
+  assert.match(
+    route,
+    /console\.warn\(\s*"\[cron\] Supabase no configurado en el entorno/,
+  );
+  assert.match(
+    route,
+    /console\.error\(\s*"\[cron\] error interno:",\s*error instanceof Error \? error\.name : "desconocido",?\s*\)/,
+  );
+
+  const logs = [...route.matchAll(/console\.\w+\(([\s\S]*?)\);/g)]
+    .map((match) => match[1])
+    .join("\n");
+  assert.doesNotMatch(logs, /email|telefono|nombre|subject|authorization|serviceKey/i);
+  // Nunca se loguea el error crudo ni el contenido de una variable sensible.
+  assert.doesNotMatch(logs, /error\.message|String\(error\)|process\.env\.\w+\)/);
+});

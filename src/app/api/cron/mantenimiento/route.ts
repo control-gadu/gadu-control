@@ -40,6 +40,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim();
   const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
   if (!url || !serviceKey) {
+    console.warn(
+      "[cron] Supabase no configurado en el entorno (NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).",
+    );
     return respuesta({ ok: false, error: "supabase_no_configurado" }, 503);
   }
 
@@ -56,9 +59,22 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         return { data, error };
       },
     });
+    // Sólo conteos saneados (resultado.tareas nunca trae PII ni secretos).
+    if (resultado.ok) {
+      console.info("[cron] mantenimiento ok:", JSON.stringify(resultado.tareas));
+    } else {
+      console.warn(
+        "[cron] mantenimiento con fallos:",
+        JSON.stringify(resultado.tareas),
+      );
+    }
     return respuesta(resultado, resultado.ok ? 200 : 500);
-  } catch {
+  } catch (error) {
     // No devolvemos el error crudo: podría incluir detalles internos.
+    console.error(
+      "[cron] error interno:",
+      error instanceof Error ? error.name : "desconocido",
+    );
     return respuesta({ ok: false, error: "error_interno" }, 500);
   }
 }

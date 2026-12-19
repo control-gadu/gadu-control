@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 
 import {
+  esApiMaquina,
   esRutaPublica,
   rutaDeIngreso,
 } from "@/lib/authRoutes";
@@ -35,6 +36,8 @@ const PLACEHOLDER =
  *
  * - 5 intentos cada 15 minutos para login/registro.
  * - 60 peticiones por minuto para APIs.
+ * - 600 peticiones por minuto para los endpoints máquina (Turnos/Cron), que se
+ *   autentican con secreto/HMAC y no deben compartir el bucket de navegación.
  *
  * Es memoria local: sirve para una instancia y para desarrollo. En producción
  * distribuida hay que reemplazarlo por un store compartido.
@@ -45,6 +48,10 @@ const limitadorAuth = crearLimitador({
 });
 const limitadorApi = crearLimitador({
   limite: 60,
+  ventanaMs: 60 * 1000,
+});
+const limitadorMaquina = crearLimitador({
+  limite: 600,
   ventanaMs: 60 * 1000,
 });
 
@@ -80,9 +87,18 @@ function limitarPeticion(request: NextRequest): NextResponse | null {
   const esApi = pathname.startsWith("/api/");
   if (!esAuth && !esApi) return null;
 
+  // Los endpoints máquina (Turnos/Cron) usan su propio bucket: 600/min en vez
+  // del límite global de 60/min del navegador. Mantienen su auth propia.
+  const esMaquina = esApi && esApiMaquina(pathname);
   const ip = ipDe(request);
-  const clave = `${esAuth ? "auth" : "api"}:${ip}`;
-  const resultado = (esAuth ? limitadorAuth : limitadorApi).consumir(clave);
+  const alcance = esAuth ? "auth" : esMaquina ? "maquina" : "api";
+  const clave = `${alcance}:${ip}`;
+  const limitador = esAuth
+    ? limitadorAuth
+    : esMaquina
+      ? limitadorMaquina
+      : limitadorApi;
+  const resultado = limitador.consumir(clave);
 
   if (!resultado.permitido) {
     return respuesta429(

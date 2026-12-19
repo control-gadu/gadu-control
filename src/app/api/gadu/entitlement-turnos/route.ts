@@ -46,7 +46,13 @@ function json(cuerpo: Record<string, unknown>, estado: number = 200) {
   return NextResponse.json(cuerpo, { status: estado, headers: SIN_CACHE });
 }
 
+/** Log de rechazo: sólo el motivo. Nunca headers, body, email ni secretos. */
+function avisarRechazo(motivo: string): void {
+  console.warn("[gadu/entitlement-turnos] rechazo:", motivo);
+}
+
 export async function GET() {
+  avisarRechazo("metodo_no_permitido");
   return NextResponse.json(
     respuestaRechazo("metodo_no_permitido", "Usá POST."),
     { status: 405, headers: { ...SIN_CACHE, Allow: "POST" } },
@@ -56,6 +62,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const secreto = secretoConfigurado();
   if (!secreto) {
+    avisarRechazo("no_configurado");
     return json(
       respuestaRechazo(
         "no_configurado",
@@ -66,6 +73,7 @@ export async function POST(req: Request) {
   }
 
   if (!verificarSecreto(req.headers.get(CABECERA_SECRETO), secreto)) {
+    avisarRechazo("secreto_invalido");
     return json(respuestaRechazo("secreto_invalido"), 401);
   }
 
@@ -73,10 +81,12 @@ export async function POST(req: Request) {
   try {
     texto = await req.text();
   } catch {
+    avisarRechazo("cuerpo_invalido");
     return json(respuestaRechazo("cuerpo_invalido", "No se pudo leer el cuerpo."), 400);
   }
 
   if (new TextEncoder().encode(texto).length > MAX_CUERPO_BYTES) {
+    avisarRechazo("cuerpo_invalido");
     return json(respuestaRechazo("cuerpo_invalido", "Cuerpo demasiado grande."), 413);
   }
 
@@ -86,15 +96,18 @@ export async function POST(req: Request) {
   const firma = req.headers.get(CABECERA_FIRMA);
   if (timestamp || firma) {
     if (!dentroDeVentana(segundosDe(timestamp))) {
+      avisarRechazo("timestamp_invalido");
       return json(
         respuestaRechazo("timestamp_invalido", "Timestamp ausente o fuera de ventana."),
         401,
       );
     }
     if (!firmaValida({ secreto, timestamp, firma, cuerpo: texto })) {
+      avisarRechazo("firma_invalida");
       return json(respuestaRechazo("firma_invalida"), 401);
     }
   } else if (!legadoV1Habilitado()) {
+    avisarRechazo("firma_requerida");
     return json(
       respuestaRechazo(
         "firma_requerida",
@@ -106,6 +119,7 @@ export async function POST(req: Request) {
 
   const cuerpo = parsearCuerpo(texto);
   if (!cuerpo.ok) {
+    avisarRechazo("cuerpo_invalido");
     return json(respuestaRechazo("cuerpo_invalido", cuerpo.detalle), 400);
   }
 
@@ -115,14 +129,21 @@ export async function POST(req: Request) {
   );
 
   if (!entitlement.ok) {
-    // Control sin SQL listo no es "sin beneficio": que el llamador reintente
-    // más tarde en vez de cachear un freemium falso.
-    const estado = entitlement.motivo === "sin_sql" ? 503 : 200;
-    if (estado === 503) {
-      console.warn("[gadu/entitlement-turnos] sin SQL:", entitlement.error);
+    if (entitlement.motivo === "sin_sql") {
+      // Control sin SQL listo no es "sin beneficio": que el llamador reintente
+      // más tarde en vez de cachear un freemium falso. No exponemos el error
+      // crudo de Supabase ni en el log ni en la respuesta.
+      avisarRechazo("sin_sql");
+      return json({ ok: false, motivo: "sin_sql" }, 503);
     }
-    return json(entitlementARespuesta(entitlement), estado);
+    avisarRechazo(entitlement.motivo);
+    return json(entitlementARespuesta(entitlement));
   }
 
+  console.info("[gadu/entitlement-turnos] ok", {
+    plan: entitlement.plan,
+    pro: entitlement.pro,
+    trial: entitlement.trial,
+  });
   return json(entitlementARespuesta(entitlement));
 }

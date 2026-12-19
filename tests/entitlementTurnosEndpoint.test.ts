@@ -435,3 +435,54 @@ test("docs y .env.example documentan el canal", () => {
   assert.match(env, /GADU_ALLOW_LEGACY_V1=false/);
   assert.match(env, /SUPABASE_SERVICE_ROLE_KEY/);
 });
+
+test("PUENTE-1: los rechazos loguean sólo el motivo, sin email, body ni headers", () => {
+  const route = leer("src/app/api/gadu/entitlement-turnos/route.ts");
+
+  assert.match(
+    route,
+    /function avisarRechazo\(motivo: string\): void \{\s*console\.warn\("\[gadu\/entitlement-turnos\] rechazo:", motivo\);\s*\}/,
+  );
+
+  for (const motivo of [
+    "metodo_no_permitido",
+    "no_configurado",
+    "secreto_invalido",
+    "timestamp_invalido",
+    "firma_invalida",
+    "firma_requerida",
+    "sin_sql",
+  ]) {
+    assert.ok(
+      route.includes(`avisarRechazo("${motivo}")`),
+      `falta log del motivo ${motivo}`,
+    );
+  }
+  assert.ok(
+    (route.match(/avisarRechazo\("cuerpo_invalido"\)/g) ?? []).length >= 3,
+    "cuerpo_invalido debe loguearse en lectura, tamaño y parseo",
+  );
+
+  const helper = route.slice(
+    route.indexOf("function avisarRechazo"),
+    route.indexOf("export async function GET"),
+  );
+  assert.doesNotMatch(helper, /email|body|header|authorization|secreto/i);
+});
+
+test("PUENTE-1: sin_sql no expone error crudo y el éxito loguea sólo plan/pro/trial", () => {
+  const route = leer("src/app/api/gadu/entitlement-turnos/route.ts");
+
+  assert.match(
+    route,
+    /if \(entitlement\.motivo === "sin_sql"\) \{[\s\S]*?avisarRechazo\("sin_sql"\);[\s\S]*?return json\(\{ ok: false, motivo: "sin_sql" \}, 503\);/,
+  );
+  assert.doesNotMatch(route, /entitlement\.error/);
+
+  assert.match(
+    route,
+    /console\.info\("\[gadu\/entitlement-turnos\] ok", \{\s*plan: entitlement\.plan,\s*pro: entitlement\.pro,\s*trial: entitlement\.trial,\s*\}\);/,
+  );
+  assert.doesNotMatch(route, /console\.info\([^)]*email/i);
+  assert.doesNotMatch(route, /subject/);
+});
