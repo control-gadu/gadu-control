@@ -1,4 +1,6 @@
-import { LoaderCircle } from "lucide-react";
+"use client";
+
+import { ThinkingOrb } from "thinking-orbs";
 
 import { MARCA } from "@/lib/marca";
 import { cn } from "@/lib/utils";
@@ -23,11 +25,12 @@ export interface MarcaAperturaProps {
  * paleta activa, y el aro usa `--accent` (AA sobre papel y superficie en los
  * dos modos).
  *
- * El indicador es puramente visual (`aria-hidden`): los tres contenedores que
- * lo montan ya son `role="status"` con su propio `aria-label`, así que no se
- * duplica el anuncio para lectores de pantalla. No hace consultas, timers ni
- * polling: la animación es CSS (`animate-spin`, desactivada con
- * `prefers-reduced-motion`).
+ * El indicador es `ThinkingOrb` (thinking-orbs) en su preset inline de 20 px y
+ * tema auto (respeta la clase `dark` del `<html>`). Es puramente visual
+ * (`aria-hidden="true"`): los tres contenedores que lo montan ya son
+ * `role="status"` con su propio `aria-label`, así que no se duplica el anuncio
+ * para lectores de pantalla. La librería respeta `prefers-reduced-motion`
+ * (muestra un cuadro estático) sin timers ni consultas propias.
  */
 export function MarcaApertura({ className }: MarcaAperturaProps) {
   return (
@@ -45,10 +48,12 @@ export function MarcaApertura({ className }: MarcaAperturaProps) {
         aria-hidden="true"
         className="inline-flex items-center gap-2 text-sm font-medium text-ink-2"
       >
-        <LoaderCircle
-          className="h-4 w-4 shrink-0 animate-spin text-accent motion-reduce:animate-none"
-          strokeWidth={2}
+        <ThinkingOrb
+          state="breathing"
+          size={20}
+          theme="auto"
           aria-hidden="true"
+          className="shrink-0"
         />
         <span>Cargando…</span>
       </p>

@@ -25,17 +25,29 @@ function sinComentarios(texto: string): string {
 
 const marcaCodigo = sinComentarios(marca);
 
+test("thinking-orbs queda declarado como dependencia del proyecto", () => {
+  const pkg = JSON.parse(leer("package.json")) as {
+    dependencies?: Record<string, string>;
+  };
+  assert.match(pkg.dependencies?.["thinking-orbs"] ?? "", /^\^?0\.3\.2$/);
+});
+
 test("el bloque de apertura muestra logo, nombre e indicador de carga", () => {
   assert.match(marca, /export function MarcaApertura/);
   assert.match(marca, /<LogoGadu/);
   assert.match(marca, /\{MARCA\.nombre\}/);
-  assert.match(marca, /LoaderCircle/);
-  assert.match(marca, /animate-spin/);
+  assert.match(marca, /from "thinking-orbs"/);
+  assert.match(marca, /<ThinkingOrb/);
+  assert.match(marca, /state="breathing"/);
+  assert.match(marca, /size=\{20\}/);
+  assert.match(marca, /theme="auto"/);
   assert.match(marca, /Cargando/);
 });
 
-test("el aro se apaga con prefers-reduced-motion", () => {
-  assert.match(marca, /motion-reduce:animate-none/);
+test("el orbe corre en cliente y delega el reduced-motion a thinking-orbs", () => {
+  assert.match(marca, /^"use client";/);
+  assert.match(marca, /<ThinkingOrb/);
+  assert.doesNotMatch(marca, /animate-spin/);
 });
 
 test("el indicador es visual: no duplica el anuncio del contenedor", () => {
@@ -52,8 +64,9 @@ test("sin consultas, timers ni polling en la pantalla de apertura", () => {
 });
 
 test("contraste por tokens y sin desbordes horizontales", () => {
-  // Aro con el acento del tema; texto con tinta secundaria (AA en Día/Noche).
-  assert.match(marca, /text-accent/);
+  // El orbe usa theme="auto" (tinta clara/oscura según el host) y el texto
+  // conserva la tinta secundaria (AA en Día/Noche).
+  assert.match(marca, /theme="auto"/);
   assert.match(marca, /text-ink-2/);
   // El bloque se limita al viewport y centra: 300–430px y escritorio.
   assert.match(marca, /w-full/);
