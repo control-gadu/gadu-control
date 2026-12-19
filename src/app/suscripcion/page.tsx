@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
@@ -52,6 +52,7 @@ import {
   type OrigenGadu,
 } from "@/lib/turnosContexto";
 import {
+  consultarPruebaProGlobal,
   iniciarPruebaPro,
   mensajeErrorPrueba,
 } from "@/lib/pruebaProNube";
@@ -151,6 +152,19 @@ export default function SuscripcionPage() {
   );
   const [canjeando, setCanjeando] = useState(false);
   const [iniciandoPrueba, setIniciandoPrueba] = useState(false);
+  const [pruebaProHabilitada, setPruebaProHabilitada] = useState(false);
+
+  const refrescarPruebaProGlobal = useCallback(async () => {
+    const estado = await consultarPruebaProGlobal();
+    setPruebaProHabilitada(estado.habilitada === true);
+  }, []);
+
+  // El flag global se relee al montar y cada vez que se actualiza la
+  // suscripción (por ejemplo, tras iniciar la prueba o reintentar la carga).
+  // Arranca en false: si la RPC falla o todavía no existe, la oferta no se muestra.
+  useEffect(() => {
+    void refrescarPruebaProGlobal();
+  }, [suscripcion?.consultadoEn, refrescarPruebaProGlobal]);
 
   useEffect(() => {
     if (origenQuery) {
@@ -192,6 +206,7 @@ export default function SuscripcionPage() {
 
     await refrescar();
     await refrescarAcceso();
+    await refrescarPruebaProGlobal();
   }
 
   const abrirCobro = () => setSheetAbierto(true);
@@ -400,6 +415,7 @@ export default function SuscripcionPage() {
           onIniciar={() => void iniciarPrueba()}
           esAdmin={esAdmin}
           origen={origenActivo}
+          habilitada={pruebaProHabilitada}
         />
       ) : null}
 

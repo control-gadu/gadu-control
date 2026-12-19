@@ -81,6 +81,12 @@ begin
 end
 $fixture$;
 
+-- Fase 162: la prueba está apagada por defecto; este test verifica el
+-- flujo con el flag global encendido.
+update public.configuracion_plataforma
+   set prueba_pro_habilitada = true
+ where id;
+
 do $test$
 declare
     v_a uuid := 'e1f00000-0000-4000-8000-000000000001';

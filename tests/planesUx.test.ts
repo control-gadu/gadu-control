@@ -30,6 +30,22 @@ test("el trial se oculta para staff y Founder", () => {
   assert.match(pagina, /esAdmin=\{esAdmin\}/);
 });
 
+test("el flag global apagado oculta solo la oferta; conserva prueba activa y 'ya usada'", () => {
+  assert.match(trial, /habilitada = false/);
+  assert.match(trial, /if \(!habilitada\) return null;/);
+  assert.match(pagina, /habilitada=\{pruebaProHabilitada\}/);
+  assert.match(pagina, /consultarPruebaProGlobal/);
+
+  const posActiva = trial.indexOf("if (esPrueba) {");
+  const posUsada = trial.indexOf("if (usada) {");
+  const posGate = trial.indexOf("if (!habilitada) return null;");
+  const posOferta = trial.indexOf("Iniciar prueba Pro");
+  assert.ok(posActiva >= 0, "no encontré el estado de prueba activa");
+  assert.ok(posUsada > posActiva, "el estado 'ya usada' debe ir después del activo");
+  assert.ok(posGate > posUsada, "el gate debe quedar después de activa/usada");
+  assert.ok(posOferta > posGate, "el CTA de iniciar debe quedar después del gate");
+});
+
 test("ContratarPlan no se muestra a Founder y la garantía es solo Pro", () => {
   assert.match(contratar, /if \(esFounder\) return null/);
   assert.match(contratar, /garantia: esPlanPro/);

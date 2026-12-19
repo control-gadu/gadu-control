@@ -67,6 +67,12 @@ begin
         raise exception 'El alta del negocio no creó la suscripción Freemium';
     end if;
 
+    -- Fase 162: la prueba está apagada por defecto; este test verifica el
+    -- flujo con el flag global encendido.
+    update public.configuracion_plataforma
+       set prueba_pro_habilitada = true
+     where id;
+
     select count(*) into v_cupos_antes
       from public.pro_cupos c
      where c.negocio_id = v_negocio;

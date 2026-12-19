@@ -17,6 +17,7 @@ export type MotivoPruebaPro =
   | "es_founder"
   | "ya_usado"
   | "ya_tiene_plan"
+  | "prueba_deshabilitada"
   | "sin_suscripcion"
   | "sin_prueba"
   | "error";
@@ -27,6 +28,12 @@ export interface ResultadoPruebaPro {
   error?: string;
   proTrialHasta?: string | null;
   dias?: number | null;
+}
+
+export interface ResultadoPruebaProGlobal {
+  ok: boolean;
+  habilitada: boolean;
+  error?: string;
 }
 
 function comoObjeto(valor: unknown): Record<string, unknown> | null {
@@ -71,6 +78,7 @@ function motivoDe(valor: unknown): MotivoPruebaPro {
     case "es_founder":
     case "ya_usado":
     case "ya_tiene_plan":
+    case "prueba_deshabilitada":
     case "sin_suscripcion":
     case "sin_prueba":
       return motivo;
@@ -134,6 +142,44 @@ export function terminarPruebaPro(): Promise<ResultadoPruebaPro> {
   return llamar("terminar_prueba_pro");
 }
 
+/**
+ * Lee el flag global de la prueba Pro (Fase 162).
+ *
+ * Fail-closed: si Supabase no está configurado, la RPC todavía no existe o la
+ * respuesta es inválida, devuelve `habilitada: false` para no ofrecer la prueba.
+ */
+export async function consultarPruebaProGlobal(): Promise<ResultadoPruebaProGlobal> {
+  const cliente = getSupabaseClient();
+  if (!cliente) return { ok: false, habilitada: false };
+
+  try {
+    const { data, error } = await cliente.rpc("prueba_pro_global_estado");
+    if (error) {
+      return {
+        ok: false,
+        habilitada: false,
+        error: esFuncionInexistente(error)
+          ? "Falta aplicar la Fase 162 (flag global de la prueba Pro) en Supabase."
+          : error.message,
+      };
+    }
+
+    const cuerpo = comoObjeto(data);
+    if (!cuerpo || cuerpo.ok === false) {
+      return { ok: false, habilitada: false };
+    }
+
+    // Solo el booleano true habilita; ausente o con otro tipo queda apagado.
+    return { ok: true, habilitada: cuerpo.habilitada === true };
+  } catch (fallo) {
+    return {
+      ok: false,
+      habilitada: false,
+      error: fallo instanceof Error ? fallo.message : "Error inesperado.",
+    };
+  }
+}
+
 export function mensajeErrorPrueba(
   motivo: MotivoPruebaPro | string | null | undefined,
 ): string {
@@ -152,6 +198,8 @@ export function mensajeErrorPrueba(
       return "La prueba Pro de 15 días ya fue usada en este negocio.";
     case "ya_tiene_plan":
       return "Este negocio ya tuvo un plan Pro o un pago: la prueba no aplica.";
+    case "prueba_deshabilitada":
+      return "La prueba Pro de 15 días no está disponible por ahora.";
     case "sin_suscripcion":
       return "El negocio no tiene una suscripción para probar.";
     case "sin_prueba":

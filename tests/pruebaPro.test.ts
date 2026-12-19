@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import {
   esPruebaProActiva,
@@ -8,6 +9,9 @@ import {
 } from "../src/lib/suscripcion.ts";
 import { puedeCancelar } from "../src/lib/proCupos.ts";
 import { parseResumenPro } from "../src/lib/resumenPro.ts";
+
+const leer = (ruta: string) =>
+  readFileSync(new URL(`../${ruta}`, import.meta.url), "utf8");
 
 /**
  * Prueba Pro (Fase 114): overlay de 15 días sobre Freemium. No cambia el plan
@@ -87,4 +91,20 @@ test("SuperAdmin marca la prueba y no ofrece cancelar como plan pago", () => {
       : true,
     false,
   );
+});
+
+test("el flag global apagado no toca la prueba activa; solo oculta la oferta", () => {
+  const tarjeta = leer("src/components/suscripcion/TrialProCard.tsx");
+  const pagina = leer("src/app/suscripcion/page.tsx");
+
+  // Default fail-closed y gate después de los estados activo / ya usada.
+  assert.match(tarjeta, /habilitada = false/);
+  const posActiva = tarjeta.indexOf("if (esPrueba) {");
+  const posUsada = tarjeta.indexOf("if (usada) {");
+  const posGate = tarjeta.indexOf("if (!habilitada) return null;");
+  assert.ok(posActiva >= 0 && posUsada > posActiva && posGate > posUsada);
+
+  // La página consulta el flag global y se lo pasa a la tarjeta.
+  assert.match(pagina, /consultarPruebaProGlobal/);
+  assert.match(pagina, /habilitada=\{pruebaProHabilitada\}/);
 });

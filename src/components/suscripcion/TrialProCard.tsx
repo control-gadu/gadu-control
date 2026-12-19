@@ -24,6 +24,7 @@ export function TrialProCard({
   onIniciar,
   esAdmin,
   origen = null,
+  habilitada = false,
 }: {
   suscripcion: Suscripcion;
   iniciando: boolean;
@@ -32,6 +33,8 @@ export function TrialProCard({
   esAdmin: boolean;
   /** Conserva el contexto de Turnos en el CTA. */
   origen?: OrigenGadu | null;
+  /** Flag global (Fase 162). Default fail-closed: sin dato, no se ofrece la prueba. */
+  habilitada?: boolean;
 }) {
   const esPrueba = suscripcion.esPruebaPro === true;
   const usada = suscripcion.proTrialUsado === true;
@@ -130,6 +133,10 @@ export function TrialProCard({
       </Card>
     );
   }
+
+  // Flag apagado: no se ofrece iniciar la prueba. Los estados de prueba activa
+  // y "ya usada" ya se resolvieron arriba y se conservan intactos.
+  if (!habilitada) return null;
 
   return (
     <Card>

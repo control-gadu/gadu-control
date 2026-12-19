@@ -121,7 +121,7 @@ test("la migración conserva grants para la firma nueva y quita la anterior", ()
 });
 
 test("la nueva migración pasa a ser la más reciente del repo", () => {
-  assert.match(migracionCatalogo, /20270142020000/);
+  assert.match(migracionCatalogo, /20270142030000/);
 });
 
 /* -------------------------------------------------------------------------- */
