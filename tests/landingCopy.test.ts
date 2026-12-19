@@ -23,6 +23,22 @@ test("/inicio explica seguridad, soporte y límites reales", () => {
   assert.match(inicio, /Founder/i);
 });
 
+test("la oferta de prueba Pro depende del flag global y muestra la entrada gratuita base", () => {
+  const inicio = leer("src/app/inicio/page.tsx");
+
+  assert.match(inicio, /cargarPruebaProHabilitada/);
+  assert.match(inicio, /preguntasComerciales\(planes, pruebaProHabilitada\)/);
+  assert.match(inicio, /\{pruebaProHabilitada \? \(/);
+  assert.match(inicio, /La prueba Pro de 15 días no está disponible por ahora/);
+  assert.doesNotMatch(
+    inicio,
+    /¿Querés probar Pro\? La prueba opt-in de 15 días no cambia tu plan/,
+  );
+  assert.match(inicio, /catálogo gratuito base de hasta 30 productos/);
+  assert.match(inicio, /vista previa privada/);
+  assert.match(inicio, /activá\s+directo el Plan Pro/);
+});
+
 test("la landing distingue vista previa de landing publicada y catálogo", () => {
   const inicio = leer("src/app/inicio/page.tsx");
   const miPagina = leer("src/app/mi-pagina/page.tsx");

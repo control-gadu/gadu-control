@@ -43,6 +43,11 @@ test("Términos: tarifario sin precios hardcodeados, trial y Founder", () => {
   assert.match(plano, /una sola vez por negocio/i);
   assert.match(plano, /Founder\/lifetime/i);
   assert.match(plano, /no se duplican en este documento/i);
+  assert.match(plano, /cuando la plataforma lo habilita/i);
+  assert.match(plano, /se habilita por etapas según disponibilidad/i);
+  assert.match(plano, /beneficios anuales vigentes/i);
+  assert.match(plano, /se despublica la landing conservando los datos/i);
+  assert.match(plano, /se pausan los productos que excedan el tope vigente/i);
 });
 
 test("Privacidad: AAL2, IndexedDB no cifrada, 7 días y soporte solo escritura", () => {

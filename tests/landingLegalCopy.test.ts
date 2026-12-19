@@ -28,6 +28,16 @@ test("la landing muestra seguridad, soporte y prueba Pro sin métricas inventada
   assert.doesNotMatch(inicio, /testimonio|clientas felices|\+\s*\d+\s*negocios/i);
 });
 
+test("la landing explica las reglas reales de la prueba Pro y su disponibilidad", () => {
+  assert.match(inicio, /hasta 50 productos/);
+  assert.match(inicio, /una sola vez por negocio/);
+  assert.match(inicio, /no aplica a cuentas Founder ni a beneficios anuales/);
+  assert.match(inicio, /según disponibilidad/);
+  assert.match(inicio, /Al vencer volvés a Freemium/);
+  assert.match(inicio, /landing se despublica conservando tus datos/);
+  assert.match(inicio, /quedan pausados sin borrarse/);
+});
+
 test("la demo lee planes vigentes y tiene salida legal", () => {
   assert.match(demo, /cargarPlanesLanding/);
   assert.match(demo, /combinarPlanes/);

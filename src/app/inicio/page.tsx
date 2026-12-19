@@ -31,6 +31,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format";
 import { cargarPlanesLanding, cargarVideosLanding } from "@/lib/landingCache";
 import { cargarContadorPro } from "@/lib/contadorProServidor";
+import { cargarPruebaProHabilitada } from "@/lib/pruebaProGlobalServidor";
 import { MARCA, urlPublica } from "@/lib/marca";
 import { combinarPlanes, type PlanComercial } from "@/lib/planesComerciales";
 import {
@@ -246,6 +247,7 @@ const OFFLINE: ReadonlyArray<{
 
 function preguntasComerciales(
   planes: readonly PlanComercial[],
+  pruebaProHabilitada: boolean,
 ): ReadonlyArray<{ pregunta: string; respuesta: string }> {
   const gratis = planes.find((plan) => plan.id === "freemium") ?? planes[0];
   const pro = planes.find((plan) => plan.id === "pro") ?? planes[1];
@@ -255,6 +257,10 @@ function preguntasComerciales(
     plan
       ? `${plan.limiteProductos} productos, ${plan.limiteEmpleados} empleada/o y ${plan.limiteRevendedores} revendedora/or`
       : "los topes vigentes del tarifario";
+
+  const respuestaPruebaPro = pruebaProHabilitada
+    ? "La prueba opt-in de 15 días está habilitada por la plataforma. No cambia tu plan, no consume cupo y no pide tarjeta; durante la prueba tenés catálogo de hasta 50 productos y landing publicada con los temas de Pro. Es una sola vez por negocio y no aplica a cuentas Founder ni a beneficios anuales. Al vencer volvés a Freemium: la landing se despublica conservando tus datos y los productos que superen los 30 activos quedan pausados sin borrarse. Se activa desde Mi suscripción y su disponibilidad se gestiona por etapas."
+    : "La prueba Pro de 15 días se habilita por etapas, según disponibilidad, y puede que todavía no esté disponible en tu cuenta. Cuando esté habilitada se activa desde Mi suscripción, sin cambiar tu plan y sin consumir cupo ni pedir tarjeta. Es una sola vez por negocio y no aplica a cuentas Founder ni a beneficios anuales. Al vencer volvés a Freemium: la landing se despublica conservando tus datos y los productos que superen los 30 activos quedan pausados sin borrarse.";
 
   return [
     {
@@ -318,8 +324,7 @@ function preguntasComerciales(
     },
     {
       pregunta: "¿Qué incluye la prueba Pro?",
-      respuesta:
-        "Es una prueba opt-in de 15 días para conocer funciones Pro. No cambia tu plan, no consume cupo y no pide tarjeta; las condiciones vigentes se muestran en Mi suscripción antes de activarla.",
+      respuesta: respuestaPruebaPro,
     },
     {
       pregunta: "¿Qué pasa con los datos si cierro sesión?",
@@ -486,15 +491,16 @@ export default async function InicioPage({
   const demoHref = hrefConOrigen("/demo");
   const suscripcionHref = hrefConOrigen("/suscripcion#codigo-prepago");
   const suscripcionPanelHref = hrefConOrigen("/suscripcion");
-  const [planesNube, videos, contador] = await Promise.all([
+  const [planesNube, videos, contador, pruebaProHabilitada] = await Promise.all([
     cargarPlanesLanding(),
     cargarVideosLanding(),
     cargarContadorPro(),
+    cargarPruebaProHabilitada(),
   ]);
   const planes = combinarPlanes(planesNube);
   const planPro = planes.find((plan) => plan.id === "pro");
   const planPremium = planes.find((plan) => plan.id === "premium");
-  const preguntas = preguntasComerciales(planes);
+  const preguntas = preguntasComerciales(planes, pruebaProHabilitada);
 
   return (
     <div className="relative pb-2">
@@ -1351,10 +1357,26 @@ export default async function InicioPage({
           </p>
 
           <p className="mt-3 text-sm text-ink-2">
-            ¿Querés probar Pro? La prueba opt-in de 15 días no cambia tu plan,
-            no consume cupo y no pide tarjeta. Las condiciones vigentes se
-            muestran antes de activarla.
+            Empezá con el catálogo gratuito base de hasta 30 productos y la
+            vista previa privada. Cuando quieras publicar tu landing y ampliar
+            capacidad, activá directo el Plan Pro.
           </p>
+
+          {pruebaProHabilitada ? (
+            <p className="mt-3 text-sm text-ink-2">
+              ¿Querés probar Pro? La prueba opt-in de 15 días está habilitada:
+              no cambia tu plan, no consume cupo y no pide tarjeta. Es una sola
+              vez por negocio y no aplica a cuentas Founder ni a beneficios
+              anuales. Se activa desde Mi suscripción; al vencer volvés a
+              Freemium.
+            </p>
+          ) : (
+            <p className="mt-3 text-sm text-ink-2">
+              La prueba Pro de 15 días no está disponible por ahora: se habilita
+              por etapas, según disponibilidad. Cuando se habilite la vas a ver
+              en Mi suscripción.
+            </p>
+          )}
 
           <p className="mt-6 rounded-lg border border-accent/20 bg-accent-soft/35 px-4 py-3 text-sm text-ink-2">
             Al contratar y pagar tu plan incluimos{" "}
