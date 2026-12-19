@@ -22,6 +22,7 @@ import {
   mensajeErrorImportacion,
   planificarImportacion,
   validarFilas,
+  valorCuotaExportable,
   type ErrorFila,
   type ErrorSupabase,
   type FilaImportada,
@@ -396,6 +397,9 @@ export function ImportExportProductos({
       setExistentesRemotos(data as unknown as ProductoExistente[]);
     } catch {
       setExistentesRemotos(null);
+      setAvisoCatalogo(
+        "No pudimos leer el catálogo completo de Supabase. La comparación usa sólo los productos activos de este dispositivo.",
+      );
     }
   };
 
@@ -461,12 +465,10 @@ export function ImportExportProductos({
       .map((producto) => {
         // Fase 42: el plan se exporta en N x $M (además del total legado).
         const cantidad = producto.cantidad_cuotas ?? "";
-        const valorCuota =
-          producto.precio_cuotas != null &&
-          producto.cantidad_cuotas != null &&
-          producto.cantidad_cuotas > 0
-            ? Math.round(producto.precio_cuotas / producto.cantidad_cuotas)
-            : "";
+        const valorCuota = valorCuotaExportable(
+          producto.precio_cuotas,
+          producto.cantidad_cuotas,
+        );
         return [
           celda(producto.nombre),
           celda(producto.codigo ?? ""),
@@ -589,88 +591,134 @@ export function ImportExportProductos({
     /** Primer error real de la nube: es el que explica el fallo. */
     let primerError: ErrorSupabase | null = null;
 
-    // 1. Altas: un solo INSERT (si falla, no se aplicó nada más).
-    if (plan.nuevos.length > 0) {
-      const payload = plan.nuevos.map((nuevo) => ({
-        id: crypto.randomUUID(),
-        negocio_id: negocioId,
-        user_id: userId,
-        created_at: ahora,
-        updated_at: ahora,
-        ...nuevo.payload,
-      }));
-      const { error: errorInsert } = await cliente
-        .from("productos")
-        .insert(payload);
-      if (errorInsert) {
-        setImportando(false);
-        setError(mensajeErrorImportacion(errorInsert));
-        setDetalleError(detalleErrorImportacion(errorInsert));
+    try {
+      // 1. Altas: un solo INSERT (si falla, no se aplicó nada más).
+      if (plan.nuevos.length > 0) {
+        const payload = plan.nuevos.map((nuevo) => ({
+          id: crypto.randomUUID(),
+          negocio_id: negocioId,
+          user_id: userId,
+          created_at: ahora,
+          updated_at: ahora,
+          ...nuevo.payload,
+        }));
+        const { error: errorInsert } = await cliente
+          .from("productos")
+          .insert(payload);
+        if (errorInsert) {
+          setError(mensajeErrorImportacion(errorInsert));
+          setDetalleError(detalleErrorImportacion(errorInsert));
+          return;
+        }
+        nuevos = payload.length;
+      }
+
+      // 2. Actualizaciones: una por producto (así una fila mala no tumba el resto).
+      for (const actualizacion of plan.actualizaciones) {
+        const { error: errorUpdate } = await cliente
+          .from("productos")
+          .update({ ...actualizacion.payload, updated_at: ahora })
+          .eq("id", actualizacion.id);
+        if (errorUpdate) {
+          fallidos += 1;
+          if (!primerError) primerError = errorUpdate;
+        } else {
+          actualizados += 1;
+        }
+      }
+
+      // 3. Desactivaciones (soft delete: nunca DELETE).
+      if (plan.desactivar.length > 0) {
+        const ids = plan.desactivar.map((producto) => producto.id);
+        const { error: errorBaja } = await cliente
+          .from("productos")
+          .update({ activo: false, updated_at: ahora })
+          .in("id", ids);
+        if (errorBaja) {
+          fallidos += ids.length;
+          if (!primerError) primerError = errorBaja;
+        } else {
+          desactivados = ids.length;
+        }
+      }
+
+      const pullOk = await pullDataFromSupabase();
+      onImported?.();
+
+      const resumen = [
+        nuevos > 0 ? `${nuevos} nuevo${nuevos === 1 ? "" : "s"}` : null,
+        actualizados > 0 ? `${actualizados} actualizado${actualizados === 1 ? "" : "s"}` : null,
+        desactivados > 0 ? `${desactivados} desactivado${desactivados === 1 ? "" : "s"}` : null,
+        fallidos > 0 ? `${fallidos} con error` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
+
+      if (fallidos > 0) {
+        setError(
+          `Se aplicaron cambios parciales: ${resumen}. ${
+            primerError ? mensajeErrorImportacion(primerError) : "Revisá la conexión y volvé a intentar."
+          } Lo ya importado no se duplica.`,
+        );
+        setDetalleError(primerError ? detalleErrorImportacion(primerError) : null);
+        // Refresca la lista de comparación para que el próximo intento no repita.
+        void cargarExistentes();
         return;
       }
-      nuevos = payload.length;
-    }
 
-    // 2. Actualizaciones: una por producto (así una fila mala no tumba el resto).
-    for (const actualizacion of plan.actualizaciones) {
-      const { error: errorUpdate } = await cliente
-        .from("productos")
-        .update({ ...actualizacion.payload, updated_at: ahora })
-        .eq("id", actualizacion.id);
-      if (errorUpdate) {
-        fallidos += 1;
-        if (!primerError) primerError = errorUpdate;
-      } else {
-        actualizados += 1;
+      if (!pullOk) {
+        setError(
+          "Los cambios se guardaron en Supabase, pero no pudimos actualizar el catálogo local. Recargá la página o sincronizá de nuevo.",
+        );
+        return;
       }
-    }
 
-    // 3. Desactivaciones (soft delete: nunca DELETE).
-    if (plan.desactivar.length > 0) {
-      const ids = plan.desactivar.map((producto) => producto.id);
-      const { error: errorBaja } = await cliente
-        .from("productos")
-        .update({ activo: false, updated_at: ahora })
-        .in("id", ids);
-      if (errorBaja) {
-        fallidos += ids.length;
-        if (!primerError) primerError = errorBaja;
-      } else {
-        desactivados = ids.length;
-      }
-    }
-
-    await pullDataFromSupabase();
-    setImportando(false);
-    onImported?.();
-
-    const resumen = [
-      nuevos > 0 ? `${nuevos} nuevo${nuevos === 1 ? "" : "s"}` : null,
-      actualizados > 0 ? `${actualizados} actualizado${actualizados === 1 ? "" : "s"}` : null,
-      desactivados > 0 ? `${desactivados} desactivado${desactivados === 1 ? "" : "s"}` : null,
-      fallidos > 0 ? `${fallidos} con error` : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-
-    if (fallidos > 0) {
+      toast({
+        title: "Importación lista",
+        description: `${resumen}. El catálogo local se actualizó desde Supabase.`,
+        tone: "success",
+      });
+      cerrarImportacion();
+    } catch (fallo) {
+      const objeto =
+        fallo && typeof fallo === "object"
+          ? (fallo as {
+              code?: unknown;
+              message?: unknown;
+              details?: unknown;
+              hint?: unknown;
+            })
+          : null;
+      const errorTecnico: ErrorSupabase = {
+        code: typeof objeto?.code === "string" ? objeto.code : null,
+        message:
+          fallo instanceof Error
+            ? fallo.message
+            : typeof objeto?.message === "string"
+              ? objeto.message
+              : String(fallo ?? ""),
+        details: typeof objeto?.details === "string" ? objeto.details : null,
+        hint: typeof objeto?.hint === "string" ? objeto.hint : null,
+      };
+      const resumenParcial = [
+        nuevos > 0 ? `${nuevos} nuevo${nuevos === 1 ? "" : "s"}` : null,
+        actualizados > 0 ? `${actualizados} actualizado${actualizados === 1 ? "" : "s"}` : null,
+        desactivados > 0 ? `${desactivados} desactivado${desactivados === 1 ? "" : "s"}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ");
       setError(
-        `Se aplicaron cambios parciales: ${resumen}. ${
-          primerError ? mensajeErrorImportacion(primerError) : "Revisá la conexión y volvé a intentar."
-        } Lo ya importado no se duplica.`,
+        `${
+          resumenParcial ? `Se aplicaron cambios parciales: ${resumenParcial}. ` : ""
+        }${mensajeErrorImportacion(errorTecnico)}${
+          resumenParcial ? " Lo ya importado no se duplica." : ""
+        }`,
       );
-      setDetalleError(primerError ? detalleErrorImportacion(primerError) : null);
-      // Refresca la lista de comparación para que el próximo intento no repita.
-      void cargarExistentes();
-      return;
+      setDetalleError(detalleErrorImportacion(errorTecnico));
+      if (resumenParcial) void cargarExistentes();
+    } finally {
+      setImportando(false);
     }
-
-    toast({
-      title: "Importación lista",
-      description: `${resumen}. El catálogo local se actualizó desde Supabase.`,
-      tone: "success",
-    });
-    cerrarImportacion();
   };
 
   const pedirConfirmacion = () => {
@@ -709,7 +757,9 @@ export function ImportExportProductos({
 
       <Sheet
         open={abierto}
-        onClose={cerrarImportacion}
+        onClose={() => {
+          if (!importando) cerrarImportacion();
+        }}
         title="Importar Catálogo"
         size="md"
         description="Subí un archivo Excel (.xlsx/.xls) o CSV (.csv) con las mismas columnas que exportaste."
@@ -972,7 +1022,11 @@ export function ImportExportProductos({
           ) : null}
 
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={cerrarImportacion}>
+            <Button
+              variant="ghost"
+              onClick={cerrarImportacion}
+              disabled={importando}
+            >
               Cancelar
             </Button>
             <Button

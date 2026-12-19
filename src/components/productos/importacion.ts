@@ -119,6 +119,60 @@ export const MAX_CUOTAS_PLAN = 48;
 /** Tope de `numeric(12,2)` para el total financiado. */
 const MAX_TOTAL_CUOTAS = 9_999_999_999;
 
+/**
+ * Valor por cuota para el CSV exportado, con precisión suficiente para que
+ * `Cantidad_Cuotas × Valor_Cuota` vuelva a dar el total con centavos.
+ *
+ * No se redondea a peso entero: 6 decimales dejan un error agregado máximo
+ * de 48 × 0,0000005 = 0,000024, muy por debajo de la tolerancia de $0,01.
+ */
+export function valorCuotaExportable(
+  precioCuotas: number | null | undefined,
+  cantidadCuotas: number | null | undefined,
+): number | "" {
+  if (
+    precioCuotas == null ||
+    cantidadCuotas == null ||
+    !Number.isFinite(precioCuotas) ||
+    !Number.isFinite(cantidadCuotas) ||
+    cantidadCuotas <= 0
+  ) {
+    return "";
+  }
+  const valor = precioCuotas / cantidadCuotas;
+  return Number.isFinite(valor)
+    ? Math.round(valor * 1_000_000) / 1_000_000
+    : "";
+}
+
+/** Monto corto para el mensaje de error (sin separadores de miles). */
+function montoLegible(valor: number): string {
+  return String(Math.round(valor * 100) / 100);
+}
+
+/**
+ * Compara `Precio_Cuotas` con `Cantidad_Cuotas × Valor_Cuota` en centavos
+ * enteros (evita los falsos negativos por coma flotante en el borde de $0,01).
+ *
+ * Acepta además el formato de los archivos exportados antes del arreglo:
+ * `Valor_Cuota` era un entero igual a `Math.round(total / cantidad)`.
+ */
+function coincideTotalCuotas(
+  total: number,
+  cantidad: number,
+  valorCuota: number,
+  totalCalculado: number,
+): boolean {
+  const totalCentavos = Math.round(total * 100);
+  const calculadoCentavos = Math.round(totalCalculado * 100);
+  if (Math.abs(totalCentavos - calculadoCentavos) <= 1) return true;
+
+  return (
+    Number.isInteger(valorCuota) &&
+    valorCuota === Math.round(total / cantidad)
+  );
+}
+
 /** Clave de nombre: sin acentos, minúsculas y espacios colapsados. */
 export function normalizarNombreClave(valor: string | null | undefined): string {
   return (valor ?? "")
@@ -212,6 +266,7 @@ export function validarFilaCsv(
 
   let cantidadCuotas: number | null = null;
   let precioCuotas: number | null = null;
+  let valorCuota: number | null = null;
 
   if (hayCantidad !== hayValor) {
     return {
@@ -236,6 +291,7 @@ export function validarFilaCsv(
       };
     }
     cantidadCuotas = n;
+    valorCuota = m;
     precioCuotas = Math.round(n * m * 100) / 100;
     if (precioCuotas > MAX_TOTAL_CUOTAS) {
       return {
@@ -254,16 +310,21 @@ export function validarFilaCsv(
       };
     }
     if (total > 0) {
+      const cuotasTxt = cantidadCuotas ?? 0;
+      const valorTxt = valorCuota ?? 0;
       if (
         precioCuotas != null &&
-        Math.abs(total - precioCuotas) > TOLERANCIA_MONTO
+        (cantidadCuotas == null ||
+          valorCuota == null ||
+          !coincideTotalCuotas(total, cuotasTxt, valorTxt, precioCuotas))
       ) {
         return {
           ok: false,
-          motivo: `Fila ${fila}: Precio_Cuotas no coincide con Cantidad_Cuotas × Valor_Cuota.`,
+          motivo: `Fila ${fila}: Precio_Cuotas (${montoLegible(total)}) no coincide con Cantidad_Cuotas × Valor_Cuota (${cuotasTxt} × ${valorTxt} = ${montoLegible(precioCuotas)}). Revisá esos valores o regenerá el archivo.`,
         };
       }
-      if (precioCuotas == null) precioCuotas = total;
+      // El total explícito manda (incluso al aceptar el redondeo legado).
+      precioCuotas = total;
     }
   }
 
@@ -647,6 +708,16 @@ export function mensajeErrorImportacion(
     return sql
       ? `Falta la columna ${nombre} en productos. Aplicá ${sql} en el SQL Editor de Supabase y volvé a intentar.`
       : `Falta la columna ${nombre} en productos. Aplicá las migraciones pendientes de Supabase y volvé a intentar.`;
+  }
+
+  // Tope de productos activos del plan (trigger f98). Llega como P0001 y, sin
+  // este mapeo, el mensaje genérico hacía pensar que era un problema de red.
+  if (
+    mensaje.includes("plan_limite_productos") ||
+    mensaje.includes("plan_gratis_limite_productos")
+  ) {
+    const detalle = sanitizarDetalle(error.details);
+    return `El plan actual no permite más productos activos.${detalle ? ` ${detalle}` : ""} Pasá a Pro o Premium, desactivá productos o importá en tandas.`;
   }
 
   if (codigo === "23505" || mensaje.includes("duplicate key")) {

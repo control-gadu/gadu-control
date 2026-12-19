@@ -10,6 +10,7 @@ import {
   planificarImportacion,
   sanitizarDetalle,
   validarFilas,
+  valorCuotaExportable,
   type FilaImportada,
   type ProductoExistente,
 } from "../src/components/productos/importacion.ts";
@@ -179,6 +180,79 @@ test("validarFilas valida el plan N x $M y su coherencia", () => {
   assert.equal(legado.errores.length, 0);
   assert.equal(legado.validas[0]?.precio_cuotas, 1200);
   assert.equal(legado.validas[0]?.cantidad_cuotas, null);
+});
+
+test("valorCuotaExportable hace round-trip con centavos (1000.02 / 3)", () => {
+  const valor = valorCuotaExportable(1000.02, 3);
+  assert.equal(valor, 333.34);
+
+  const ok = validarFilas(
+    [
+      cruda({
+        Precio_Cuotas: "1000.02",
+        Cantidad_Cuotas: "3",
+        Valor_Cuota: String(valor),
+      }),
+    ],
+    { esAdmin: true },
+  );
+  assert.equal(ok.errores.length, 0, ok.errores[0]?.motivo);
+  assert.equal(ok.validas[0]?.precio_cuotas, 1000.02);
+  assert.equal(ok.validas[0]?.cantidad_cuotas, 3);
+
+  // Seis decimales alcanzan para cualquier total con centavos y N <= 48.
+  assert.equal(valorCuotaExportable(1000.01, 3), 333.336667);
+  assert.equal(valorCuotaExportable(null, 3), "");
+  assert.equal(valorCuotaExportable(1000, 0), "");
+});
+
+test("acepta Valor_Cuota entero redondeado de exportaciones viejas", () => {
+  const ok = validarFilas(
+    [
+      cruda({
+        Precio_Cuotas: "1000.02",
+        Cantidad_Cuotas: "3",
+        Valor_Cuota: "333",
+      }),
+    ],
+    { esAdmin: true },
+  );
+  assert.equal(ok.errores.length, 0, ok.errores[0]?.motivo);
+  assert.equal(ok.validas[0]?.precio_cuotas, 1000.02);
+  assert.equal(ok.validas[0]?.cantidad_cuotas, 3);
+
+  // Una inconsistencia real sigue siendo error y ahora muestra los importes.
+  const malo = validarFilas(
+    [
+      cruda({
+        Precio_Cuotas: "1400",
+        Cantidad_Cuotas: "3",
+        Valor_Cuota: "500",
+      }),
+    ],
+    { esAdmin: true },
+  );
+  assert.equal(malo.errores.length, 1);
+  assert.match(malo.errores[0]!.motivo, /no coincide/);
+  assert.match(malo.errores[0]!.motivo, /1400/);
+  assert.match(malo.errores[0]!.motivo, /3 × 500 = 1500/);
+});
+
+test("la comparación en centavos acepta el borde flotante 512.06 / 3 / 170.69", () => {
+  const ok = validarFilas(
+    [
+      cruda({
+        Precio_Venta: "400",
+        Precio_Cuotas: "512.06",
+        Cantidad_Cuotas: "3",
+        Valor_Cuota: "170.69",
+      }),
+    ],
+    { esAdmin: true },
+  );
+  assert.equal(ok.errores.length, 0, ok.errores[0]?.motivo);
+  assert.equal(ok.validas[0]?.precio_cuotas, 512.06);
+  assert.equal(ok.validas[0]?.cantidad_cuotas, 3);
 });
 
 /* -------------------------------------------------------------------------- */
@@ -412,6 +486,36 @@ test("mensajeErrorImportacion traduce los errores de Supabase", () => {
   });
   assert.doesNotMatch(generico, /SELECT/);
   assert.match(generico, /probá de nuevo/i);
+});
+
+test("mensajeErrorImportacion explica el tope del plan P0001 sin culpar a la conexión", () => {
+  const tope = mensajeErrorImportacion({
+    code: "P0001",
+    message: "plan_limite_productos",
+    details: "El plan permite 30 productos activos.",
+  });
+  assert.match(tope, /plan actual/i);
+  assert.match(tope, /productos activos/i);
+  assert.match(tope, /30/);
+  assert.match(tope, /tandas/i);
+  assert.doesNotMatch(tope, /conexión|conexion|conectar/i);
+
+  const legacy = mensajeErrorImportacion({
+    code: "P0001",
+    message: "plan_gratis_limite_productos",
+    details: "El plan permite 30 productos activos.",
+  });
+  assert.match(legacy, /productos activos/i);
+  assert.match(legacy, /30/);
+  assert.doesNotMatch(legacy, /conexión|conexion|conectar/i);
+
+  // Sin detalle del trigger igual explica el tope en vez de sugerir red.
+  const sinDetalle = mensajeErrorImportacion({
+    code: "P0001",
+    message: "plan_limite_productos",
+  });
+  assert.match(sinDetalle, /plan actual/i);
+  assert.doesNotMatch(sinDetalle, /conexión|conexion|conectar/i);
 });
 
 /* -------------------------------------------------------------------------- */
