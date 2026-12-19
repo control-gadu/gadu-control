@@ -37,6 +37,12 @@ function reescribir(fila: FilaGenerica, userId: string, tabla: string): FilaGene
   if (tabla === "sync_queue" && copia.payload && typeof copia.payload === "object") {
     const payload = { ...(copia.payload as FilaGenerica) };
     if ("user_id" in payload) payload.user_id = userId;
+    // ventas/clientes tienen creado_por uuid en Supabase. Si no se reescribe
+    // también aquí, el payload heredado del invitado manda "local-user" y el
+    // INSERT falla con "invalid input syntax for type uuid" al sincronizar.
+    if ("creado_por" in payload && payload.creado_por === GUEST_USER_ID) {
+      payload.creado_por = userId;
+    }
     copia.payload = payload;
   }
 

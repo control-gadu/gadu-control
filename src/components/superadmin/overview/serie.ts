@@ -71,14 +71,52 @@ export function variacionSerie(puntos: readonly PuntoMrr[]): number {
   return Math.round(((ultimo - primero) / primero) * 100);
 }
 
-/** Conversión simple de trial a pago para el snapshot actual. */
+export interface PlanMetricaConversion {
+  nombre?: string;
+  precioUsd?: number;
+  negocios?: number;
+}
+
+/**
+ * Cantidad de negocios activos en planes pagos.
+ *
+ * `negociosActivos` del RPC suma pagos + Freemium (sin trial ni Founder). Para
+ * la conversión no queremos contar cuentas gratuitas: sólo planes con precio
+ * mayor a cero y que no se llamen Freemium.
+ */
+export function negociosPagosActivos(
+  planes: readonly PlanMetricaConversion[],
+): number {
+  let total = 0;
+  for (const plan of planes) {
+    const nombre = String(plan?.nombre ?? "").trim().toLowerCase();
+    const precio = Number(plan?.precioUsd);
+    const negocios = Number(plan?.negocios);
+    if (!Number.isFinite(precio) || precio <= 0 || nombre === "freemium") {
+      continue;
+    }
+    if (Number.isFinite(negocios) && negocios > 0) {
+      total += Math.trunc(negocios);
+    }
+  }
+  return total;
+}
+
+/**
+ * Snapshot: pagos activos / (pagos activos + trial) * 100.
+ *
+ * Excluye Freemium y Founders. No es una conversión de cohorte histórica:
+ * documenta la proporción vigente entre negocios pagos y pruebas activas.
+ */
 export function conversionTrial(
-  activos: number,
+  pagosActivos: number,
   trial: number,
 ): number {
-  const denominador = Math.max(0, activos) + Math.max(0, trial);
+  const pagos = Number.isFinite(pagosActivos) ? Math.max(0, pagosActivos) : 0;
+  const enPrueba = Number.isFinite(trial) ? Math.max(0, trial) : 0;
+  const denominador = pagos + enPrueba;
   if (denominador <= 0) return 0;
-  return Math.round((Math.max(0, activos) / denominador) * 100);
+  return Math.round((pagos / denominador) * 100);
 }
 
 /** Abrevia importes (ARS) para el eje Y del gráfico. */

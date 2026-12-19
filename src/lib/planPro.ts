@@ -110,7 +110,11 @@ export function limiteProductosDe(
  * `planCodigo`/`planPro` no distinguen por sí solos una prueba Pro de un Pro
  * pago: durante la prueba el plan real sigue siendo Freemium, pero el acceso
  * marca `planPro`. Por eso el llamador debe pasar `esPruebaPro` cuando lo sepa.
- * Sin ese dato, Pro pago usa 300 y la prueba usa 50.
+ *
+ * Mientras la suscripción no resolvió no se asume el cupo pago: el fallback
+ * para un estado Pro es 50. Una vez resuelta, `limiteProductosDeSuscripcion`
+ * usa el tope real (300 Pro pago o 1.000 Premium). Esto impide que una Prueba
+ * Pro cree el producto 51 durante la ventana de carga sin conocer aún el tope.
  */
 export function limiteProductosFallback(
   planCodigo?: string | null,
@@ -119,7 +123,8 @@ export function limiteProductosFallback(
 ): number {
   if (planCodigo === "premium") return 1_000;
   if (esPruebaPro === true) return 50;
-  if (planPro || planCodigo === "pro") return 300;
+  // Conservador: ante la duda (trial o Pro pago aún sin suscripción), 50.
+  if (planPro || planCodigo === "pro") return 50;
   return LIMITE_PRODUCTOS_FREEMIUM;
 }
 

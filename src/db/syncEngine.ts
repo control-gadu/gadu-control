@@ -1020,8 +1020,14 @@ interface ContextoMezcla {
   /** Negocio activo; `null` en modo legado (sin multi-tenant). */
   negocioId: string | null;
   campo: CampoVersion;
-  /** ids con cambios sin subir: no se pisan ni se borran. */
+  /** ids con cambios activos (pending/syncing): no se pisan ni se borran. */
   protegidos: Set<string>;
+  /**
+   * ids con operaciones failed. No se borran si son locales-only, pero no
+   * impiden que una fila remota existente converja cuando no hay una edición
+   * activa en la cola.
+   */
+  fallidos: Set<string>;
   /** Marca de inicio del pull: lo editado después no se toca. */
   desdeISO: string;
   tabla: SyncTable;
@@ -1050,8 +1056,15 @@ async function mezclarTabla<
   filasRemotas: unknown[],
   contexto: ContextoMezcla,
 ): Promise<{ aplicadas: number; conservadas: number; borradas: number }> {
-  const { userId, negocioId, campo, protegidos, desdeISO, tabla: nombre } =
-    contexto;
+  const {
+    userId,
+    negocioId,
+    campo,
+    protegidos,
+    fallidos,
+    desdeISO,
+    tabla: nombre,
+  } = contexto;
   const equipo: ContextoEquipo = { userId, negocioId };
 
   // Nunca mezclamos equipos: lo de otro negocio (o de otra cuenta en modo
@@ -1084,8 +1097,12 @@ async function mezclarTabla<
     }
 
     const local = localesPorId.get(remota.id);
-    if (local && versionDe(local, campo) > versionDe(remota, campo)) {
-      // La local es más nueva: se respeta y se encola para que suba.
+    const versionLocal = local ? versionDe(local, campo) : "";
+    // La local sólo gana si hay una edición ocurrida DURANTE este pull. Un
+    // reloj adelantado deja la versión local por encima de la remota para
+    // siempre; sin esta cota, cada pull reencolaría la misma fila sin fin.
+    if (local && versionLocal > versionDe(remota, campo) && versionLocal >= desdeISO) {
+      // Edición local concurrente al pull: se respeta y se encola para subir.
       conservadas += 1;
       // D6: antes de reencolarla, conservar la devolución/anulación que ya
       // está registrada en la nube (el payload local puede ser viejo).
@@ -1105,6 +1122,16 @@ async function mezclarTabla<
 
     await tabla.put(remota);
     aplicadas += 1;
+    // Si había una operación failed para esta fila, el remoto ya es la verdad
+    // más reciente: retirar el fallo evita que un reintento posterior vuelva
+    // a escribir el payload viejo y bloquee la convergencia.
+    if (fallidos.has(remota.id)) {
+      await db.sync_queue
+        .where("recordId")
+        .equals(remota.id)
+        .filter((item) => item.table === nombre && item.status === "failed")
+        .delete();
+    }
   }
 
   // Propagación de borrados: si arriba no hay ninguna fila, no se borra nada
@@ -1124,6 +1151,9 @@ async function mezclarTabla<
       if (local.user_id === USER_ID_LOCAL) continue;
       if (idsRemotos.has(local.id)) continue;
       if (protegidos.has(local.id)) continue;
+      // Un alta/edición local que nunca llegó a la nube y quedó failed no se
+      // borra por propagación: el remoto no la contiene y sería pérdida de datos.
+      if (fallidos.has(local.id)) continue;
       if (versionDe(local, campo) >= desdeISO) continue;
 
       await tablaCruda.delete(local.id);
@@ -1192,16 +1222,18 @@ export async function pullDataFromSupabase(): Promise<boolean> {
   for (const [indice, resultado] of resultados.entries()) {
     const tabla = TABLAS_SYNC[indice];
     if (resultado.error) {
-      // Si la Fase 150 todavía no está aplicada, seguimos mezclando las demás
-      // tablas, pero el pull NO puede declararse exitoso: los productos
-      // quedarían con datos viejos y la UI mostraría un falso "al día".
-      if (tabla === "productos" && esRelacionInexistente(resultado.error)) {
+      // `productos_equipo` es la lectura del catálogo de este pull. Cualquier
+      // error (vista ausente, RLS, red) deja los productos desactualizados:
+      // seguimos mezclando las demás tablas, pero el pull NO se declara ok.
+      if (tabla === "productos") {
         productosLecturaOk = false;
         datos.set(tabla, []);
         continue;
       }
-      // Una fase sin aplicar no puede romper toda la sincronización.
-      if (TABLAS_OPCIONALES.has(tabla)) {
+      // Una fase sin aplicar no puede romper toda la sincronización. Sólo la
+      // ausencia real de la tabla/vista se tolera; un error de permisos o de
+      // red no puede convertirse silenciosamente en "sin filas" y pullOk.
+      if (TABLAS_OPCIONALES.has(tabla) && esRelacionInexistente(resultado.error)) {
         datos.set(tabla, []);
         continue;
       }
@@ -1210,16 +1242,19 @@ export async function pullDataFromSupabase(): Promise<boolean> {
     datos.set(tabla, resultado.data ?? []);
   }
 
-  // ids con cambios sin subir: no se pisan ni se borran en este pull.
+  // pending/syncing: cambios activos; no se pisan ni se borran en este pull.
   const enCola = await db.sync_queue.toArray();
   const protegidos = new Set(
     enCola
-      .filter(
-        (item) =>
-          item.status === "pending" ||
-          item.status === "syncing" ||
-          item.status === "failed",
-      )
+      .filter((item) => item.status === "pending" || item.status === "syncing")
+      .map((item) => item.recordId),
+  );
+  // failed no es una edición activa: no bloquea la convergencia de una fila
+  // remota, pero sí impide borrar una fila local-only que nunca subió. Si el
+  // remoto reemplaza la fila, el fallo se retira en mezclarTabla.
+  const fallidos = new Set(
+    enCola
+      .filter((item) => item.status === "failed")
       .map((item) => item.recordId),
   );
 
@@ -1228,6 +1263,7 @@ export async function pullDataFromSupabase(): Promise<boolean> {
     negocioId: equipo.negocioId,
     campo: VERSION_POR_TABLA[tabla] ?? "updated_at",
     protegidos,
+    fallidos,
     desdeISO,
     tabla,
   });
@@ -1290,23 +1326,57 @@ export async function limpiarColaErroresYRecargar(): Promise<{
 }
 
 export async function sincronizarAhora(): Promise<ResultadoSincronizacionCompleta> {
+  let push: ResultadoSincronizacion = { successCount: 0, failedCount: 0 };
   try {
     await openDatabase();
   } catch {
     return { successCount: 0, failedCount: 0, pullOk: false };
   }
 
-  const session = await getSupabaseSession();
-  if (session?.user?.id) await claimLocalData(session.user.id);
+  try {
+    const session = await getSupabaseSession();
+    if (session?.user?.id) await claimLocalData(session.user.id);
 
-  // "Sincronizar ahora" también reintenta los fallidos definitivos; si no,
-  // quedarían visibles para siempre en Admin.
-  await reintentarFallidos();
+    // "Sincronizar ahora" también reintenta los fallidos definitivos; si no,
+    // quedarían visibles para siempre en Admin.
+    await reintentarFallidos();
+  } catch (fallo) {
+    return {
+      successCount: 0,
+      failedCount: 0,
+      pullOk: false,
+      lastError: mensajeDeError(fallo),
+    };
+  }
 
-  const push = await syncPendingQueue();
-  const pullOk = await pullDataFromSupabase();
+  try {
+    push = await syncPendingQueue();
+  } catch (fallo) {
+    // Un rechazo inesperado tampoco es éxito: se devuelve un resultado fallido
+    // para que el badge/toasts no se queden con el último "ok" en memoria.
+    push = {
+      successCount: 0,
+      failedCount: 0,
+      lastError: mensajeDeError(fallo),
+    };
+  }
 
-  return { ...push, pullOk };
+  let pullOk = false;
+  let errorPull: string | undefined;
+  try {
+    pullOk = await pullDataFromSupabase();
+  } catch (fallo) {
+    // pullDataFromSupabase puede lanzar por IDB; el resultado debe seguir
+    // siendo explícitamente no exitoso y publicado por backgroundSync.
+    pullOk = false;
+    errorPull = mensajeDeError(fallo);
+  }
+
+  return {
+    ...push,
+    pullOk,
+    ...(errorPull && !push.lastError ? { lastError: errorPull } : {}),
+  };
 }
 
 /**

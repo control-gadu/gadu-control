@@ -310,6 +310,15 @@ begin
     -- 7. Conversión a Pro: cupo/precio/garantía, republica y reactiva
     -- ------------------------------------------------------------------
     perform set_config('request.jwt.claim.sub', v_super::text, true);
+    perform set_config(
+        'request.jwt.claims',
+        jsonb_build_object(
+            'sub', v_super,
+            'email', 'superadmin@test.local',
+            'aal', 'aal2'
+        )::text,
+        true
+    );
 
     v_res := public.contratar_plan_pro(v_negocio, 30, 15000, 'test.alias', null, 'TEST-620');
     if coalesce((v_res->>'ok')::boolean, false) is not true then

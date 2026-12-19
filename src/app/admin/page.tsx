@@ -73,9 +73,9 @@ import {
 import { useAccesoSuperadmin } from "@/hooks/useUsuarios";
 import {
   limpiarColaErroresYRecargar,
-  sincronizarAhora,
 } from "@/db/syncEngine";
 import { clearLocalData } from "@/db/seedLocalData";
+import { sincronizarUnaVez } from "@/lib/backgroundSync";
 import { cerrarSesion } from "@/lib/supabase/client";
 import {
   exportarClientesExcel,
@@ -1105,10 +1105,11 @@ function SeccionCuenta() {
   const sincronizar = async () => {
     setSincronizando(true);
     try {
-      const resultado = await sincronizarAhora();
+      const resultado = await sincronizarUnaVez({ force: true });
+      const conError = resultado.failedCount > 0 || !resultado.pullOk;
 
       toast({
-        title: "Sincronización terminada",
+        title: conError ? "Sincronización incompleta" : "Sincronización terminada",
         description:
           resultado.failedCount > 0 && resultado.lastError
             ? `${resultado.failedCount} con error: ${resultado.lastError}`
@@ -1116,8 +1117,8 @@ function SeccionCuenta() {
                 resultado.successCount === 1
                   ? "operación subida"
                   : "operaciones subidas"
-              }${resultado.pullOk ? " · datos actualizados" : ""}.`,
-        tone: resultado.failedCount > 0 ? "error" : "success",
+              }${resultado.pullOk ? " · datos actualizados" : " · no se pudieron bajar los últimos datos de la nube"}.`,
+        tone: conError ? "error" : "success",
       });
     } catch (error) {
       toast({

@@ -185,9 +185,18 @@ export default function NuevaVentaPage() {
 
   useEffect(() => {
     if (!esAdmin) return;
-    // Por defecto: el link que originó la venta o la propia dueña.
-    setAtendio((actual) => actual ?? origenRef ?? acceso?.userId ?? null);
-  }, [esAdmin, origenRef, acceso?.userId]);
+    // Por defecto, la propia dueña. Un `?ref=` sólo se copia a "Atendió"
+    // después de comprobar que sea un miembro activo real del equipo.
+    setAtendio((actual) => actual ?? acceso?.userId ?? null);
+  }, [esAdmin, acceso?.userId]);
+
+  useEffect(() => {
+    if (!esAdmin || !origenRef || equipo.length === 0) return;
+    if (!equipo.some((miembro) => miembro.usuarioId === origenRef)) return;
+    setAtendio((actual) =>
+      actual === null || actual === acceso?.userId ? origenRef : actual,
+    );
+  }, [esAdmin, equipo, origenRef, acceso?.userId]);
 
   useEffect(() => {
     if (!esAdmin) return;
@@ -1020,7 +1029,13 @@ export default function NuevaVentaPage() {
         notas,
         // P1.6: "Atendió" es referencia interna; el link `?ref=` conserva su
         // atribución y comisión por separado.
-        atendioId: esUuid(atendio) ? atendio : null,
+        atendioId:
+          esAdmin &&
+          esUuid(atendio) &&
+          (atendio === acceso?.userId ||
+            equipo.some((miembro) => miembro.usuarioId === atendio))
+            ? atendio
+            : null,
         origenRef,
         userId: acceso?.userId ?? undefined,
       });

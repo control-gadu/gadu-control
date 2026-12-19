@@ -56,6 +56,9 @@ export function planDe(valor: unknown): PlanSuscripcion | null {
 
   const codigo = texto(fila.codigo ?? fila.plan_codigo) ?? undefined;
   const precioUsd = numero(fila.precio_usd ?? fila.precioUsd);
+  // La Prueba Pro usa el plan comercial Pro con precio 0: no es un plan gratis.
+  const esPruebaPro =
+    booleano(fila.es_prueba_pro) || booleano(fila.esPruebaPro);
   const limiteProductosCrudo = Number(
     fila.limite_productos ?? fila.limiteProductos,
   );
@@ -108,10 +111,11 @@ export function planDe(valor: unknown): PlanSuscripcion | null {
     ),
     activo: fila.activo === undefined ? undefined : booleano(fila.activo),
     esGratis:
-      fila.es_gratis === true ||
-      fila.es_gratis === "true" ||
-      fila.esGratis === true ||
-      precioUsd === 0,
+      !esPruebaPro &&
+      (fila.es_gratis === true ||
+        fila.es_gratis === "true" ||
+        fila.esGratis === true ||
+        precioUsd === 0),
     esLifetime: booleano(fila.es_lifetime ?? fila.esLifetime),
   };
 }

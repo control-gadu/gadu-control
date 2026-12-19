@@ -29,11 +29,13 @@ test("el Freemium tiene 30 productos y los planes pagos sus topes", () => {
   assert.equal(limiteProductosDe({ limiteProductos: -5 }), 30);
 });
 
-test("el fallback de suscripción distingue Pro pago, prueba y Freemium", () => {
+test("el fallback de suscripción es conservador mientras no resolvió la suscripción", () => {
   assert.equal(limiteProductosFallback("premium", false), 1_000);
   assert.equal(limiteProductosFallback("freemium", true, true), 50);
   assert.equal(limiteProductosFallback("pro", true, true), 50);
-  assert.equal(limiteProductosFallback("pro", true), 300);
+  // Pro pago/trial sin suscripción resuelta no debe habilitar el producto 51.
+  assert.equal(limiteProductosFallback("pro", true), 50);
+  assert.equal(limiteProductosFallback("pro", true, false), 50);
   assert.equal(limiteProductosFallback("freemium", false), 30);
   assert.equal(limiteProductosFallback(null, false), 30);
 });

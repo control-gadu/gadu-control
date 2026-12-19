@@ -499,7 +499,8 @@ export function crearHTML(data: ReciboData & { tipo: TipoComprobante }): string 
   // Cronograma del plan de cuotas en la boleta inicial (todas las cuotas).
   if (tipo === "venta_inicial" && data.cuotas?.length) {
     const vistas = new Set<string>();
-    data.cuotas.slice(0, 8).forEach((c) => {
+    const cuotasVisibles = data.cuotas.slice(0, 8);
+    cuotasVisibles.forEach((c) => {
       const key = `${c.numero}-${c.monto}`;
       if (vistas.has(key)) return;
       vistas.add(key);
@@ -508,6 +509,13 @@ export function crearHTML(data: ReciboData & { tipo: TipoComprobante }): string 
         value: `Cuota ${c.numero}: ${formatMoney(c.monto)} · ${formatDateShort(c.fecha_vencimiento)}`,
       });
     });
+    const restantes = data.cuotas.length - cuotasVisibles.length;
+    if (restantes > 0) {
+      bloques.push({
+        label: "",
+        value: `+ ${restantes} cuota${restantes === 1 ? "" : "s"} más`,
+      });
+    }
   }
 
   const bloquesHTML = bloques

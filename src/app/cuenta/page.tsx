@@ -38,7 +38,7 @@ import {
   type TemaPreferencia,
 } from "@/components/ui/theme-toggle";
 import { useToast } from "@/components/ui/toast";
-import { sincronizarAhora } from "@/db/syncEngine";
+import { sincronizarUnaVez } from "@/lib/backgroundSync";
 import { formatDateTime } from "@/lib/format";
 import {
   etiquetaEstadoSuscripcion,
@@ -118,13 +118,17 @@ export default function CuentaPage() {
   const sincronizar = useCallback(async () => {
     setSincronizando(true);
     try {
-      const resultado = await sincronizarAhora();
+      const resultado = await sincronizarUnaVez({ force: true });
+      const conError = resultado.failedCount > 0 || !resultado.pullOk;
+      const subida = `${resultado.successCount} ${
+        resultado.successCount === 1 ? "cambio subido" : "cambios subidos"
+      }${resultado.failedCount > 0 ? ` · ${resultado.failedCount} con error` : ""}`;
       toast({
-        title: "Sincronización terminada",
-        description: `${resultado.successCount} ${
-          resultado.successCount === 1 ? "cambio subido" : "cambios subidos"
-        }${resultado.failedCount > 0 ? ` · ${resultado.failedCount} con error` : ""}.`,
-        tone: resultado.failedCount > 0 ? "error" : "success",
+        title: conError ? "Sincronización incompleta" : "Sincronización terminada",
+        description: conError
+          ? `${subida} · no se pudieron bajar los últimos datos de la nube.`
+          : `${subida}.`,
+        tone: conError ? "error" : "success",
       });
     } catch {
       toast({

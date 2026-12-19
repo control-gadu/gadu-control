@@ -27,7 +27,10 @@ test("la venta guarda atendio_id separado del origen_ref del link", () => {
   const useData = leer("src/hooks/useData.ts");
   const model = leer("src/types/models.ts");
 
-  assert.match(page, /atendioId: esUuid\(atendio\) \? atendio : null/);
+  assert.match(
+    page,
+    /atendioId:[\s\S]{0,140}esAdmin &&[\s\S]{0,140}esUuid\(atendio\)[\s\S]{0,300}equipo\.some\(\(miembro\) => miembro\.usuarioId === atendio\)/,
+  );
   assert.match(page, /origenRef,/);
   assert.doesNotMatch(page, /origenRef: esUuid\(atendio\)/);
   assert.match(useData, /atendio_id: atendioId/);

@@ -11,6 +11,7 @@
 export type MotivoCambioNegocio =
   | "no-miembro"
   | "mismo"
+  | "sin-red"
   | "otras-pestanas"
   | "pendientes"
   | "storage"
@@ -29,7 +30,7 @@ export interface NegocioCambio {
 
 export interface PurgaLocalResultado {
   ok: boolean;
-  motivo?: "pendientes" | "invitado" | "storage" | "error";
+  motivo?: "pendientes" | "invitado" | "storage" | "sin-red" | "error";
   pendientes?: number;
   error?: string;
 }
@@ -43,6 +44,11 @@ export interface CambioNegocioDeps {
   limpiarPreferencia: () => void;
   prepararPurga: () => Promise<PurgaLocalResultado>;
   recargar: () => void;
+  /**
+   * Estado de red para el cambio. Si se omite, se consulta `navigator.onLine`
+   * en el momento (el cambio nunca debe purgar la base local sin conexión).
+   */
+  online?: boolean;
   /** Si otra pestaña del mismo usuario sigue viva, no se toca IndexedDB. */
   otrasPestanas?: boolean;
   /** Web Lock / lock equivalente para serializar rechequeo + purga. */
@@ -52,13 +58,19 @@ export interface CambioNegocioDeps {
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function hayRed(online: boolean | undefined): boolean {
+  if (typeof online === "boolean") return online;
+  return typeof navigator === "undefined" || navigator.onLine !== false;
+}
+
 /**
  * Orden seguro:
  * 1. Validar destino y que no sea el activo.
- * 2. Guardar la preferencia; si falla, no se toca nada.
- * 3. Pedir la purga (que verifica cola pendiente antes de borrar).
- * 4. Si la purga falla, restaurar la preferencia anterior.
- * 5. Si todo salió bien, recargar.
+ * 2. Exigir conexión: sin red no se guarda preferencia ni se purga la DB.
+ * 3. Guardar la preferencia; si falla, no se toca nada.
+ * 4. Pedir la purga (que verifica cola pendiente antes de borrar).
+ * 5. Si la purga falla, restaurar la preferencia anterior.
+ * 6. Si todo salió bien, recargar.
  */
 export async function cambiarNegocioSeguro(
   deps: CambioNegocioDeps,
@@ -94,6 +106,15 @@ export async function cambiarNegocioSeguro(
     };
   }
 
+  if (!hayRed(deps.online)) {
+    return {
+      ok: false,
+      motivo: "sin-red",
+      error:
+        "Sin conexión: para cambiar de negocio necesitás internet para descargar los datos del negocio nuevo.",
+    };
+  }
+
   const anterior = deps.negocioActivo;
   if (!deps.guardarPreferencia(destino.negocioId)) {
     return {
@@ -105,7 +126,19 @@ export async function cambiarNegocioSeguro(
 
   let purga: PurgaLocalResultado;
   try {
-    const tarea = deps.prepararPurga;
+    const tarea = async (): Promise<PurgaLocalResultado> => {
+      // Rechequeo dentro del lock, justo antes de purgar: la red pudo caerse
+      // mientras se guardaba la preferencia. Nunca borramos la DB sin red.
+      if (!hayRed(deps.online)) {
+        return {
+          ok: false,
+          motivo: "sin-red",
+          error:
+            "Sin conexión: no se borró la copia local. Probá de nuevo cuando vuelva internet.",
+        };
+      }
+      return deps.prepararPurga();
+    };
     purga = deps.conBloqueo
       ? await deps.conBloqueo(tarea)
       : await tarea();
@@ -123,7 +156,12 @@ export async function cambiarNegocioSeguro(
 
     return {
       ok: false,
-      motivo: purga.motivo === "pendientes" ? "pendientes" : "error",
+      motivo:
+        purga.motivo === "pendientes"
+          ? "pendientes"
+          : purga.motivo === "sin-red"
+            ? "sin-red"
+            : "error",
       pendientes: purga.pendientes,
       error: purga.error,
     };

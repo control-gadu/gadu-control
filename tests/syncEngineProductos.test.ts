@@ -51,11 +51,15 @@ test("DELETE y el upsert de las demás tablas se conservan", () => {
   assert.match(sync, /const \{ error \} = await cliente\.from\(item\.table\)\.upsert\(registro\)/);
 });
 
-test("si productos_equipo falla, el pull no se declara exitoso", () => {
+test("si productos_equipo falla por cualquier motivo, el pull no se declara exitoso", () => {
   assert.match(sync, /let productosLecturaOk = true/);
   assert.match(
     sync,
-    /if \(tabla === "productos" && esRelacionInexistente\(resultado\.error\)\)[\s\S]{0,180}productosLecturaOk = false/,
+    /if \(tabla === "productos"\) \{\s*productosLecturaOk = false;\s*datos\.set\(tabla, \[\]\);\s*continue;/,
   );
   assert.match(sync, /if \(!productosLecturaOk\) return false/);
+  assert.match(
+    sync,
+    /if \(TABLAS_OPCIONALES\.has\(tabla\) && esRelacionInexistente\(resultado\.error\)\)/,
+  );
 });

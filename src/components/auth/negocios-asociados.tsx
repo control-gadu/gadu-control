@@ -7,6 +7,7 @@ import { useAcceso } from "@/components/auth/AccesoProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ResultadoCambioNegocio } from "@/lib/cambioNegocio";
 import type { RolNegocio } from "@/types/models";
 
@@ -25,6 +26,9 @@ function mensajeCambio(resultado: ResultadoCambioNegocio): string {
   }
   if (resultado.motivo === "mismo") {
     return "Ese ya es tu negocio activo.";
+  }
+  if (resultado.motivo === "sin-red") {
+    return "Sin conexión: para cambiar de negocio necesitás internet. No se borró nada en este dispositivo.";
   }
   if (resultado.motivo === "otras-pestanas") {
     return "Hay otra pestaña abierta con este negocio. Cerrala antes de cambiar para no perder datos.";
@@ -45,14 +49,43 @@ export function NegociosAsociados() {
   const { negocios, negocioId, cargandoNegocios, cambiarNegocio } = useAcceso();
   const [cambiando, setCambiando] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [cambioPendiente, setCambioPendiente] = useState<{
+    id: string;
+    nombre: string;
+  } | null>(null);
 
   if (cargandoNegocios || negocios.length <= 1) return null;
 
-  const cambiar = async (id: string) => {
+  const hayRed = () =>
+    typeof navigator === "undefined" || navigator.onLine !== false;
+
+  const cambiar = (id: string) => {
+    if (!hayRed()) {
+      setError(
+        "Sin conexión: para cambiar de negocio necesitás internet. No se borró nada en este dispositivo.",
+      );
+      return;
+    }
+    setError(null);
+    const destino = negocios.find((negocio) => negocio.negocioId === id);
+    setCambioPendiente({ id, nombre: destino?.nombre ?? "el negocio" });
+  };
+
+  const confirmarCambio = async () => {
+    const id = cambioPendiente?.id;
+    if (!id || cambiando) return;
+    if (!hayRed()) {
+      setError(
+        "Sin conexión: no se borró la copia local. Probá de nuevo cuando vuelva internet.",
+      );
+      setCambioPendiente(null);
+      return;
+    }
     setCambiando(id);
     setError(null);
     const resultado = await cambiarNegocio(id);
     setCambiando(null);
+    setCambioPendiente(null);
     if (!resultado.ok) setError(mensajeCambio(resultado));
   };
 
@@ -68,7 +101,8 @@ export function NegociosAsociados() {
             <p className="mt-0.5 text-sm text-ink-3">
               Tu correo tiene acceso a más de un negocio. Al cambiar se limpia
               la copia local y se recarga; si hay cambios pendientes, el cambio
-              se bloquea para no perderlos.
+              se bloquea para no perderlos. Cambiar requiere conexión y
+              confirmación.
             </p>
           </div>
         </div>
@@ -107,7 +141,7 @@ export function NegociosAsociados() {
                     variant="outline"
                     loading={cambiando === negocio.negocioId}
                     disabled={cambiando !== null}
-                    onClick={() => void cambiar(negocio.negocioId)}
+                    onClick={() => cambiar(negocio.negocioId)}
                   >
                     Cambiar
                   </Button>
@@ -116,6 +150,23 @@ export function NegociosAsociados() {
             );
           })}
         </ul>
+
+        <ConfirmDialog
+          open={cambioPendiente !== null}
+          title="¿Cambiar de negocio?"
+          description={
+            cambioPendiente
+              ? `Se borrará la copia local de este dispositivo y se descargarán los datos de ${cambioPendiente.nombre}.`
+              : undefined
+          }
+          confirmLabel="Cambiar de negocio"
+          tone="danger"
+          loading={cambiando !== null}
+          onConfirm={() => void confirmarCambio()}
+          onClose={() => {
+            if (cambiando === null) setCambioPendiente(null);
+          }}
+        />
       </div>
     </Card>
   );

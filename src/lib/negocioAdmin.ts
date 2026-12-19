@@ -107,8 +107,20 @@ export function parseNegocioAdmin(valor: unknown): NegocioAdmin | null {
   const plan =
     planDe(fila.plan) ?? (esLifetime ? planFounder(planCrudo) : null);
 
+  // Fix F-06: una Prueba Pro tiene precio 0 pero NO es un plan gratuito.
+  // El estado "trial" también manda antes de mirar el precio del plan.
+  const esPruebaPro =
+    !esLifetime &&
+    (booleano(sus?.es_prueba_pro) ||
+      booleano(fila.es_prueba_pro) ||
+      booleano(planCrudo?.es_prueba_pro) ||
+      booleano(planCrudo?.esPruebaPro));
+  const estadoEfectivoDeclarado = texto(sus?.estado_efectivo);
+  const esTrial = esPruebaPro || estadoEfectivoDeclarado === "trial";
+
   const esGratis =
     !esLifetime &&
+    !esTrial &&
     (booleano(fila.es_gratis) ||
       plan?.esGratis === true ||
       plan?.codigo === "freemium" ||
@@ -120,6 +132,8 @@ export function parseNegocioAdmin(valor: unknown): NegocioAdmin | null {
     saldoDisponible: Math.max(0, numero(sus?.saldo_disponible)),
     esLifetime,
     esGratis,
+    esPruebaPro,
+    proTrialHasta: texto(sus?.pro_trial_hasta),
     planCodigo: plan?.codigo ?? null,
   });
 

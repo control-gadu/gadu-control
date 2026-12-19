@@ -96,6 +96,16 @@ test("si hay otra pestaña activa, bloquea antes de tocar preferencia o IndexedD
   assert.deepEqual(llamadas, []);
 });
 
+test("sin red no guarda preferencia ni purga la base local", async () => {
+  const { base, llamadas } = deps({ online: false });
+  const r = await cambiarNegocioSeguro(base);
+
+  assert.equal(r.ok, false);
+  assert.equal(r.motivo, "sin-red");
+  assert.match(r.error ?? "", /sin conexión/i);
+  assert.deepEqual(llamadas, []);
+});
+
 test("si hay otra pestaña activa y no hay lock, no purga", async () => {
   const { base, llamadas } = deps({
     otrasPestanas: true,

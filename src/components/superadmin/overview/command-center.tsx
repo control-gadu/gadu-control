@@ -41,6 +41,7 @@ import {
   construirSerieMrr,
   conversionTrial,
   importeCompacto,
+  negociosPagosActivos,
   variacionSerie,
   type PuntoMrr,
 } from "./serie";
@@ -392,6 +393,7 @@ export function CommandCenter() {
   const mrr = metricas?.mrrUsd ?? 0;
   const activos = metricas?.negociosActivos ?? 0;
   const trial = metricas?.negociosTrial ?? 0;
+  const pagosActivos = negociosPagosActivos(metricas?.planes ?? []);
   const vencidos = metricas?.negociosVencidos ?? 0;
   const totalNegocios = metricas?.negociosTotal ?? 0;
   const foundersActivos = metricas?.foundersActivos ?? 0;
@@ -409,7 +411,7 @@ export function CommandCenter() {
   );
   const serie = useMemo(() => construirSerieMrr(mrr), [mrr]);
   const variacion = useMemo(() => variacionSerie(serie.puntos), [serie]);
-  const conversion = conversionTrial(activos, trial);
+  const conversion = conversionTrial(pagosActivos, trial);
   const alertas = useMemo(() => construirAlertas(negocios), [negocios]);
 
   const guardarCac = (valor: string) => {
@@ -491,7 +493,7 @@ export function CommandCenter() {
         <Kpi
           etiqueta="Conversión trial"
           valor={`${conversion}%`}
-          detalle={`${trial} cuentas en prueba`}
+          detalle={`${pagosActivos} pagos / ${pagosActivos + trial} (pagos + trial) · sin Freemium`}
           icono={BadgePercent}
         />
         <Kpi

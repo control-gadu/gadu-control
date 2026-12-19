@@ -26,7 +26,7 @@ export interface MetricasSaas {
   /** MRR = planes activos pagos; el trial y los Founders no suman. */
   mrrUsd: number;
   negociosTotal: number;
-  /** Negocios activos que facturan (excluye Founders). */
+  /** Negocios activos no trial: pagos + Freemium (excluye Founders). */
   negociosActivos: number;
   /** Negocios en trial que facturarían (excluye Founders). */
   negociosTrial: number;
