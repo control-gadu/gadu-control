@@ -154,7 +154,10 @@ begin
      where a.accion = 'prueba_pro_global_cambiada'
        and a.entidad = 'configuracion_plataforma'
        and a.entidad_id = 'singleton'
-       and coalesce((a.detalle->>'despues')::boolean, false) is true;
+       and a.actor_user_id = v_super
+       and coalesce((a.detalle->>'antes')::boolean, true) is false
+       and coalesce((a.detalle->>'despues')::boolean, false) is true
+       and a.detalle->>'motivo' = 'QA 661 habilitar';
     if v_audit < 1 then
         raise exception 'Falta auditoría prueba_pro_global_cambiada';
     end if;

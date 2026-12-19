@@ -108,3 +108,14 @@ test("el flag global apagado no toca la prueba activa; solo oculta la oferta", (
   assert.match(pagina, /consultarPruebaProGlobal/);
   assert.match(pagina, /habilitada=\{pruebaProHabilitada\}/);
 });
+
+test("SuperAdmin sólo ofrece Dar prueba Pro a negocios elegibles y nunca a Founder ni ya usada", () => {
+  const negocios = leer("src/components/superadmin/pro/negocios-pro.tsx");
+  assert.match(negocios, /!negocio\.esLifetime/);
+  assert.match(negocios, /!negocio\.proTrialUsado/);
+  assert.match(negocios, /negocio\.planCodigo === "freemium"/);
+  assert.match(negocios, /negocio\.cupoNumero === null/);
+  assert.match(negocios, /pruebaTerminable =\s*!negocio\.esLifetime && negocio\.esPruebaPro/);
+  assert.match(negocios, /onPrueba\(negocio, "iniciar"\)/);
+  assert.match(negocios, /onPrueba\(negocio, "terminar"\)/);
+});

@@ -105,6 +105,24 @@ test("parsea bloques y negocios del resumen", () => {
   assert.equal(negocio.ultimoPago?.montoArs, 15000);
   assert.equal(negocio.ultimoPago?.periodoDias, 30);
   assert.equal(negocio.ultimoPago?.aliasUsado, "gadu.pagos");
+  assert.equal(negocio.proTrialUsado, false);
+});
+
+test("parsea pro_trial_usado para decidir la acción manual de la prueba Pro", () => {
+  const resumen = parseResumenPro({
+    ok: true,
+    bloques: [],
+    negocios: [
+      { negocio_id: "usada", pro_trial_usado: true },
+      { negocio_id: "activa", pro_trial_usado: "true", es_prueba_pro: true },
+      { negocio_id: "nueva", pro_trial_usado: false },
+    ],
+  });
+  assert.ok(resumen);
+  if (!resumen) return;
+  assert.equal(resumen.negocios[0].proTrialUsado, true);
+  assert.equal(resumen.negocios[1].proTrialUsado, true);
+  assert.equal(resumen.negocios[2].proTrialUsado, false);
 });
 
 test("tolera respuestas inválidas o parciales", () => {

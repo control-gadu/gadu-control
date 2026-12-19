@@ -12,10 +12,17 @@ import {
   consultarResumenPro,
   consultarTramosPro,
 } from "@/lib/proCuposNube";
+import {
+  consultarPruebaProGlobalAdmin,
+  type ModoAccionPruebaProAdmin,
+  type ResultadoPruebaProGlobalAdmin,
+} from "@/lib/pruebaProAdminNube";
 import type { NegocioPro, ResumenPro, TramoPro } from "@/lib/resumenPro";
 import { AccionProSheet } from "./accion-pro-sheet";
 import { BloquesPro } from "./bloques-pro";
 import { NegociosPro } from "./negocios-pro";
+import { PruebaProGlobalCard } from "./prueba-pro-global-card";
+import { PruebaProSheet } from "./prueba-pro-sheet";
 import { RegistrarPagoProSheet } from "./registrar-pago-pro-sheet";
 import { TramosPro } from "./tramos-pro";
 
@@ -30,6 +37,8 @@ export function PanelPro() {
 
   const [resumen, setResumen] = useState<ResumenPro | null>(null);
   const [tramos, setTramos] = useState<TramoPro[]>([]);
+  const [pruebaProGlobal, setPruebaProGlobal] =
+    useState<ResultadoPruebaProGlobalAdmin | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sinSql, setSinSql] = useState(false);
@@ -38,16 +47,22 @@ export function PanelPro() {
     negocio: NegocioPro;
     modo: ModoAccionPro;
   } | null>(null);
+  const [pruebaAccion, setPruebaAccion] = useState<{
+    negocio: NegocioPro;
+    modo: ModoAccionPruebaProAdmin;
+  } | null>(null);
 
   const cargar = useCallback(async () => {
     setCargando(true);
     setError(null);
 
-    const [resultado, resultadoTramos] = await Promise.all([
+    const [resultado, resultadoTramos, resultadoPrueba] = await Promise.all([
       consultarResumenPro(),
       consultarTramosPro(),
+      consultarPruebaProGlobalAdmin(),
     ]);
     setCargando(false);
+    setPruebaProGlobal(resultadoPrueba);
 
     if (!resultado.ok) {
       setResumen(null);
@@ -72,6 +87,7 @@ export function PanelPro() {
   const refrescarTrasAccion = useCallback(async () => {
     setPagoPara(null);
     setAccion(null);
+    setPruebaAccion(null);
     await cargar();
   }, [cargar]);
 
@@ -152,6 +168,11 @@ export function PanelPro() {
 
       {resumen ? (
         <>
+          <PruebaProGlobalCard
+            estado={pruebaProGlobal}
+            cargando={cargando}
+            onSaved={cargar}
+          />
           {tramos.length > 0 ? (
             <TramosPro tramos={tramos} onSaved={refrescarTrasAccion} />
           ) : null}
@@ -164,6 +185,9 @@ export function PanelPro() {
             }
             onCancelacion={(negocio) =>
               setAccion({ negocio, modo: "cancelacion" })
+            }
+            onPrueba={(negocio, modo) =>
+              setPruebaAccion({ negocio, modo })
             }
           />
         </>
@@ -180,6 +204,15 @@ export function PanelPro() {
           negocio={accion.negocio}
           modo={accion.modo}
           onClose={() => setAccion(null)}
+          onSuccess={refrescarTrasAccion}
+        />
+      ) : null}
+
+      {pruebaAccion ? (
+        <PruebaProSheet
+          negocio={pruebaAccion.negocio}
+          modo={pruebaAccion.modo}
+          onClose={() => setPruebaAccion(null)}
           onSuccess={refrescarTrasAccion}
         />
       ) : null}

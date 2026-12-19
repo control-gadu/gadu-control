@@ -13,6 +13,7 @@ import {
   puedeReembolsar,
   puedeRegistrarPago,
 } from "@/lib/proCupos";
+import type { ModoAccionPruebaProAdmin } from "@/lib/pruebaProAdminNube";
 import type { EstadoCobroPro } from "@/lib/planProDatos";
 import {
   textoEstadoCobro,
@@ -52,6 +53,7 @@ export interface NegociosProProps {
   onPago: (negocio: NegocioPro) => void;
   onReembolso: (negocio: NegocioPro) => void;
   onCancelacion: (negocio: NegocioPro) => void;
+  onPrueba: (negocio: NegocioPro, modo: ModoAccionPruebaProAdmin) => void;
 }
 
 export function NegociosPro({
@@ -59,6 +61,7 @@ export function NegociosPro({
   onPago,
   onReembolso,
   onCancelacion,
+  onPrueba,
 }: NegociosProProps) {
   const [busqueda, setBusqueda] = useState("");
   const [bloque, setBloque] = useState("todos");
@@ -172,6 +175,15 @@ export function NegociosPro({
                   );
                   const reembolsable = puedeReembolsar(negocio);
                   const cancelable = puedeCancelar(negocio);
+                  const pruebaIniciable =
+                    !negocio.esLifetime &&
+                    !negocio.esPruebaPro &&
+                    !negocio.proTrialUsado &&
+                    negocio.planCodigo === "freemium" &&
+                    negocio.cupoNumero === null &&
+                    !negocio.ultimoPago;
+                  const pruebaTerminable =
+                    !negocio.esLifetime && negocio.esPruebaPro;
 
                   return (
                     <tr
@@ -275,6 +287,26 @@ export function NegociosPro({
 
                       <td className="px-2 py-3">
                         <div className="flex flex-wrap justify-end gap-1.5">
+                          {pruebaIniciable ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => onPrueba(negocio, "iniciar")}
+                            >
+                              Dar prueba Pro
+                            </Button>
+                          ) : null}
+
+                          {pruebaTerminable ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => onPrueba(negocio, "terminar")}
+                            >
+                              Terminar prueba
+                            </Button>
+                          ) : null}
+
                           {puedePagar ? (
                             <Button
                               variant="outline"

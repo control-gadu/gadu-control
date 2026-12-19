@@ -73,6 +73,8 @@ export interface NegocioPro {
   /** Fase 114: prueba Pro activa/vencida y su fecha de fin. */
   esPruebaPro: boolean;
   proTrialHasta: string | null;
+  /** Fase 163: la prueba Pro ya fue usada o consumida por Founder (no se repite). */
+  proTrialUsado: boolean;
 }
 
 export interface ResumenPro {
@@ -225,6 +227,7 @@ function parseNegocio(valor: unknown): NegocioPro | null {
     ultimoPago: parseUltimoPago(fila.ultimo_pago ?? fila.ultimoPago),
     esPruebaPro: booleano(fila.es_prueba_pro ?? fila.esPruebaPro),
     proTrialHasta: texto(fila.pro_trial_hasta ?? fila.proTrialHasta),
+    proTrialUsado: booleano(fila.pro_trial_usado ?? fila.proTrialUsado),
   };
 }
 
