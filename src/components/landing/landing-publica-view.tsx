@@ -1149,6 +1149,22 @@ function WebServicios({
   ctx: ContextoLanding;
   preview: boolean;
 }) {
+  // Servicios editoriales independientes del catálogo de productos (Fase 15+).
+  const servicioTitulo = landing.servicioTitulo?.trim();
+  const servicioDescripcion = landing.servicioDescripcion?.trim();
+  const servicioDuracion = landing.servicioDuracion?.trim();
+  const servicioSeña = landing.servicioSeña?.trim();
+  const servicioNotas = landing.servicioNotas?.trim();
+
+  // CTA inteligente: Turnos > WhatsApp
+  const tieneTurnos = Boolean(landing.urlTurnos?.trim());
+  const hrefTurnos = tieneTurnos
+    ? preview
+      ? undefined
+      : landing.urlTurnos
+    : undefined;
+  const hrefWhatsApp = linkWhatsappLanding(landing.whatsapp, landing.nombreNegocio);
+
   const servicios = [
     landing.horarios
       ? { icono: Clock, titulo: "Horarios", detalle: resumenHorarios(landing.horarios) }
@@ -1158,6 +1174,9 @@ function WebServicios({
       : null,
     landing.formasPago
       ? { icono: Store, titulo: "Formas de pago", detalle: landing.formasPago }
+      : null,
+    servicioTitulo
+      ? { icono: Briefcase, titulo: servicioTitulo, detalle: servicioDescripcion }
       : null,
   ].filter((item): item is NonNullable<typeof item> => Boolean(item));
 
@@ -1179,7 +1198,7 @@ function WebServicios({
         </div>
       </section>
 
-      {servicios.length > 0 ? (
+      {servicios.length > 0 || servicioTitulo || servicioSeña ? (
         <section className="grid gap-3 border-b border-line px-5 py-7 sm:grid-cols-3 sm:px-6">
           {servicios.map(({ icono: Icono, titulo, detalle }) => (
             <div key={titulo} className="rounded-lg border border-line bg-surface p-4">
@@ -1190,7 +1209,55 @@ function WebServicios({
               </p>
             </div>
           ))}
+          {servicioSeña && (
+            <div key="seña" className="rounded-lg border border-line bg-surface p-4">
+              <Briefcase className="h-4 w-4 text-accent" aria-hidden="true" />
+              <p className="mt-2 text-sm font-semibold text-ink">Seña/Oferta</p>
+              <p className="mt-1 whitespace-pre-line break-words text-sm text-ink-2">
+                {servicioSeña}
+              </p>
+            </div>
+          )}
+          {servicioNotas && (
+            <div key="notas" className="rounded-lg border border-line bg-surface p-4">
+              <Briefcase className="h-4 w-4 text-accent" aria-hidden="true" />
+              <p className="mt-2 text-sm font-semibold text-ink">Notas</p>
+              <p className="mt-1 whitespace-pre-line break-words text-sm text-ink-2">
+                {servicioNotas}
+              </p>
+            </div>
+          )}
         </section>
+      ) : null}
+
+      {/* CTA inteligente debajo de la sección Servicios */}
+      {tieneTurnos || hrefWhatsApp ? (
+        <div className="mt-6 flex flex-col sm:flex-row gap-3 items-start">
+          {tieneTurnos && (
+            <a
+              href={hrefTurnos}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 rounded-md bg-accent font-semibold text-surface px-4 py-2.5 text-sm sm:text-base transition-colors hover:bg-accent-ink"
+              aria-label="Reservar turno"
+            >
+              <CalendarDays className="h-4 w-4" aria-hidden="true" />
+              Reservar turno
+            </a>
+          )}
+          {hrefWhatsApp && (
+            <a
+              href={hrefWhatsApp}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 rounded-md bg-green-600 font-semibold text-white px-4 py-2.5 text-sm sm:text-base transition-colors hover:bg-green-700"
+              aria-label="Consultar por WhatsApp"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              Consultar por WhatsApp
+            </a>
+          )}
+        </div>
       ) : null}
     </>
   );
