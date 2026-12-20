@@ -11,7 +11,7 @@
 -- la función base CON el parámetro, y que la base use ese negocio_id.
 -- Además, se preserva el campo es_lifetime en el JSON de respuesta.
 --
--- Espejo de: supabase/migrations/20270142000000_fix_mi_suscripcion_founder.sql
+-- Espejo: supabase/sql/fase159-fix-mi-suscripcion-founder.sql
 -- ============================================================================
 
 begin;
@@ -142,7 +142,7 @@ comment on function public.f4_mi_suscripcion_base_json(uuid) is
 revoke all on function public.f4_mi_suscripcion_base_json(uuid) from public, anon;
 grant execute on function public.f4_mi_suscripcion_base_json(uuid) to authenticated;
 
--- 3. Nueva mi_suscripcion que preserva el overlay de crédito y llama a la base correcta
+-- 4. Nueva mi_suscripcion que preserva el overlay de crédito y llama a la base correcta
 create or replace function public.mi_suscripcion(p_negocio_id uuid default null)
 returns jsonb
 language plpgsql
@@ -184,7 +184,7 @@ begin
 
     if not public.f4_credito_pro_activo(v_negocio) or v_hasta is null then
         return v_json;
-    end if.
+    end if;
 
     v_plan_codigo := v_json->>'plan_codigo';
     v_es_lifetime := coalesce((v_json->>'es_lifetime')::boolean, false);
@@ -192,15 +192,15 @@ begin
 
     if v_es_lifetime or v_plan_codigo = 'premium' then
         return v_json;
-    end if.
+    end if;
     if v_plan_codigo = 'pro' and not v_es_prueba then
         return v_json;
-    end if.
+    end if;
 
     select * into v_plan_pro
       from public.planes p
      where p.codigo = 'pro'
-     limit 1.
+     limit 1;
 
     v_json := jsonb_set(v_json, '{plan_codigo}', '"pro"', true);
     v_json := jsonb_set(v_json, '{plan_nombre}', '"Pro (referidos)"', true);
@@ -210,7 +210,7 @@ begin
     v_json := jsonb_set(v_json, '{es_lifetime}', 'false', true);
     v_json := jsonb_set(v_json, '{temas_landing}', to_jsonb(v_plan_pro.temas_landing), true);
     v_json := jsonb_set(v_json, '{disenos_landing}', to_jsonb(v_plan_pro.disenos_landing), true);
-    v_json := jsonb_set(v_json, '{pro_credito}', 'true', true).
+    v_json := jsonb_set(v_json, '{pro_credito}', 'true', true);
 
     return v_json;
 end;
@@ -220,7 +220,7 @@ comment on function public.mi_suscripcion(uuid) is
     'Plan visible con overlay de crédito Pro por referidos + fix Founder p_negocio_id (Fase 159).';
 
 revoke all on function public.mi_suscripcion(uuid) from public, anon;
-grant execute on function public.mi_suscripcion(uuid) to authenticated.
+grant execute on function public.mi_suscripcion(uuid) to authenticated;
 
 notify pgrst, 'reload schema';
 

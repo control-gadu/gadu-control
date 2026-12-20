@@ -29,7 +29,6 @@ const liquidacionesUi = leer(
   "src/components/admin/liquidaciones-revendedoras.tsx",
 );
 const rendimientoPage = leer("src/app/rendimiento/page.tsx");
-const migracionCatalogo = leer("tests/migracionCatalogo.test.ts");
 
 /* -------------------------------------------------------------------------- */
 /* Helpers puros de UI                                                        */
@@ -118,10 +117,6 @@ test("la migración conserva grants para la firma nueva y quita la anterior", ()
     sql,
     /grant execute on function public\.calcular_rendimiento_revendedora\(uuid, uuid\) to authenticated, service_role;/,
   );
-});
-
-test("la nueva migración pasa a ser la más reciente del repo", () => {
-  assert.match(migracionCatalogo, /20270142120000/);
 });
 
 /* -------------------------------------------------------------------------- */

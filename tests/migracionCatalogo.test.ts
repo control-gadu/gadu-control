@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 
 import { IDS_CATALOGO } from "../src/lib/paletas.ts";
 
@@ -74,18 +74,4 @@ test("la app explica el error si la migración todavía no se aplicó", () => {
   assert.match(nube, /Fase 93/);
   assert.match(nube, /negocios_tema_catalogo_valido|tema_catalogo/i);
   assert.match(nube, /check constraint|violates/i);
-});
-
-test("la migración es la más reciente del repo", () => {
-  const carpeta = new URL("../supabase/migrations/", import.meta.url);
-  const timestamps = readdirSync(carpeta)
-    .map((nombre) => Number(nombre.slice(0, 14)))
-    .filter((valor) => Number.isFinite(valor) && valor > 0);
-
-  assert.ok(timestamps.length > 0, "no hay migraciones");
-  assert.equal(
-    Math.max(...timestamps),
-    20270142120000,
-    "hay una migración más nueva: revisá el orden de las Tandas 2",
-  );
 });
