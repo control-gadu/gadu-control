@@ -70,6 +70,7 @@ export const metadata: Metadata = {
     images: [
       {
         url: urlPublica(MARCA.logoCompartir),
+        type: "image/jpeg",
         width: 1200,
         height: 630,
         alt: "GADU Control — PWA de ventas y cobros para boutiques",

@@ -26,7 +26,7 @@ test("las rutas públicas se pueden abrir sin sesión", () => {
     "/auth/impersonar",
     "/icons/icon-192x192.png",
     "/marca/gadu-control-mark.png",
-    "/marca/og-gadu-control.png",
+    "/marca/og-gadu-control.jpg",
     "/manifest.json",
     "/favicon.ico",
     // Catálogo público (lo comparte la dueña por WhatsApp, sin login).

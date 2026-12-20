@@ -18,6 +18,39 @@ function dimensionesPng(ruta: string) {
   };
 }
 
+function dimensionesJpeg(ruta: string) {
+  const buf = bytes(ruta);
+  assert.equal(buf[0], 0xff, `${ruta} no es JPEG`);
+  assert.equal(buf[1], 0xd8, `${ruta} no es JPEG`);
+  let i = 2;
+  while (i < buf.length) {
+    if (buf[i] !== 0xff) {
+      i += 1;
+      continue;
+    }
+    const marcador = buf[i + 1];
+    if (marcador === 0xd8 || marcador === 0x01 || (marcador >= 0xd0 && marcador <= 0xd7)) {
+      i += 2;
+      continue;
+    }
+    const largo = buf.readUInt16BE(i + 2);
+    const esSof =
+      marcador >= 0xc0 &&
+      marcador <= 0xcf &&
+      marcador !== 0xc4 &&
+      marcador !== 0xc8 &&
+      marcador !== 0xcc;
+    if (esSof) {
+      return {
+        alto: buf.readUInt16BE(i + 5),
+        ancho: buf.readUInt16BE(i + 7),
+      };
+    }
+    i += 2 + largo;
+  }
+  throw new Error(`${ruta} no tiene marcador SOF`);
+}
+
 function tamanosIco(ruta: string) {
   const buf = bytes(ruta);
   assert.equal(buf.readUInt16LE(2), 1, `${ruta} no es un ICO`);
@@ -51,11 +84,6 @@ test("los assets de marca existen con las dimensiones aprobadas", () => {
     alto: 1000,
     tipoColor: 6,
   });
-  assert.deepEqual(dimensionesPng("public/marca/og-gadu-control.png"), {
-    ancho: 1200,
-    alto: 630,
-    tipoColor: 2,
-  });
   assert.deepEqual(dimensionesPng("public/icons/apple-touch-icon.png"), {
     ancho: 180,
     alto: 180,
@@ -83,10 +111,23 @@ test("los assets de marca existen con las dimensiones aprobadas", () => {
   ]);
 });
 
+test("la tarjeta comercial OG es un JPG optimizado de 1200×630 (< 300 KB)", () => {
+  const ruta = "public/marca/og-gadu-control.jpg";
+  assert.equal(existsSync(join(RAIZ, ruta)), true, "falta la tarjeta OG JPG");
+  assert.deepEqual(dimensionesJpeg(ruta), { ancho: 1200, alto: 630 });
+  const peso = bytes(ruta).length;
+  assert.ok(peso < 300 * 1024, `la tarjeta OG pesa ${peso} bytes (tope 300 KB)`);
+  assert.equal(
+    existsSync(join(RAIZ, "public/marca/og-gadu-control.png")),
+    false,
+    "no debe quedar la tarjeta PNG anterior",
+  );
+});
+
 test("MARCA apunta al isotipo y a la tarjeta OG, y ya no hay variantes viejas", () => {
   const marca = leer("src/lib/marca.ts");
   assert.match(marca, /logo: "\/marca\/gadu-control-mark\.png"/);
-  assert.match(marca, /logoCompartir: "\/marca\/og-gadu-control\.png"/);
+  assert.match(marca, /logoCompartir: "\/marca\/og-gadu-control\.jpg"/);
   assert.doesNotMatch(marca, /logoDia|logoNoche/);
 });
 

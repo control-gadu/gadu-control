@@ -50,8 +50,8 @@ export const MARCA = {
   ),
   /** Isotipo maestro 1:1, transparente. */
   logo: "/marca/gadu-control-mark.png",
-  /** Tarjeta 1200×630 para Open Graph y Twitter. */
-  logoCompartir: "/marca/og-gadu-control.png",
+  /** Tarjeta comercial 1200×630 (JPG < 300 KB) para Open Graph y Twitter. */
+  logoCompartir: "/marca/og-gadu-control.jpg",
 } as const;
 
 /** URL absoluta de una ruta interna sobre el dominio público. */
