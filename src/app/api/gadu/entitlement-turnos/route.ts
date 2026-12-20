@@ -125,7 +125,8 @@ export async function POST(req: Request) {
 
   const entitlement = await consultarEntitlementPorEmail(
     cuerpo.cuerpo.email,
-    cuerpo.cuerpo.controlNegocioId,
+    // controlNegocioId es opcional; si no se envía o es null, se usa el negocio más antiguo
+    cuerpo.cuerpo.controlNegocioId ?? null,
   );
 
   if (!entitlement.ok) {

@@ -486,3 +486,27 @@ test("PUENTE-1: sin_sql no expone error crudo y el éxito loguea sólo plan/pro/
   assert.doesNotMatch(route, /console\.info\([^)]*email/i);
   assert.doesNotMatch(route, /subject/);
 });
+
+test("el endpoint acepta control_negocio_id opcional y lo pasa a la RPC", () => {
+  const route = leer("src/app/api/gadu/entitlement-turnos/route.ts");
+  // El endpoint pasa controlNegocioId a consultarEntitlementPorEmail
+  assert.match(route, /consultarEntitlementPorEmail\(/);
+  assert.match(route, /cuerpo\.cuerpo\.controlNegocioId/);
+});
+
+test("el body acepta controlNegocioId o control_negocio_id con validación UUID", () => {
+  const server = leer("src/lib/entitlementTurnosServer.ts");
+  // Acepta ambas formas del campo
+  assert.match(server, /fila\.control_negocio_id/);
+  assert.match(server, /fila\.controlNegocioId/);
+  // Valida el formato UUID y rechaza inválidos
+  assert.match(server, /!UUID\.test\(negocio\)/);
+  assert.match(server, /negocio_id inválido/);
+});
+
+test("docs documenta control_negocio_id como opcional", () => {
+  const docs = leer("docs/entitlement-turnos.md");
+  assert.match(docs, /control_negocio_id.*opcional/i);
+  assert.match(docs, /negocio más antiguo/i);
+  assert.match(docs, /42501/);
+});

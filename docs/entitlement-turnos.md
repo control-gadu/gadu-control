@@ -240,11 +240,16 @@ x-gadu-timestamp: 1765500000
 x-gadu-signature: <hex HMAC-SHA256 de "1765500000." + cuerpo crudo>
 content-type: application/json
 
-{ "email": "duenia@ejemplo.com", "salon_id": "opcional, solo trazabilidad" }
+{ "email": "duenia@ejemplo.com", "salon_id": "opcional, solo trazabilidad", "control_negocio_id": "opcional" }
 ```
 
-`salon_id` no se usa para autorizar: la Ãºnica identidad es el email ya validado
+`salon_id` y `control_negocio_id` no se usan para autorizar: la Ãºnica identidad es el email ya validado
 en el JWT de Turnos.
+
+- `control_negocio_id` (UUID o `null`): **opcional**.
+  - Si se proporciona un UUID válido, se usa ese negocio para resolver el entitlement.
+  - Si el negocio no pertenece al usuario o la membresía está inactiva, se devuelve error `42501`.
+  - Si se omite o es `null`, se resuelve el entitlement del **negocio más antiguo** del usuario.
 
 ### Respuesta
 
