@@ -72,3 +72,18 @@ test("etiquetaAccion para impersonacion_fin muestra texto correcto", () => {
   assert.match(fnBody, /impersonacion_inicio/);
   assert.match(fnBody, /soporte_ver_cuenta/);
 });
+
+test("el banner cierra automáticamente la sesión de soporte al vencer los 15 min", () => {
+  assert.match(banner, /!soporteVigente\(actual\)/);
+  assert.match(banner, /finalizarSesionSoporte\(\)/);
+  assert.match(banner, /cerrarSesionCompleta\(\{ omitirFinalizarSoporte: true \}\)/);
+});
+
+test("el cierre automático solo aplica cuando la sesión de Supabase coincide con el target", () => {
+  assert.match(banner, /sesionSoporteCoincide\(actual, sesionSupabase\.user\)/);
+});
+
+test("el cierre automático tiene guarda anti-bucle para no disparar dos veces", () => {
+  assert.match(banner, /useRef\(false\)/);
+  assert.match(banner, /cerrandoRef/);
+});

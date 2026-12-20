@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { LifeBuoy, LogOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -29,14 +29,54 @@ export function BannerSoporte() {
   const [sesion, setSesion] = useState<SesionSoporte | null>(null);
   const [saliendo, setSaliendo] = useState(false);
   const [restante, setRestante] = useState(0);
+  // Evita disparar el cierre automático más de una vez por montaje (anti-bucle).
+  const cerrandoRef = useRef(false);
 
   useEffect(() => {
     let activo = true;
 
     const validar = async () => {
       const actual = leerSesionSoporte();
-      if (!actual || !soporteVigente(actual)) {
-        if (actual) limpiarSesionSoporte();
+      if (!actual) return;
+
+      // Sesión de soporte vencida: cerrar la fila de impersonación y la
+      // sesión target de Supabase si el handoff sigue vigente, para que el
+      // superadmin no siga operando como la cuenta asistida tras los 15 min.
+      // Nota (Opción D): esto cierra la sesión del cliente, pero no revoca un
+      // JWT de Supabase ya emitido por otros medios; el cierre manual sigue
+      // disponible mediante el botón del banner.
+      if (!soporteVigente(actual)) {
+        if (!cerrandoRef.current) {
+          const sesionSupabase = await getSupabaseSessionConTiempo(3000);
+          if (
+            activo &&
+            sesionSupabase?.user &&
+            sesionSoporteCoincide(actual, sesionSupabase.user)
+          ) {
+            cerrandoRef.current = true;
+            try {
+              const cierre = await finalizarSesionSoporte();
+              if (!cierre.ok) {
+                toast({
+                  title: "Sesión de soporte vencida",
+                  description:
+                    "No se pudo registrar el cierre en la auditoría. Se cierra igual.",
+                  tone: "error",
+                });
+              }
+              // omitirFinalizarSoporte: la fila ya se cerró arriba.
+              await cerrarSesionCompleta({ omitirFinalizarSoporte: true });
+            } catch {
+              /* falló el cierre remoto: dejamos el handoff para cierre manual */
+            } finally {
+              limpiarSesionSoporte();
+              if (activo) setSesion(null);
+            }
+          } else {
+            limpiarSesionSoporte();
+            if (activo) setSesion(null);
+          }
+        }
         return;
       }
 
