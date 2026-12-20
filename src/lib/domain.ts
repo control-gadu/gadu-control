@@ -340,6 +340,7 @@ export interface PlanPago {
 export function planificarPago(
   cuotas: ReadonlyArray<CuotaParaPago>,
   monto: number,
+  devuelto_total?: number,
 ): PlanPago {
   if (!Number.isFinite(monto) || monto <= 0) {
     return {
@@ -351,8 +352,32 @@ export function planificarPago(
     };
   }
 
+  // Compute how much of devuelto_total is allocated to each cuota (oldest to newest)
+  const cuotasOrdenadas = [...cuotas].sort((a, b) => a.numero_cuota - b.numero_cuota);
+  let pendiente = devuelto_total ?? 0;
+  // allocatedCumulative[i] = total devuelto allocated to cuotas[0..i]
+  const allocatedCumulative: number[] = [];
+  for (let i = 0; i < cuotasOrdenadas.length; i++) {
+    const c = cuotasOrdenadas[i];
+    const saldoC = saldoCuota(c);
+    const aplicado = Math.min(pendiente, saldoC);
+    const cumulativeSoFar = redondear2((allocatedCumulative[i - 1] ?? 0) + aplicado);
+    allocatedCumulative.push(cumulativeSoFar);
+    pendiente = redondear2(pendiente - aplicado);
+  }
+
   const conSaldo = [...cuotas]
-    .filter((cuota) => saldoCuota(cuota) > TOLERANCIA_MONTO)
+    .filter((cuota) => {
+      // Find this cuota's position in the ordered array
+      const idx = cuotasOrdenadas.findIndex((c) => c.id === cuota.id);
+      if (idx === -1) return saldoCuota(cuota) > TOLERANCIA_MONTO;
+
+// Calculate how much of devuelto_total was allocated to older cuotas
+      const allocatedBefore = idx > 0 ? allocatedCumulative[idx - 1] : 0;
+      // Net available saldo = raw saldo - allocated from devolved amount
+      const netSaldo = redondear2(saldoCuota(cuota) - allocatedBefore);
+      return netSaldo > TOLERANCIA_MONTO;
+    })
     .sort((a, b) => a.numero_cuota - b.numero_cuota);
 
   if (conSaldo.length === 0) {

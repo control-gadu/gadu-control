@@ -132,21 +132,23 @@ begin
 
     if v_venta_nueva is not null then
         update public.ventas v
-           set total = coalesce(
-                   (select sum(i.subtotal)
-                      from public.venta_items i
-                     where i.venta_id = v_venta_nueva), 0)
-         where v.id = v_venta_nueva;
+           set total = greatest(
+                   coalesce((select total from public.ventas where id = v_venta_nueva), 0),
+                   coalesce((select sum(i.subtotal)
+                              from public.venta_items i
+                             where i.venta_id = v_venta_nueva), 0))
+          where v.id = v_venta_nueva;
     end if;
 
     -- Si un UPDATE movió el ítem de venta, también recalcula la vieja.
     if v_venta_vieja is not null and v_venta_vieja is distinct from v_venta_nueva then
         update public.ventas v
-           set total = coalesce(
-                   (select sum(i.subtotal)
-                      from public.venta_items i
-                     where i.venta_id = v_venta_vieja), 0)
-         where v.id = v_venta_vieja;
+           set total = greatest(
+                   coalesce((select total from public.ventas where id = v_venta_vieja), 0),
+                   coalesce((select sum(i.subtotal)
+                              from public.venta_items i
+                             where i.venta_id = v_venta_vieja), 0))
+          where v.id = v_venta_vieja;
     end if;
 
     return null;
@@ -198,12 +200,18 @@ security definer
 set search_path = public, pg_temp
 as $fn$
 declare
-    v_cuota_monto   numeric(12,2);
-    v_cuota_venta   uuid;
-    v_cuota_negocio uuid;
-    v_venta_negocio uuid;
-    v_pagado_otros  numeric(12,2);
-    v_saldo         numeric(12,2);
+    v_cuota_monto       numeric(12,2);
+    v_cuota_venta       uuid;
+    v_cuota_negocio     uuid;
+    v_venta_negocio     uuid;
+    v_pagado_otros      numeric(12,2);
+    v_saldo             numeric(12,2);
+    v_devuelto_total    numeric(12,2);
+    v_numero_cuota_target integer;
+    v_pendiente_devuelto numeric(12,2);
+    v_cuota_older       record;
+    v_saldo_cuota_older numeric(12,2);
+    v_aplicado_older    numeric(12,2);
 begin
     if new.monto is null or new.monto <= 0 then
         raise exception 'El monto del pago debe ser mayor a 0'
@@ -256,6 +264,34 @@ begin
        and (new.id is null or p.id <> new.id);
 
     v_saldo := v_cuota_monto - v_pagado_otros;
+
+    -- P2: También considerar el devuelto_total de la venta.
+    -- La devolución se asigna a cuotas de la más antigua a la más nueva;
+    -- por tanto, restamos de v_saldo el monto de devuelto que ya fue asignado
+    -- a esta cuota y a las más antiguas.
+    select coalesce(devuelto_total, 0) into v_devuelto_total from public.ventas where id = new.venta_id;
+
+    if v_devuelto_total > 0 then
+        -- Obtener el número de cuota objetivo
+        select numero_cuota into v_numero_cuota_target from public.cuotas where id = new.cuota_id;
+
+        -- Procesar cuotas más antiguas que la objetivo, en orden,
+        -- para determinar cuánto del devuelto ya fue asignado a ellas.
+        v_pendiente_devuelto := v_devuelto_total;
+        FOR v_cuota_older IN
+            SELECT id, monto, monto_pagado FROM public.cuotas
+            WHERE venta_id = new.venta_id AND numero_cuota < v_numero_cuota_target
+            ORDER BY numero_cuota
+        LOOP
+            v_saldo_cuota_older := v_cuota_older.monto - v_cuota_older.monto_pagado;
+            v_aplicado_older := least(v_pendiente_devuelto, v_saldo_cuota_older);
+            v_pendiente_devuelto := v_pendiente_devuelto - v_aplicado_older;
+        END LOOP;
+
+        -- Ahora v_pendiente_devuelto es lo que quedó del devuelto después de asignar a las cuotas más antiguas.
+        -- El saldo disponible neto para esta cuota es:
+        v_saldo := v_saldo - (v_devuelto_total - v_pendiente_devuelto);
+    end if;
 
     if new.monto > v_saldo + 0.01 then
         raise exception 'El pago (%) supera el saldo pendiente de la cuota (%)',
