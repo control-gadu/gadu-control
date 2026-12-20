@@ -1663,8 +1663,6 @@ export function LandingPublicaView({
       <Vidriera {...props} />
     ) : diseno === "tienda" ? (
       <Tienda {...props} />
-    ) : diseno === "web" ? (
-      <WebServicios {...props} />
     ) : diseno === "profesionales" ? (
       <Profesionales {...props} />
     ) : diseno === "turnos" ? (
@@ -1674,6 +1672,9 @@ export function LandingPublicaView({
     ) : (
       <Clasico {...props} />
     );
+  // Servicios editoriales: siempre disponibles, pero solo se muestran
+  // cuando el comercio ha cargado campos de servicio (titulo, descripción, etc.)
+  const serviciosSection = <WebServicios {...props} />;
 
   return (
     <div
@@ -1766,6 +1767,7 @@ export function LandingPublicaView({
           className="landing-glass landing-glass--paper scroll-mt-20 overflow-hidden rounded-2xl"
         >
           {hero}
+          {serviciosSection}
         </section>
         {tieneVideo ? (
           <section
