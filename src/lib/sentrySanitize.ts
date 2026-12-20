@@ -134,6 +134,14 @@ function sanitizarTexto(valor: string): string {
       /(["']?)(authorization|cookie|apikey|api_key|access_token|refresh_token|id_token|token|password|passwd|secret|service_role|p_pin|pin|codigo_6_digitos|codigo|email|telefono|impersonacion|soporte)\1\s*:\s*("(?:\\.|[^"\\])*"|[^,}\]]+)/gi,
       (_coincidencia, comilla: string, clave: string) =>
         `${comilla}${clave}${comilla}:${JSON.stringify(VALOR_FILTRADO)}`,
+    )
+    .replace(
+      /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,
+      VALOR_FILTRADO,
+    )
+    .replace(
+      /(\+?54[-\s]?9[1-9][-\s]?[0-9]{3}[-\s]?[0-9]{4})|(\+?[0-9]{3}[-\s]?[0-9]{3}[-\s]?[0-9]{4})|(\+?[0-9]{2}[-\s]?[0-9]{3}[-\s]?[0-9]{3})/gi,
+      VALOR_FILTRADO,
     );
 }
 
