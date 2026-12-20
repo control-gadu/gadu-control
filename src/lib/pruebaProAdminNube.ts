@@ -23,6 +23,12 @@ export interface ResultadoPruebaProGlobalAdmin {
   contextoCupos?: ContadorPro | null;
   /** Error no fatal al leer sólo el contexto de cupos. */
   contextoError?: string;
+  /** Fase 169: compuerta de cupo 60 expuesta por `prueba_pro_global_estado()`. */
+  compuerta?: {
+    abierta: boolean;
+    cuposPagos: number;
+    cuposRequeridos: number;
+  } | null;
   motivo?: "sin_sql" | "error";
   error?: string;
 }
@@ -163,10 +169,22 @@ export async function consultarPruebaProGlobalAdmin(): Promise<ResultadoPruebaPr
       }
     }
 
+    const cuposPagos = numero(estado.cupos_pro_pagos);
+    const cuposRequeridos = numero(estado.cupos_pro_requeridos);
+    const compuerta =
+      cuposPagos !== null && cuposRequeridos !== null
+        ? {
+            abierta: estado.compuerta_abierta === true,
+            cuposPagos: Math.max(0, Math.trunc(cuposPagos)),
+            cuposRequeridos: Math.max(0, Math.trunc(cuposRequeridos)),
+          }
+        : null;
+
     return {
       ok: true,
       habilitada: estado.habilitada === true,
       contextoCupos,
+      compuerta,
       ...(contextoError ? { contextoError } : {}),
     };
   } catch (fallo) {

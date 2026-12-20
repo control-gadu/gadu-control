@@ -162,8 +162,8 @@ export function PruebaProSheet({
           />
           <p>
             {esIniciar
-              ? "Se otorgan 15 días de prueba Pro. Sólo se puede usar una vez por negocio: si ya la usó, ya tuvo plan pago o es Founder, la RPC la rechaza."
-              : "La prueba se termina ahora: el negocio vuelve a Freemium, se despublica la landing y se pausan los productos que exceden el tope. No podrá repetir la prueba."}
+              ? "Se otorgan 15 días de prueba Pro con catálogo de hasta 100 productos (el Plan Pro pago tiene 300). Sólo se puede usar una vez por negocio: si ya la usó, ya tuvo plan pago o es Founder, la RPC la rechaza. El inicio manual de SuperAdmin es un override auditado de la compuerta de cupo 60: la prueba se libera al completar los 60 cupos Pro pagos."
+              : "La prueba se termina ahora: el negocio vuelve a Freemium con 30 productos, se despublica la landing y se pausan los productos que exceden el tope. No podrá repetir la prueba."}
           </p>
         </div>
 

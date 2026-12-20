@@ -37,7 +37,9 @@ export const PRECIO_MINIMO_USD = 25;
  * El Freemium es permanente. La **prueba Pro opt-in de 15 días** (Fases
  * 115/162/163) se habilita por etapas desde SuperAdmin y se activa una sola vez
  * por negocio (no aplica a Founder): no cambia el plan, no consume cupo y no
- * fija precio; solo habilita hasta 50 productos y la landing temporalmente.
+ * fija precio; solo habilita hasta 100 productos y la landing temporalmente.
+ * Se libera cuando la plataforma completa los 60 cupos Pro pagos (F-05); el
+ * Pro pago mantiene 300 productos y al vencer la prueba se vuelve a 30.
  * El upgrade a Pro/Premium se coordina desde la app.
  */
 

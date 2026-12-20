@@ -309,16 +309,24 @@ Requiere la Fase 24 aplicada antes. Resultado esperado:
   conteos de activos/trial; se reporta en `founders_total` / `founders_activos`.
   En la UI, “Sin límite” se apoya en el valor centinela `2147483647`.
 
-## 8. Prueba Pro de 15 días (Fase 115)
+## 8. Prueba Pro de 15 días (Fase 115 · F-05 Fase 169)
 
 La prueba es un **overlay opt-in sobre Freemium**, no un plan pago:
 
 - Se habilita **una sola vez por negocio** (`pro_trial_usado`) y no aplica a
   Founder, Pro/Premium ni a negocios con cupo o pagos previos.
+- **Compuerta de cupo 60 (F-05):** la prueba queda **pausada** hasta completar
+  los **60 cupos Pro pagos** (criterio Opción A: negocios con Pro pago activo
+  >= 60, excluyendo Founder, prueba y crédito Pro por referidos). Al llegar al
+  #61 se libera. La cuenta `f4_contar_pro_pagos_activos()` y el estado se
+  exponen en `prueba_pro_global_estado()` (`cupos_pro_pagos`,
+  `cupos_pro_requeridos`, `compuerta_abierta`). El inicio manual de SuperAdmin
+  (`admin_iniciar_prueba_pro`, origen `superadmin`) es el override auditado.
 - **No** cambia `plan_id`, **no** consume `pro_cupos`, **no** escribe
   `precio_pactado_ars` ni mueve la billetera.
-- Durante los 15 días: catálogo hasta **50 productos** y landing publicable con
-  los temas/diseños de Pro. El equipo sigue con los límites Freemium (1/1).
+- Durante los 15 días: catálogo hasta **100 productos** (antes 50) y landing
+  publicable con los temas/diseños de Pro. El Pro pago tiene **300 productos**;
+  el equipo sigue con los límites Freemium (1/1). Al vencer vuelve a **30**.
 - Al vencer, sin pago: vuelve a Freemium permanente sin bloquear la libreta. Los
   productos por encima de **30** se pausan (`activo=false` +
   `pausado_por_plan=true`, conservando stock, ventas y datos) y la landing se
@@ -330,7 +338,10 @@ La prueba es un **overlay opt-in sobre Freemium**, no un plan pago:
   `mi_suscripcion` (`pro_cerrar_prueba_pro`). No requiere cron externo.
 - SQL: [`supabase/sql/fase115-prueba-pro-15-dias.sql`](./supabase/sql/fase115-prueba-pro-15-dias.sql)
   · migración [`20270141300000_prueba_pro_15_dias.sql`](./supabase/migrations/20270141300000_prueba_pro_15_dias.sql).
-  Verificación local: [`620_prueba_pro.sql`](./supabase/tests/local/620_prueba_pro.sql).
+  F-05: [`supabase/sql/fase169-prueba-pro-cupo60-100.sql`](./supabase/sql/fase169-prueba-pro-cupo60-100.sql)
+  · migración [`20270142100000_prueba_pro_cupo60_100.sql`](./supabase/migrations/20270142100000_prueba_pro_cupo60_100.sql).
+  Verificación local: [`620_prueba_pro.sql`](./supabase/tests/local/620_prueba_pro.sql)
+  · [`666_prueba_pro_cupo_60.sql`](./supabase/tests/local/666_prueba_pro_cupo_60.sql).
 
 ## 9. Revertir (entorno de prueba)
 

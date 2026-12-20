@@ -10,6 +10,7 @@
 --   * admin_guardar_prueba_pro_global exige SuperAdmin AAL2 (owner y aal1 no pasan)
 --   * SuperAdmin AAL2 enciende el flag y audita prueba_pro_global_cambiada
 --   * flag on: un admin de negocio Freemium inicia la prueba normalmente
+--     (Fase 169: con la compuerta de cupo 60 abierta con 60 Pro pago activos)
 --   * apagar el flag no corta una prueba ya activa
 --   * origen interno 'superadmin' atraviesa el flag apagado
 -- ============================================================================
@@ -29,6 +30,9 @@ declare
     v_estado  jsonb;
     v_flag    boolean;
     v_audit   integer;
+    v_i       integer;
+    v_otro_usuario uuid;
+    v_otro    uuid;
 begin
     execute 'alter table auth.users add column if not exists raw_app_meta_data jsonb default ''{}''::jsonb';
 
@@ -165,6 +169,34 @@ begin
     v_estado := public.prueba_pro_global_estado();
     if coalesce((v_estado->>'habilitada')::boolean, false) is not true then
         raise exception 'prueba_pro_global_estado() no refleja el flag encendido: %', v_estado;
+    end if;
+
+    -- ------------------------------------------------------------------
+    -- 5b. Fase 169: abrir la compuerta de cupo 60 (60 Pro pago activos).
+    --     El alta de cada negocio crea su suscripción; luego se pasa a Pro
+    --     pago activo y vigente. Todo dentro de la transacción con ROLLBACK.
+    -- ------------------------------------------------------------------
+    for v_i in 1..60 loop
+        v_otro_usuario := gen_random_uuid();
+        insert into auth.users (id, email)
+        values (v_otro_usuario, 'owner661-pro-' || v_i || '@test.local');
+
+        insert into public.negocios (dueno_id, nombre_negocio, slug)
+        values (v_otro_usuario, 'QA 661 Pro Pago ' || v_i, 'qa-661-pro-pago-' || v_i)
+        returning id into v_otro;
+
+        update public.suscripciones s
+           set plan_id = (select id from public.planes where codigo = 'pro' limit 1),
+               estado = 'activo',
+               fecha_inicio = timezone('utc'::text, now()),
+               fecha_visible_hasta = timezone('utc'::text, now()) + interval '30 days',
+               fecha_vencimiento = timezone('utc'::text, now()) + interval '30 days'
+         where s.negocio_id = v_otro;
+    end loop;
+
+    if public.f4_contar_pro_pagos_activos() < 60 then
+        raise exception 'La compuerta de cupo 60 no ve los 60 Pro pago activos: %',
+            public.f4_contar_pro_pagos_activos();
     end if;
 
     -- ------------------------------------------------------------------

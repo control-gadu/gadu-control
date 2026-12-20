@@ -18,6 +18,7 @@ export type MotivoPruebaPro =
   | "ya_usado"
   | "ya_tiene_plan"
   | "prueba_deshabilitada"
+  | "cupo_60_pendiente"
   | "sin_suscripcion"
   | "sin_prueba"
   | "error";
@@ -79,6 +80,7 @@ function motivoDe(valor: unknown): MotivoPruebaPro {
     case "ya_usado":
     case "ya_tiene_plan":
     case "prueba_deshabilitada":
+    case "cupo_60_pendiente":
     case "sin_suscripcion":
     case "sin_prueba":
       return motivo;
@@ -143,10 +145,14 @@ export function terminarPruebaPro(): Promise<ResultadoPruebaPro> {
 }
 
 /**
- * Lee el flag global de la prueba Pro (Fase 162).
+ * Lee el flag global de la prueba Pro (Fase 162) y la compuerta de cupo 60
+ * (Fase 169).
  *
- * Fail-closed: si Supabase no está configurado, la RPC todavía no existe o la
- * respuesta es inválida, devuelve `habilitada: false` para no ofrecer la prueba.
+ * La oferta sólo se muestra si el flag está encendido Y la compuerta abierta
+ * (>= 60 negocios Pro pago activos). Fail-closed: si Supabase no está
+ * configurado, la RPC todavía no existe o la respuesta es inválida (incluida
+ * una respuesta previa a la Fase 169 sin `compuerta_abierta`), devuelve
+ * `habilitada: false` para no ofrecer la prueba.
  */
 export async function consultarPruebaProGlobal(): Promise<ResultadoPruebaProGlobal> {
   const cliente = getSupabaseClient();
@@ -169,8 +175,12 @@ export async function consultarPruebaProGlobal(): Promise<ResultadoPruebaProGlob
       return { ok: false, habilitada: false };
     }
 
-    // Solo el booleano true habilita; ausente o con otro tipo queda apagado.
-    return { ok: true, habilitada: cuerpo.habilitada === true };
+    // Solo los booleanos true habilitan; ausente o con otro tipo queda apagado.
+    return {
+      ok: true,
+      habilitada:
+        cuerpo.habilitada === true && cuerpo.compuerta_abierta === true,
+    };
   } catch (fallo) {
     return {
       ok: false,
@@ -200,6 +210,8 @@ export function mensajeErrorPrueba(
       return "Este negocio ya tuvo un plan Pro o un pago: la prueba no aplica.";
     case "prueba_deshabilitada":
       return "La prueba Pro de 15 días no está disponible por ahora.";
+    case "cupo_60_pendiente":
+      return "La prueba Pro se libera al completar los 60 cupos Pro pagos. Todavía no está disponible.";
     case "sin_suscripcion":
       return "El negocio no tiene una suscripción para probar.";
     case "sin_prueba":

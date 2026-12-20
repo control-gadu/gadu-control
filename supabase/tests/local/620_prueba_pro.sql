@@ -6,13 +6,14 @@
 --
 -- Verifica:
 --   * inicio: 15 días, sin cupo, sin precio pactado, sin tocar el contador Pro
---   * panel: plan efectivo Pro (prueba), 50 productos, equipo 1/1, sin bloqueo
+--   * panel: plan efectivo Pro (prueba), 100 productos, equipo 1/1, sin bloqueo
 --   * una sola prueba por negocio
 --   * landing publicable durante la prueba y despublicada al vencer
 --   * al vencer: Freemium 30 activos + excedentes pausados (sin borrar)
 --   * intercambio de un pausado por un activo
 --   * conversión a Pro: cupo/precio/garantía, republicación y reactivación
---   * f98 cuenta solo activos y respeta 50 en la prueba
+--   * f98 cuenta solo activos y respeta 100 en la prueba (101 rechazado)
+--   * Fase 169: con 60 negocios Pro pago activos la compuerta queda abierta
 -- ============================================================================
 
 set client_min_messages = notice;
@@ -39,6 +40,9 @@ declare
     v_activo_id   uuid;
     v_bloqueado   boolean := false;
     v_hasta       timestamptz;
+    v_i           integer;
+    v_otro_usuario uuid;
+    v_otro_negocio uuid;
 begin
     -- ------------------------------------------------------------------
     -- 0. Fixture: usuario dueño + negocio + suscripción Freemium
@@ -72,6 +76,33 @@ begin
     update public.configuracion_plataforma
        set prueba_pro_habilitada = true
      where id;
+
+    -- Fase 169 / F-05: la compuerta de cupo 60 exige >= 60 negocios Pro pago
+    -- activos. El alta de cada negocio crea su suscripción; luego se pasa a
+    -- Pro pago activo y vigente (sin cupo, sin pagos: sólo el conteo de la
+    -- compuerta). Todo queda dentro de la transacción que hace ROLLBACK.
+    for v_i in 1..60 loop
+        v_otro_usuario := gen_random_uuid();
+        insert into auth.users (id, email)
+        values (v_otro_usuario, 'lead-pro-gate-' || v_i || '@test.local');
+
+        insert into public.negocios (dueno_id, nombre_negocio, slug)
+        values (v_otro_usuario, 'QA Pro Pago ' || v_i, 'qa-prueba-pro-pago-' || v_i)
+        returning id into v_otro_negocio;
+
+        update public.suscripciones s
+           set plan_id = (select id from public.planes where codigo = 'pro' limit 1),
+               estado = 'activo',
+               fecha_inicio = timezone('utc'::text, now()),
+               fecha_visible_hasta = timezone('utc'::text, now()) + interval '30 days',
+               fecha_vencimiento = timezone('utc'::text, now()) + interval '30 days'
+         where s.negocio_id = v_otro_negocio;
+    end loop;
+
+    if public.f4_contar_pro_pagos_activos() < 60 then
+        raise exception 'La compuerta de cupo 60 no ve los 60 Pro pago activos: %',
+            public.f4_contar_pro_pagos_activos();
+    end if;
 
     select count(*) into v_cupos_antes
       from public.pro_cupos c
@@ -115,7 +146,7 @@ begin
     end if;
 
     -- ------------------------------------------------------------------
-    -- 2. Panel: Pro (prueba), 50 productos, equipo 1/1, sin bloqueo
+    -- 2. Panel: Pro (prueba), 100 productos, equipo 1/1, sin bloqueo
     -- ------------------------------------------------------------------
     v_panel := public.f4_panel_suscripcion_json(v_negocio);
     if (v_panel->>'estado_efectivo') <> 'trial' then
@@ -133,8 +164,8 @@ begin
     if coalesce((v_panel->>'es_gratis')::boolean, true) then
         raise exception 'La prueba no debe reportarse como Freemium';
     end if;
-    if coalesce((v_panel->'limites'->>'productos')::integer, 0) <> 50 then
-        raise exception 'Límite de productos de la prueba debe ser 50, vino %',
+    if coalesce((v_panel->'limites'->>'productos')::integer, 0) <> 100 then
+        raise exception 'Límite de productos de la prueba debe ser 100, vino %',
             v_panel->'limites'->>'productos';
     end if;
     if coalesce((v_panel->'limites'->>'empleados')::integer, 99) <> 1
@@ -205,25 +236,25 @@ begin
     end if;
 
     -- ------------------------------------------------------------------
-    -- 4. Tope de 50: se cargan 50 y el 51 se rechaza
+    -- 4. Tope de 100: se cargan 100 y el 101 se rechaza
     -- ------------------------------------------------------------------
     insert into public.productos (user_id, negocio_id, nombre, stock_actual, precio_venta)
     select v_user, v_negocio, 'QA Prueba ' || g, 1, 100
-      from generate_series(1, 50) as g;
+      from generate_series(1, 100) as g;
 
     begin
         insert into public.productos (user_id, negocio_id, nombre, stock_actual, precio_venta)
-        values (v_user, v_negocio, 'QA Prueba 51', 1, 100);
+        values (v_user, v_negocio, 'QA Prueba 101', 1, 100);
     exception when others then
         v_bloqueado := true;
     end;
     if not v_bloqueado then
-        raise exception 'El producto 51 debería estar bloqueado en la prueba (tope 50)';
+        raise exception 'El producto 101 debería estar bloqueado en la prueba (tope 100)';
     end if;
 
     -- ------------------------------------------------------------------
     -- 5. Vencimiento: Freemium permanente, landing despublicada y
-    --    exactamente 30 activos + 20 pausados (sin borrar)
+    --    exactamente 30 activos + 70 pausados (sin borrar)
     -- ------------------------------------------------------------------
     update public.suscripciones
        set pro_trial_hasta = timezone('utc'::text, now()) - interval '1 minute'
@@ -264,10 +295,10 @@ begin
       from public.productos
      where negocio_id = v_negocio;
 
-    if v_total <> 50 then
-        raise exception 'Se perdieron productos: total % (esperado 50)', v_total;
+    if v_total <> 100 then
+        raise exception 'Se perdieron productos: total % (esperado 100)', v_total;
     end if;
-    if v_activos <> 30 or v_pausados <> 20 then
+    if v_activos <> 30 or v_pausados <> 70 then
         raise exception 'Excedentes mal pausados: activos %, pausados %', v_activos, v_pausados;
     end if;
 
@@ -277,7 +308,7 @@ begin
     v_res := public.mis_productos_pausados();
     if coalesce((v_res->>'ok')::boolean, false) is not true
        or (v_res->>'total_activos')::integer <> 30
-       or (v_res->>'total_pausados')::integer <> 20 then
+       or (v_res->>'total_pausados')::integer <> 70 then
         raise exception 'mis_productos_pausados inconsistente: %', v_res;
     end if;
 
@@ -293,7 +324,7 @@ begin
     v_res := public.reactivar_producto_pausado(v_pausado_id, v_activo_id);
     if coalesce((v_res->>'ok')::boolean, false) is not true
        or (v_res->>'total_activos')::integer <> 30
-       or (v_res->>'total_pausados')::integer <> 20 then
+       or (v_res->>'total_pausados')::integer <> 70 then
         raise exception 'El intercambio falló: %', v_res;
     end if;
     if not exists (
@@ -357,14 +388,14 @@ begin
       into v_activos, v_pausados
       from public.productos
      where negocio_id = v_negocio;
-    if v_pausados <> 0 or v_activos <> 50 then
-        raise exception 'Al pasar a Pro deben reactivarse los 50: activos %, pausados %',
+    if v_pausados <> 0 or v_activos <> 100 then
+        raise exception 'Al pasar a Pro deben reactivarse los 100: activos %, pausados %',
             v_activos, v_pausados;
     end if;
 
-    -- Con Pro (100) entra el producto 51.
+    -- Con Pro pago (300) entra el producto 101.
     insert into public.productos (user_id, negocio_id, nombre, stock_actual, precio_venta)
-    values (v_user, v_negocio, 'QA Prueba 51 Pro', 1, 100);
+    values (v_user, v_negocio, 'QA Prueba 101 Pro', 1, 100);
 
     raise notice 'TODO OK — 620 prueba Pro (15 días, overlay, pausados, conversión)';
 end

@@ -259,8 +259,8 @@ function preguntasComerciales(
       : "los topes vigentes del tarifario";
 
   const respuestaPruebaPro = pruebaProHabilitada
-    ? "La prueba opt-in de 15 días está habilitada por la plataforma. No cambia tu plan, no consume cupo y no pide tarjeta; durante la prueba tenés catálogo de hasta 50 productos y landing publicada con los temas de Pro. Es una sola vez por negocio y no aplica a cuentas Founder ni a beneficios anuales. Al vencer volvés a Freemium: la landing se despublica conservando tus datos y los productos que superen los 30 activos quedan pausados sin borrarse. Se activa desde Mi suscripción y su disponibilidad se gestiona por etapas."
-    : "La prueba Pro de 15 días se habilita por etapas, según disponibilidad, y puede que todavía no esté disponible en tu cuenta. Cuando esté habilitada se activa desde Mi suscripción, sin cambiar tu plan y sin consumir cupo ni pedir tarjeta. Es una sola vez por negocio y no aplica a cuentas Founder ni a beneficios anuales. Al vencer volvés a Freemium: la landing se despublica conservando tus datos y los productos que superen los 30 activos quedan pausados sin borrarse.";
+    ? "La prueba opt-in de 15 días está habilitada por la plataforma: se libera al completar los 60 cupos Pro pagos. No cambia tu plan, no consume cupo y no pide tarjeta; durante la prueba tenés catálogo de hasta 100 productos y landing publicada con los temas de Pro. El Plan Pro pago tiene 300 productos. Es una sola vez por negocio y no aplica a cuentas Founder ni a beneficios anuales. Al vencer volvés a Freemium: la landing se despublica conservando tus datos y los productos que superen los 30 activos quedan pausados sin borrarse. Se activa desde Mi suscripción y su disponibilidad se gestiona por etapas."
+    : "La prueba Pro de 15 días se habilita por etapas, según disponibilidad, y puede que todavía no esté disponible en tu cuenta: se libera al completar los 60 cupos Pro pagos. Cuando esté habilitada se activa desde Mi suscripción, sin cambiar tu plan y sin consumir cupo ni pedir tarjeta; durante la prueba el catálogo es de hasta 100 productos y el Plan Pro pago tiene 300. Es una sola vez por negocio y no aplica a cuentas Founder ni a beneficios anuales. Al vencer volvés a Freemium: la landing se despublica conservando tus datos y los productos que superen los 30 activos quedan pausados sin borrarse.";
 
   return [
     {
@@ -1365,16 +1365,19 @@ export default async function InicioPage({
           {pruebaProHabilitada ? (
             <p className="mt-3 text-sm text-ink-2">
               ¿Querés probar Pro? La prueba opt-in de 15 días está habilitada:
-              no cambia tu plan, no consume cupo y no pide tarjeta. Es una sola
-              vez por negocio y no aplica a cuentas Founder ni a beneficios
+              se libera al completar los 60 cupos Pro pagos. No cambia tu plan,
+              no consume cupo y no pide tarjeta; durante la prueba el catálogo
+              llega a hasta 100 productos (el Plan Pro pago tiene 300). Es una
+              sola vez por negocio y no aplica a cuentas Founder ni a beneficios
               anuales. Se activa desde Mi suscripción; al vencer volvés a
-              Freemium.
+              Freemium con 30 productos y los excedentes pausados.
             </p>
           ) : (
             <p className="mt-3 text-sm text-ink-2">
               La prueba Pro de 15 días no está disponible por ahora: se habilita
-              por etapas, según disponibilidad. Cuando se habilite la vas a ver
-              en Mi suscripción.
+              por etapas, según disponibilidad. Se libera al completar los 60
+              cupos Pro pagos. Cuando se habilite la vas a ver en Mi
+              suscripción.
             </p>
           )}
 

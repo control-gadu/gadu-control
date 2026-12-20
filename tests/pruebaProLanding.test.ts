@@ -61,7 +61,7 @@ test("la entrada base y las reglas reales de la prueba están en la landing", ()
   assert.match(inicio, /catálogo gratuito base de hasta 30 productos/);
   assert.match(inicio, /vista previa privada/);
   assert.match(inicio, /activá\s+directo el Plan Pro/);
-  assert.match(inicio, /hasta 50 productos/);
+  assert.match(inicio, /hasta 100 productos/);
   assert.match(inicio, /una sola vez por negocio/);
   assert.match(inicio, /no aplica a cuentas Founder ni a beneficios anuales/);
   assert.match(inicio, /se habilita por etapas, según disponibilidad/);

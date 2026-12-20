@@ -72,9 +72,9 @@ export function TrialProCard({
                 {dias > 0 ? `Te quedan ${dias} días` : "Último día de prueba"}
               </h2>
               <p className="mt-1 text-sm text-ink-2">
-                Tenés catálogo de 50 productos y landing, sin cupo promocional
-                ni precio pactado. El equipo sigue en 1 empleada y 1
-                revendedora.
+                Tenés catálogo de hasta 100 productos y landing, sin cupo
+                promocional ni precio pactado. El Pro pago tiene 300 productos.
+                El equipo sigue en 1 empleada y 1 revendedora.
                 {hasta ? ` Termina el ${hasta}.` : ""}
               </p>
             </div>
@@ -88,9 +88,10 @@ export function TrialProCard({
               aria-hidden="true"
             />
             <p>
-              Si no pasás a Pro, al vencer volvés a Freemium permanente. La
-              landing se despublica, pero tus datos quedan guardados. No se
-              bloquea la libreta.
+              Si no pasás a Pro, al vencer volvés a Freemium permanente con 30
+              productos, los que superen los 30 quedan pausados sin borrarse
+              y la landing se despublica conservando tus datos. No se bloquea
+              la libreta.
             </p>
           </div>
 
@@ -148,9 +149,11 @@ export function TrialProCard({
               15 días de Pro, sin tarjeta
             </h2>
             <p className="mt-1 text-sm text-ink-2">
-              Probá el catálogo de hasta 50 productos y publicá tu landing. No
-              consume cupo promocional ni fija precio; el equipo sigue con los
-              límites Freemium. Si no contratás, volvés a Freemium.
+              Probá el catálogo de hasta 100 productos y publicá tu landing. El
+              Pro pago tiene 300 productos. No consume cupo promocional ni fija
+              precio; el equipo sigue con los límites Freemium. Si no
+              contratás, volvés a Freemium con 30 productos y los excedentes
+              pausados.
             </p>
           </div>
           <Badge tone="accent">

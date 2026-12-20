@@ -29,7 +29,7 @@ test("la landing muestra seguridad, soporte y prueba Pro sin métricas inventada
 });
 
 test("la landing explica las reglas reales de la prueba Pro y su disponibilidad", () => {
-  assert.match(inicio, /hasta 50 productos/);
+  assert.match(inicio, /hasta 100 productos/);
   assert.match(inicio, /una sola vez por negocio/);
   assert.match(inicio, /no aplica a cuentas Founder ni a beneficios anuales/);
   assert.match(inicio, /según disponibilidad/);

@@ -75,9 +75,15 @@ test("F-01: las definiciones finales de planes/cobros exigen AAL2 antes de opera
 });
 
 test("F-02: f98 y F19 resuelven el negocio efectivo antes de validar", () => {
-  for (const nombre of ["f98_limite_productos_plan", "f19_proteger_costo_producto"]) {
+  // f98 se vuelve a definir en la Fase 169 (prueba Pro 100) conservando la
+  // resolución del tenant; F19 mantiene su última definición en la 166.
+  const esperado: ReadonlyArray<[string, string]> = [
+    ["f98_limite_productos_plan", "20270142100000_prueba_pro_cupo60_100.sql"],
+    ["f19_proteger_costo_producto", "20270142070000_tramo1_productos_tenant_estado.sql"],
+  ];
+  for (const [nombre, archivo] of esperado) {
     const definicion = ultimaDefinicion(nombre);
-    assert.equal(definicion.archivo, "20270142070000_tramo1_productos_tenant_estado.sql");
+    assert.equal(definicion.archivo, archivo);
     assert.match(
       definicion.cuerpo,
       /if new\.negocio_id is null then\s+new\.negocio_id := public\.negocio_actual\(\);\s+end if;/,
@@ -115,8 +121,11 @@ test("F-13: los tres caminos de pausados incluyen crédito Pro 300", () => {
   const mis = ultimaDefinicion("mis_productos_pausados");
   const reactivar = ultimaDefinicion("reactivar_producto_pausado");
   const limpiar = ultimaDefinicion("limpiar_excedentes_productos");
-  assert.equal(mis.archivo, "20270142080000_tramo1_equipo_credito_pausados.sql");
-  assert.equal(reactivar.archivo, "20270142080000_tramo1_equipo_credito_pausados.sql");
+  // La Fase 169 (prueba Pro 100) los redefine conservando el crédito Pro 300.
+  const archivo = "20270142100000_prueba_pro_cupo60_100.sql";
+  assert.equal(mis.archivo, archivo);
+  assert.equal(reactivar.archivo, archivo);
+  assert.equal(limpiar.archivo, archivo);
   assert.match(mis.cuerpo, /f4_credito_pro_activo\(v_negocio\)(?:\)|\s+then 300)/);
   assert.match(reactivar.cuerpo, /f4_credito_pro_activo\(v_negocio\)(?:\)|\s+then 300)/);
   assert.match(limpiar.cuerpo, /f4_credito_pro_activo\(p_negocio_id\)(?:\)|\s+then 300)/);

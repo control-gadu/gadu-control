@@ -181,7 +181,8 @@ export function PruebaProGlobalCard({
             </h2>
             <p className="mt-0.5 text-sm text-ink-3">
               Habilita o apaga la prueba para todos los negocios elegibles. El
-              cambio se aplica al guardar con un motivo.
+              cambio se aplica al guardar con un motivo. La prueba Pro da 100
+              productos; el Pro pago tiene 300 y al vencer se vuelve a 30.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -200,8 +201,35 @@ export function PruebaProGlobalCard({
           <p>
             Apagar el flag no corta las pruebas ya activas: sólo impide iniciar
             pruebas nuevas. Las pruebas vigentes conservan su fecha de fin.
+            Además, la compuerta de cupo 60 mantiene la prueba pausada hasta
+            completar los 60 cupos Pro pago activos (excluye Founder, prueba y
+            crédito por referidos).
           </p>
         </div>
+
+        {estado.compuerta ? (
+          <div
+            className={cn(
+              "rounded-md border px-3 py-2.5 text-xs",
+              estado.compuerta.abierta
+                ? "border-accent/30 bg-accent-soft/40 text-ink-2"
+                : "border-amber/40 bg-amber-soft/40 text-ink-2",
+            )}
+          >
+            <p className="font-semibold text-ink">
+              Compuerta de cupo 60:{" "}
+              {estado.compuerta.abierta ? "abierta" : "pausada"} ·{" "}
+              {estado.compuerta.cuposPagos} / {estado.compuerta.cuposRequeridos}{" "}
+              cupos Pro pagos activos
+            </p>
+            <p className="mt-0.5">
+              {estado.compuerta.abierta
+                ? "La prueba ya se puede ofrecer si el flag está encendido. Al llegar a los 60 cupos Pro pagos se libera la prueba de 15 días (una sola vez por negocio)."
+                : "Mientras no se completen los 60 cupos Pro pagos, la prueba queda pausada aunque el flag esté encendido. Solo el inicio manual de SuperAdmin puede otorgarla."}{" "}
+              Prueba Pro = 100 productos · Pro pago = 300 · al vencer vuelve a 30.
+            </p>
+          </div>
+        ) : null}
 
         <div className="flex flex-wrap items-center gap-3 rounded-md border border-line bg-surface-2/50 px-3 py-3">
           <button

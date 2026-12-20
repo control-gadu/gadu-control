@@ -4,7 +4,7 @@
 -- SOLO `.pgtest`. Verifica que f98_limite_productos_plan():
 --   * crédito Pro vigente: 300 productos (301 rechazado);
 --   * Freemium: 30;
---   * prueba Pro: 50;
+--   * prueba Pro: 100;
 --   * Pro pago: 300;
 --   * Premium: 1.000;
 --   * Founder: sin tope.
@@ -164,10 +164,10 @@ begin
     perform pg_temp.f643_esperar_bloqueo(v_freemium);
     perform pg_temp.f643_ok(true, 'Freemium rechaza el 31');
 
-    perform pg_temp.f643_insertar(v_trial, 1, 50);
-    perform pg_temp.f643_ok(true, 'prueba Pro permite 50 productos');
+    perform pg_temp.f643_insertar(v_trial, 1, 100);
+    perform pg_temp.f643_ok(true, 'prueba Pro permite 100 productos');
     perform pg_temp.f643_esperar_bloqueo(v_trial);
-    perform pg_temp.f643_ok(true, 'prueba Pro rechaza el 51');
+    perform pg_temp.f643_ok(true, 'prueba Pro rechaza el 101');
 
     perform pg_temp.f643_insertar(v_pro, 1, 300);
     perform pg_temp.f643_ok(true, 'Pro pago permite 300 productos');

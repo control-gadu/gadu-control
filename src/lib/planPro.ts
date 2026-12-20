@@ -10,6 +10,8 @@ import { formatearArs, LIMITE_ILIMITADO } from "./suscripcion.ts";
  * Reglas de límites y upgrade del modelo Freemium / Pro / Premium.
  *
  * - Freemium: 30 productos, 1 empleado, 1 revendedor.
+ * - Prueba Pro (15 días, overlay de Freemium): 100 productos; al vencer vuelve
+ *   a 30 y pausa los excedentes. Se libera al completar los 60 cupos Pro pagos.
  * - Pro: 300 productos, 2 empleados, 2 revendedores + landing + QR.
  * - Premium: 1.000 productos, 10 empleados, 10 revendedores + landing + QR.
  *
@@ -112,9 +114,10 @@ export function limiteProductosDe(
  * marca `planPro`. Por eso el llamador debe pasar `esPruebaPro` cuando lo sepa.
  *
  * Mientras la suscripción no resolvió no se asume el cupo pago: el fallback
- * para un estado Pro es 50. Una vez resuelta, `limiteProductosDeSuscripcion`
- * usa el tope real (300 Pro pago o 1.000 Premium). Esto impide que una Prueba
- * Pro cree el producto 51 durante la ventana de carga sin conocer aún el tope.
+ * para un estado Pro es 100 (el tope de la Prueba Pro vigente). Una vez
+ * resuelta, `limiteProductosDeSuscripcion` usa el tope real (300 Pro pago o
+ * 1.000 Premium). Esto impide que una Prueba Pro cree el producto 101 durante
+ * la ventana de carga sin conocer aún el tope.
  */
 export function limiteProductosFallback(
   planCodigo?: string | null,
@@ -122,9 +125,9 @@ export function limiteProductosFallback(
   esPruebaPro?: boolean,
 ): number {
   if (planCodigo === "premium") return 1_000;
-  if (esPruebaPro === true) return 50;
-  // Conservador: ante la duda (trial o Pro pago aún sin suscripción), 50.
-  if (planPro || planCodigo === "pro") return 50;
+  if (esPruebaPro === true) return 100;
+  // Conservador: ante la duda (trial o Pro pago aún sin suscripción), 100.
+  if (planPro || planCodigo === "pro") return 100;
   return LIMITE_PRODUCTOS_FREEMIUM;
 }
 

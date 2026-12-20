@@ -50,10 +50,12 @@ test("F-10: un ?ref= inválido no se copia automáticamente a atendio_id", () =>
   assert.match(page, /atendio === acceso\?\.userId/);
 });
 
-test("F-12: el fallback Pro sin suscripción resuelta no habilita el producto 51", () => {
+test("F-12: el fallback Pro sin suscripción resuelta no habilita el producto 101", () => {
   const planPro = leer("src/lib/planPro.ts");
-  assert.match(planPro, /if \(planPro \|\| planCodigo === "pro"\) return 50;/);
+  // F-05: la Prueba Pro sube a 100; el fallback conservador queda en 100.
+  assert.match(planPro, /if \(planPro \|\| planCodigo === "pro"\) return 100;/);
   assert.doesNotMatch(planPro, /if \(planPro \|\| planCodigo === "pro"\) return 300;/);
+  assert.match(planPro, /if \(esPruebaPro === true\) return 100;/);
 });
 
 test("F-16: la boleta inicial avisa cuántas cuotas quedaron fuera del recorte", () => {
