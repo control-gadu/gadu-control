@@ -27,6 +27,7 @@ import {
   consultarAccesoNube,
   consultarNegociosAcceso,
   leerAccesoCache,
+  limpiarAccesoCache,
   sincronizarAcceso,
 } from "@/lib/accesoNube";
 import type { NegocioAccesoResumen } from "@/lib/negociosAcceso";
@@ -353,6 +354,22 @@ export function AccesoProvider({
       .then(({ limpiarCostoLocalNoAdmin }) => limpiarCostoLocalNoAdmin())
       .catch(() => undefined);
   }, [cargando, acceso?.userId, acceso?.rol]);
+
+  // Fase 174: cuando la cuenta queda "sin-negocio", borrar el acceso cacheado
+  // y los costos locales para que una carga offline no pinte un rol/admin de
+  // una sesión revocada.
+  React.useEffect(() => {
+    if (estado !== "sin-negocio") return;
+    void (async () => {
+      await limpiarAccesoCache();
+      try {
+        const { limpiarCostoLocalNoAdmin } = await import("@/db/syncEngine");
+        await limpiarCostoLocalNoAdmin().catch(() => undefined);
+      } catch {
+        /* sincronización de costos no disponible */
+      }
+    })();
+  }, [estado]);
 
   React.useEffect(() => {
     let cancelado = false;

@@ -739,6 +739,12 @@ export async function sincronizarAcceso(): Promise<ResultadoAcceso> {
   } else if (resultado.estado === "sin-sesion") {
     setAccesoActual(null);
     await limpiarAccesoCache();
+  } else if (resultado.estado === "sin-negocio") {
+    // La cuenta quedó sin negocio (ej. revocada/transferida): no conservar el
+    // acceso cacheado de una sesión anterior, para que una carga offline no
+    // pinte un rol/negocio ya revocado (Fase 174).
+    setAccesoActual(null);
+    await limpiarAccesoCache();
   } else {
     setAccesoActual(null);
   }
