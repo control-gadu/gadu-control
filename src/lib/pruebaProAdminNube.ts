@@ -1,5 +1,6 @@
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { normalizarContador, type ContadorPro } from "@/lib/contadorPro";
+import { parseEstadoPruebaPro } from "./pruebaProEstado.ts";
 
 /**
  * Capa SuperAdmin de la prueba Pro (Fases 162 y 163).
@@ -145,8 +146,8 @@ export async function consultarPruebaProGlobalAdmin(): Promise<ResultadoPruebaPr
       };
     }
 
-    const estado = comoObjeto(estadoRes.data);
-    if (!estado || estado.ok === false) {
+    const estado = parseEstadoPruebaPro(estadoRes.data);
+    if (!estado.ok) {
       return {
         ok: false,
         motivo: "error",
@@ -169,20 +170,18 @@ export async function consultarPruebaProGlobalAdmin(): Promise<ResultadoPruebaPr
       }
     }
 
-    const cuposPagos = numero(estado.cupos_pro_pagos);
-    const cuposRequeridos = numero(estado.cupos_pro_requeridos);
     const compuerta =
-      cuposPagos !== null && cuposRequeridos !== null
+      estado.cuposPagos !== null && estado.cuposRequeridos !== null
         ? {
-            abierta: estado.compuerta_abierta === true,
-            cuposPagos: Math.max(0, Math.trunc(cuposPagos)),
-            cuposRequeridos: Math.max(0, Math.trunc(cuposRequeridos)),
+            abierta: estado.compuertaAbierta,
+            cuposPagos: Math.max(0, Math.trunc(estado.cuposPagos)),
+            cuposRequeridos: Math.max(0, Math.trunc(estado.cuposRequeridos)),
           }
         : null;
 
     return {
       ok: true,
-      habilitada: estado.habilitada === true,
+      habilitada: estado.habilitada,
       contextoCupos,
       compuerta,
       ...(contextoError ? { contextoError } : {}),

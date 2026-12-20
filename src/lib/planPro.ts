@@ -21,6 +21,15 @@ import { formatearArs, LIMITE_ILIMITADO } from "./suscripcion.ts";
 
 export const LIMITE_PRODUCTOS_FREEMIUM = PLAN_FREEMIUM.limiteProductos;
 
+/** Tope de la Prueba Pro de 15 días (F-05 / Fase 169): 100 productos activos. */
+export const LIMITE_PRODUCTOS_PRUEBA_PRO = 100;
+
+/**
+ * Negocios Pro pago activos que deben completarse para liberar la Prueba Pro
+ * (compuerta de cupo 60, F-05 / Fase 169; umbral confirmado: >= 60).
+ */
+export const CUPOS_PRO_MINIMOS_PRUEBA = 60;
+
 export type MotivoUpgrade =
   | "productos"
   | "landing"
@@ -114,10 +123,10 @@ export function limiteProductosDe(
  * marca `planPro`. Por eso el llamador debe pasar `esPruebaPro` cuando lo sepa.
  *
  * Mientras la suscripción no resolvió no se asume el cupo pago: el fallback
- * para un estado Pro es 100 (el tope de la Prueba Pro vigente). Una vez
- * resuelta, `limiteProductosDeSuscripcion` usa el tope real (300 Pro pago o
- * 1.000 Premium). Esto impide que una Prueba Pro cree el producto 101 durante
- * la ventana de carga sin conocer aún el tope.
+ * para un estado Pro es 100 (`LIMITE_PRODUCTOS_PRUEBA_PRO`, el tope de la
+ * Prueba Pro vigente). Una vez resuelta, `limiteProductosDeSuscripcion` usa
+ * el tope real (300 Pro pago o 1.000 Premium). Esto impide que una Prueba Pro
+ * cree el producto 101 durante la ventana de carga sin conocer aún el tope.
  */
 export function limiteProductosFallback(
   planCodigo?: string | null,
@@ -125,9 +134,10 @@ export function limiteProductosFallback(
   esPruebaPro?: boolean,
 ): number {
   if (planCodigo === "premium") return 1_000;
-  if (esPruebaPro === true) return 100;
-  // Conservador: ante la duda (trial o Pro pago aún sin suscripción), 100.
-  if (planPro || planCodigo === "pro") return 100;
+  if (esPruebaPro === true) return LIMITE_PRODUCTOS_PRUEBA_PRO;
+  // Conservador: ante la duda (trial o Pro pago aún sin suscripción),
+  // el tope de la Prueba Pro vigente.
+  if (planPro || planCodigo === "pro") return LIMITE_PRODUCTOS_PRUEBA_PRO;
   return LIMITE_PRODUCTOS_FREEMIUM;
 }
 

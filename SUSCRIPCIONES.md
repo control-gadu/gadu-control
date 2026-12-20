@@ -309,24 +309,37 @@ Requiere la Fase 24 aplicada antes. Resultado esperado:
   conteos de activos/trial; se reporta en `founders_total` / `founders_activos`.
   En la UI, “Sin límite” se apoya en el valor centinela `2147483647`.
 
-## 8. Prueba Pro de 15 días (Fase 115 · F-05 Fase 169)
+## 8. Prueba Pro de 15 días (Fase 115 · F-05 Fases 169–171)
 
 La prueba es un **overlay opt-in sobre Freemium**, no un plan pago:
 
 - Se habilita **una sola vez por negocio** (`pro_trial_usado`) y no aplica a
   Founder, Pro/Premium ni a negocios con cupo o pagos previos.
 - **Compuerta de cupo 60 (F-05):** la prueba queda **pausada** hasta completar
-  los **60 cupos Pro pagos** (criterio Opción A: negocios con Pro pago activo
-  >= 60, excluyendo Founder, prueba y crédito Pro por referidos). Al llegar al
-  #61 se libera. La cuenta `f4_contar_pro_pagos_activos()` y el estado se
-  exponen en `prueba_pro_global_estado()` (`cupos_pro_pagos`,
-  `cupos_pro_requeridos`, `compuerta_abierta`). El inicio manual de SuperAdmin
-  (`admin_iniciar_prueba_pro`, origen `superadmin`) es el override auditado.
+  los **60 cupos Pro pagos** (criterio Opción A: negocios Pro pago activos
+  >= 60; con 59 bloquea y con 60 se libera, el cupo #61 ya juega el tramo
+  estándar). "Pro pago activo" exige **pago real confirmado** en
+  `suscripcion_pagos` (`tipo` alta/renovación y `estado='confirmado'`);
+  excluye activaciones manuales sin pago, Founder vigente
+  (`f4_founder_vigente()`), prueba y crédito Pro por referidos
+  (`f4_contar_pro_pagos_activos()`).
+- La compuerta se calcula una sola vez en `f4_prueba_pro_compuerta()`
+  (`cupos_pro_pagos`, `cupos_pro_requeridos`, `compuerta_abierta`) y
+  `prueba_pro_global_estado()` agrega **`disponible` = `habilitada` &&
+  `compuerta_abierta`**: es el único campo que debe mirar la oferta (los
+  consumidores TS lo normalizan con `parseEstadoPruebaPro`). El inicio manual
+  de SuperAdmin (`admin_iniciar_prueba_pro`, origen `superadmin`) es el
+  override auditado que atraviesa flag y compuerta.
+- Al iniciar, los motivos propios del negocio (`es_founder`, `ya_usado`,
+  `ya_tiene_plan`) se evalúan **antes** de `cupo_60_pendiente`.
 - **No** cambia `plan_id`, **no** consume `pro_cupos`, **no** escribe
   `precio_pactado_ars` ni mueve la billetera.
 - Durante los 15 días: catálogo hasta **100 productos** (antes 50) y landing
   publicable con los temas/diseños de Pro. El Pro pago tiene **300 productos**;
   el equipo sigue con los límites Freemium (1/1). Al vencer vuelve a **30**.
+  El tope de productos de todos los caminos (f98, pausados, panel) lo resuelve
+  un solo helper: `f4_limite_productos_negocio(uuid)` (Fase 170: Founder sin
+  tope, crédito = `planes.pro`, prueba 100, resto = límite del plan).
 - Al vencer, sin pago: vuelve a Freemium permanente sin bloquear la libreta. Los
   productos por encima de **30** se pausan (`activo=false` +
   `pausado_por_plan=true`, conservando stock, ventas y datos) y la landing se
@@ -340,8 +353,13 @@ La prueba es un **overlay opt-in sobre Freemium**, no un plan pago:
   · migración [`20270141300000_prueba_pro_15_dias.sql`](./supabase/migrations/20270141300000_prueba_pro_15_dias.sql).
   F-05: [`supabase/sql/fase169-prueba-pro-cupo60-100.sql`](./supabase/sql/fase169-prueba-pro-cupo60-100.sql)
   · migración [`20270142100000_prueba_pro_cupo60_100.sql`](./supabase/migrations/20270142100000_prueba_pro_cupo60_100.sql).
+  Refactor: [`fase170-limite-productos-negocio.sql`](./supabase/sql/fase170-limite-productos-negocio.sql)
+  · [`20270142110000_f4_limite_productos_negocio.sql`](./supabase/migrations/20270142110000_f4_limite_productos_negocio.sql)
+  · [`fase171-prueba-pro-compuerta-contrato.sql`](./supabase/sql/fase171-prueba-pro-compuerta-contrato.sql)
+  · [`20270142120000_prueba_pro_compuerta_contrato.sql`](./supabase/migrations/20270142120000_prueba_pro_compuerta_contrato.sql).
   Verificación local: [`620_prueba_pro.sql`](./supabase/tests/local/620_prueba_pro.sql)
-  · [`666_prueba_pro_cupo_60.sql`](./supabase/tests/local/666_prueba_pro_cupo_60.sql).
+  · [`666_prueba_pro_cupo_60.sql`](./supabase/tests/local/666_prueba_pro_cupo_60.sql)
+  · [`667_limite_productos_negocio.sql`](./supabase/tests/local/667_limite_productos_negocio.sql).
 
 ## 9. Revertir (entorno de prueba)
 

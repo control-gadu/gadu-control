@@ -1,16 +1,21 @@
 -- ============================================================================
--- 666_prueba_pro_cupo_60.sql — FASE 169 / F-05 · VERIFICACIÓN LOCAL
+-- 666_prueba_pro_cupo_60.sql — FASE 169 / 171 / F-05 · VERIFICACIÓN LOCAL
 -- ============================================================================
 -- SOLO .pgtest. Corre en transacción y hace ROLLBACK.
--- Requiere 20270142100000_prueba_pro_cupo60_100.sql aplicada.
+-- Requiere 20270142120000_prueba_pro_compuerta_contrato.sql aplicada.
 --
 -- Verifica:
 --   * f4_contar_pro_pagos_activos() cuenta sólo negocios Pro pago activos:
---     excluye Founder, prueba y crédito Pro por referidos.
+--     exige pago real confirmado (suscripcion_pagos alta/renovacion), excluye
+--     Founder, prueba, crédito Pro por referidos y activaciones manuales sin
+--     pago (y pagos anulados).
 --   * Con 59 Pro pago activos la compuerta está cerrada: iniciar_prueba_pro()
 --     devuelve cupo_60_pendiente y prueba_pro_global_estado() lo informa.
 --   * Con 60 Pro pago activos la compuerta se abre (el cupo #61 queda
 --     liberado) e iniciar_prueba_pro() inicia la prueba.
+--   * disponible = habilitada && compuerta_abierta (flag off => false).
+--   * Orden de gates: es_founder / ya_usado / ya_tiene_plan responden su
+--     motivo real antes de cupo_60_pendiente con la compuerta cerrada.
 --   * El override manual de SuperAdmin (admin_iniciar_prueba_pro / origen
 --     'superadmin') atraviesa la compuerta cerrada.
 --   * Prueba Pro = 100 productos: entran 100 y el 101 se rechaza.
@@ -42,8 +47,36 @@ begin
 end;
 $fn$;
 
--- Pasa un negocio recién creado a Pro pago activo y vigente.
+-- Pasa un negocio recién creado a Pro pago activo y vigente CON pago real
+-- confirmado en suscripcion_pagos (requisito Fase 171).
 create or replace function pg_temp.f666_hacer_pro_pago(
+    p_negocio uuid
+) returns void
+language plpgsql
+as $fn$
+begin
+    update public.suscripciones s
+       set plan_id = (select id from public.planes where codigo = 'pro' limit 1),
+           estado = 'activo',
+           fecha_inicio = timezone('utc'::text, now()),
+           fecha_visible_hasta = timezone('utc'::text, now()) + interval '30 days',
+           fecha_vencimiento = timezone('utc'::text, now()) + interval '30 days'
+     where s.negocio_id = p_negocio;
+
+    insert into public.suscripcion_pagos (
+        negocio_id, tipo, monto_ars, periodo_dias, desde, hasta, estado
+    ) values (
+        p_negocio, 'alta', 15000, 30,
+        timezone('utc'::text, now()),
+        timezone('utc'::text, now()) + interval '30 days',
+        'confirmado'
+    );
+end;
+$fn$;
+
+-- Pasa un negocio a Pro activo y vigente SIN pago (activación manual):
+-- no debe contar para la compuerta (Fase 171 exige pago real confirmado).
+create or replace function pg_temp.f666_hacer_pro_sin_pago(
     p_negocio uuid
 ) returns void
 language plpgsql
@@ -90,6 +123,9 @@ declare
     v_admin_mail text := 'superadmin@test.local';
     v_negocio    uuid;
     v_otro       uuid;
+    v_founder    uuid;
+    v_usado      uuid;
+    v_propago    uuid;
     v_owner      uuid;
     v_owner_mail text;
     v_res        jsonb;
@@ -135,6 +171,7 @@ begin
     v_estado := public.prueba_pro_global_estado();
     if coalesce((v_estado->>'ok')::boolean, false) is not true
        or coalesce((v_estado->>'compuerta_abierta')::boolean, true) is not false
+       or coalesce((v_estado->>'disponible')::boolean, true) is not false
        or (v_estado->>'cupos_pro_requeridos')::integer <> 60
        or (v_estado->>'cupos_pro_pagos')::integer <> 0 then
         raise exception 'prueba_pro_global_estado() no expone la compuerta cerrada: %', v_estado;
@@ -164,15 +201,16 @@ begin
     end if;
 
     -- ------------------------------------------------------------------
-    -- 2. Excluidos: Founder, prueba y crédito por referidos NO cuentan.
+    -- 2. Excluidos: Founder, prueba, crédito, activación manual sin pago
+    --    y pago anulado NO cuentan como Pro pago activo.
     -- ------------------------------------------------------------------
-    -- Founder con plan Pro (es_lifetime = true): excluido.
-    v_otro := pg_temp.f666_crear_negocio('f169-founder@test.local', 'f169-founder');
-    perform pg_temp.f666_hacer_pro_pago(v_otro);
+    -- Founder con plan Pro (es_lifetime = true) y pago confirmado: excluido.
+    v_founder := pg_temp.f666_crear_negocio('f169-founder@test.local', 'f169-founder');
+    perform pg_temp.f666_hacer_pro_pago(v_founder);
     update public.suscripciones s
        set es_lifetime = true,
            estado = 'activo'
-     where s.negocio_id = v_otro;
+     where s.negocio_id = v_founder;
 
     -- Prueba Pro vigente sobre Freemium (plan_id sigue Freemium): excluida.
     v_otro := pg_temp.f666_crear_negocio('f169-trial@test.local', 'f169-trial');
@@ -189,9 +227,28 @@ begin
            pro_credito_hasta = timezone('utc'::text, now()) + interval '10 days'
      where s.negocio_id = v_otro;
 
+    -- Activación manual: plan Pro activo y vigente pero SIN pago confirmado.
+    v_otro := pg_temp.f666_crear_negocio('f169-manual@test.local', 'f169-manual');
+    perform pg_temp.f666_hacer_pro_sin_pago(v_otro);
+
+    -- Pago anulado: existe fila en suscripcion_pagos pero NO es válido.
+    v_otro := pg_temp.f666_crear_negocio('f169-anulado@test.local', 'f169-anulado');
+    perform pg_temp.f666_hacer_pro_pago(v_otro);
+    update public.suscripcion_pagos
+       set estado = 'anulado'
+     where negocio_id = v_otro;
+
     if public.f4_contar_pro_pagos_activos() <> 0 then
-        raise exception 'Founder/prueba/crédito no deberían contar como Pro pago: %',
+        raise exception 'Founder/prueba/crédito/manual-sin-pago/anulado no deberían contar como Pro pago: %',
             public.f4_contar_pro_pagos_activos();
+    end if;
+
+    -- Orden de gates (Hallazgo F): con la compuerta cerrada (0 Pro pago),
+    -- un Founder responde es_founder, no cupo_60_pendiente.
+    v_res := public.iniciar_prueba_pro_interno(v_founder, 'manual');
+    if coalesce((v_res->>'ok')::boolean, false) is true
+       or (v_res->>'motivo') <> 'es_founder' then
+        raise exception 'Un Founder debe responder es_founder antes que cupo_60_pendiente: %', v_res;
     end if;
 
     -- ------------------------------------------------------------------
@@ -204,6 +261,7 @@ begin
         );
         perform pg_temp.f666_hacer_pro_pago(v_otro);
     end loop;
+    v_propago := v_otro;
 
     if public.f4_contar_pro_pagos_activos() <> 59 then
         raise exception 'Con 59 Pro pago activos esperaba 59, hay %',
@@ -212,6 +270,7 @@ begin
 
     v_estado := public.prueba_pro_global_estado();
     if coalesce((v_estado->>'compuerta_abierta')::boolean, true) is not false
+       or coalesce((v_estado->>'disponible')::boolean, true) is not false
        or (v_estado->>'cupos_pro_pagos')::integer <> 59 then
         raise exception 'Con 59 Pro pago la compuerta debe seguir cerrada: %', v_estado;
     end if;
@@ -220,6 +279,25 @@ begin
     if coalesce((v_res->>'ok')::boolean, false) is true
        or (v_res->>'motivo') <> 'cupo_60_pendiente' then
         raise exception 'Con 59 Pro pago activos el inicio normal debe seguir bloqueado: %', v_res;
+    end if;
+
+    -- Orden de gates (Hallazgo F): con la compuerta cerrada (59 Pro pago),
+    -- ya_usado y ya_tiene_plan responden su motivo real antes que el cupo 60.
+    v_usado := pg_temp.f666_crear_negocio('f169-usado@test.local', 'f169-usado');
+    update public.suscripciones s
+       set pro_trial_usado = true
+     where s.negocio_id = v_usado;
+
+    v_res := public.iniciar_prueba_pro_interno(v_usado, 'manual');
+    if coalesce((v_res->>'ok')::boolean, false) is true
+       or (v_res->>'motivo') <> 'ya_usado' then
+        raise exception 'Un negocio que ya usó la prueba debe responder ya_usado antes que la compuerta: %', v_res;
+    end if;
+
+    v_res := public.iniciar_prueba_pro_interno(v_propago, 'manual');
+    if coalesce((v_res->>'ok')::boolean, false) is true
+       or (v_res->>'motivo') <> 'ya_tiene_plan' then
+        raise exception 'Un Pro pago debe responder ya_tiene_plan antes que la compuerta: %', v_res;
     end if;
 
     -- ------------------------------------------------------------------
@@ -261,9 +339,25 @@ begin
     v_estado := public.prueba_pro_global_estado();
     if coalesce((v_estado->>'compuerta_abierta')::boolean, false) is not true
        or coalesce((v_estado->>'habilitada')::boolean, false) is not true
+       or coalesce((v_estado->>'disponible')::boolean, false) is not true
        or (v_estado->>'cupos_pro_pagos')::integer <> 60 then
         raise exception 'Con 60 Pro pago activos la compuerta debería estar abierta: %', v_estado;
     end if;
+
+    -- disponible = habilitada && compuerta_abierta: con el flag apagado no
+    -- se ofrece aunque la compuerta esté abierta.
+    update public.configuracion_plataforma c
+       set prueba_pro_habilitada = false
+     where c.id;
+    v_estado := public.prueba_pro_global_estado();
+    if coalesce((v_estado->>'disponible')::boolean, true) is not false
+       or coalesce((v_estado->>'compuerta_abierta')::boolean, false) is not true
+       or coalesce((v_estado->>'habilitada')::boolean, true) is not false then
+        raise exception 'Con flag apagado y compuerta abierta, disponible debe ser false: %', v_estado;
+    end if;
+    update public.configuracion_plataforma c
+       set prueba_pro_habilitada = true
+     where c.id;
 
     -- Volver al contexto del negocio candidato e iniciar la prueba normal.
     perform set_config('request.jwt.claim.sub', v_owner::text, true);
@@ -330,7 +424,7 @@ begin
             v_activos, v_pausados, v_total;
     end if;
 
-    raise notice 'TODO OK — 666 compuerta cupo 60 (59 bloquea, 60 libera, override admin, tope 100 → 101 rechazado, vence a 30)';
+    raise notice 'TODO OK — 666 compuerta cupo 60 (pago real, 59 bloquea, 60 libera, disponible, motivos propios primero, override admin, tope 100 → 101 rechazado, vence a 30)';
 end
 $qa$;
 

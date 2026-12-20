@@ -88,14 +88,23 @@ test("consultarPruebaProGlobal llama a la RPC y es fail-closed", () => {
   assert.match(pruebaNube, /cliente\.rpc\("prueba_pro_global_estado"\)/);
 
   // Sin cliente, con error de RPC, con respuesta inválida o excepción:
-  // siempre devuelve habilitada false. Solo el booleano true la enciende.
+  // siempre devuelve habilitada false. La composición flag && compuerta vive
+  // en el parser puro (Fase 171); acá sólo se consume su `disponible`.
   assert.match(
     pruebaNube,
     /if \(!cliente\) return \{ ok: false, habilitada: false \};/,
   );
   assert.match(pruebaNube, /if \(error\) \{[\s\S]*?habilitada: false,/);
-  assert.match(pruebaNube, /if \(!cuerpo \|\| cuerpo\.ok === false\) \{\s*return \{ ok: false, habilitada: false \};/);
-  assert.match(pruebaNube, /cuerpo\.habilitada === true/);
+  assert.match(
+    pruebaNube,
+    /import \{ parseEstadoPruebaPro \} from "\.\/pruebaProEstado\.ts";/,
+  );
+  assert.match(pruebaNube, /const estado = parseEstadoPruebaPro\(data\);/);
+  assert.match(
+    pruebaNube,
+    /if \(!estado\.ok\) \{\s*return \{ ok: false, habilitada: false \};/,
+  );
+  assert.match(pruebaNube, /return \{ ok: true, habilitada: estado\.disponible \};/);
   assert.match(pruebaNube, /\} catch \(fallo\) \{[\s\S]*?habilitada: false,/);
 });
 

@@ -1,5 +1,6 @@
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { getAccesoActual } from "@/lib/accesoActual";
+import { parseEstadoPruebaPro } from "./pruebaProEstado.ts";
 
 /**
  * Prueba Pro de 15 días (Fase 114).
@@ -146,13 +147,15 @@ export function terminarPruebaPro(): Promise<ResultadoPruebaPro> {
 
 /**
  * Lee el flag global de la prueba Pro (Fase 162) y la compuerta de cupo 60
- * (Fase 169).
+ * (Fases 169 y 171).
  *
- * La oferta sólo se muestra si el flag está encendido Y la compuerta abierta
- * (>= 60 negocios Pro pago activos). Fail-closed: si Supabase no está
- * configurado, la RPC todavía no existe o la respuesta es inválida (incluida
- * una respuesta previa a la Fase 169 sin `compuerta_abierta`), devuelve
- * `habilitada: false` para no ofrecer la prueba.
+ * La oferta sólo se muestra si el parser devuelve `disponible` (flag
+ * encendido Y compuerta abierta: >= 60 negocios Pro pago activos con pago
+ * confirmado). Fail-closed: si Supabase no está configurado, la RPC todavía no
+ * existe o la respuesta es inválida (incluida una respuesta previa a la
+ * Fase 169 sin `compuerta_abierta`), devuelve `habilitada: false` para no
+ * ofrecer la prueba. `habilitada` conserva el nombre del contrato que consume
+ * la página de suscripción.
  */
 export async function consultarPruebaProGlobal(): Promise<ResultadoPruebaProGlobal> {
   const cliente = getSupabaseClient();
@@ -170,17 +173,12 @@ export async function consultarPruebaProGlobal(): Promise<ResultadoPruebaProGlob
       };
     }
 
-    const cuerpo = comoObjeto(data);
-    if (!cuerpo || cuerpo.ok === false) {
+    const estado = parseEstadoPruebaPro(data);
+    if (!estado.ok) {
       return { ok: false, habilitada: false };
     }
 
-    // Solo los booleanos true habilitan; ausente o con otro tipo queda apagado.
-    return {
-      ok: true,
-      habilitada:
-        cuerpo.habilitada === true && cuerpo.compuerta_abierta === true,
-    };
+    return { ok: true, habilitada: estado.disponible };
   } catch (fallo) {
     return {
       ok: false,

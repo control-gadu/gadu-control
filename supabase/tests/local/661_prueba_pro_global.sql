@@ -172,9 +172,11 @@ begin
     end if;
 
     -- ------------------------------------------------------------------
-    -- 5b. Fase 169: abrir la compuerta de cupo 60 (60 Pro pago activos).
+    -- 5b. Fase 169 / 171: abrir la compuerta de cupo 60 (60 Pro pago activos).
     --     El alta de cada negocio crea su suscripción; luego se pasa a Pro
-    --     pago activo y vigente. Todo dentro de la transacción con ROLLBACK.
+    --     pago activo y vigente y se le registra un pago real confirmado en
+    --     suscripcion_pagos (Fase 171: sin pago no cuenta). Todo dentro de
+    --     la transacción con ROLLBACK.
     -- ------------------------------------------------------------------
     for v_i in 1..60 loop
         v_otro_usuario := gen_random_uuid();
@@ -192,6 +194,15 @@ begin
                fecha_visible_hasta = timezone('utc'::text, now()) + interval '30 days',
                fecha_vencimiento = timezone('utc'::text, now()) + interval '30 days'
          where s.negocio_id = v_otro;
+
+        insert into public.suscripcion_pagos (
+            negocio_id, tipo, monto_ars, periodo_dias, desde, hasta, estado
+        ) values (
+            v_otro, 'alta', 15000, 30,
+            timezone('utc'::text, now()),
+            timezone('utc'::text, now()) + interval '30 days',
+            'confirmado'
+        );
     end loop;
 
     if public.f4_contar_pro_pagos_activos() < 60 then

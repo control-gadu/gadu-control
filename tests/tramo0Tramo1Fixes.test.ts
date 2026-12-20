@@ -75,15 +75,12 @@ test("F-01: las definiciones finales de planes/cobros exigen AAL2 antes de opera
 });
 
 test("F-02: f98 y F19 resuelven el negocio efectivo antes de validar", () => {
-  // f98 se vuelve a definir en la Fase 169 (prueba Pro 100) conservando la
-  // resolución del tenant; F19 mantiene su última definición en la 166.
-  const esperado: ReadonlyArray<[string, string]> = [
-    ["f98_limite_productos_plan", "20270142100000_prueba_pro_cupo60_100.sql"],
-    ["f19_proteger_costo_producto", "20270142070000_tramo1_productos_tenant_estado.sql"],
-  ];
-  for (const [nombre, archivo] of esperado) {
+  // No se fija el archivo: `ultimaDefinicion` ya toma la última redefinición
+  // (F-05 y la Fase 170 volvieron a definir f98). El fix debe sobrevivir a
+  // cualquier migración posterior que redefina la función.
+  for (const nombre of ["f98_limite_productos_plan", "f19_proteger_costo_producto"]) {
     const definicion = ultimaDefinicion(nombre);
-    assert.equal(definicion.archivo, archivo);
+    assert.ok(definicion.archivo.endsWith(".sql"));
     assert.match(
       definicion.cuerpo,
       /if new\.negocio_id is null then\s+new\.negocio_id := public\.negocio_actual\(\);\s+end if;/,
@@ -117,21 +114,19 @@ test("F-11: reactivar miembro valida cupo y excluye al target", () => {
   assert.match(definicion.cuerpo, /if v_usados >= v_limite then/);
 });
 
-test("F-13: los tres caminos de pausados incluyen crédito Pro 300", () => {
+test("F-13: los tres caminos de pausados delegan en el resolvedor (crédito Pro incluido)", () => {
   const mis = ultimaDefinicion("mis_productos_pausados");
   const reactivar = ultimaDefinicion("reactivar_producto_pausado");
   const limpiar = ultimaDefinicion("limpiar_excedentes_productos");
-  // La Fase 169 (prueba Pro 100) los redefine conservando el crédito Pro 300.
-  const archivo = "20270142100000_prueba_pro_cupo60_100.sql";
-  assert.equal(mis.archivo, archivo);
-  assert.equal(reactivar.archivo, archivo);
-  assert.equal(limpiar.archivo, archivo);
-  assert.match(mis.cuerpo, /f4_credito_pro_activo\(v_negocio\)(?:\)|\s+then 300)/);
-  assert.match(reactivar.cuerpo, /f4_credito_pro_activo\(v_negocio\)(?:\)|\s+then 300)/);
-  assert.match(limpiar.cuerpo, /f4_credito_pro_activo\(p_negocio_id\)(?:\)|\s+then 300)/);
-  assert.match(mis.cuerpo, /then 300/);
-  assert.match(reactivar.cuerpo, /then 300/);
-  assert.match(limpiar.cuerpo, /then 300/);
+  const helper = ultimaDefinicion("f4_limite_productos_negocio");
+  // Fase 170: los tres caminos usan el resolvedor único; el crédito Pro 300
+  // (fallback) y la prueba 100 viven en el helper.
+  assert.match(mis.cuerpo, /f4_limite_productos_negocio\(v_negocio\)/);
+  assert.match(reactivar.cuerpo, /f4_limite_productos_negocio\(v_negocio\)/);
+  assert.match(limpiar.cuerpo, /f4_limite_productos_negocio\(p_negocio_id\)/);
+  assert.match(helper.cuerpo, /f4_credito_pro_activo\(p_negocio_id\)/);
+  assert.match(helper.cuerpo, /, 300\)/);
+  assert.match(helper.cuerpo, /es_prueba_pro_activa\(p_negocio_id\) then 100/);
 });
 
 test("F-14: el switch global valida el motivo en servidor antes de cambiar", () => {

@@ -77,10 +77,11 @@ begin
        set prueba_pro_habilitada = true
      where id;
 
-    -- Fase 169 / F-05: la compuerta de cupo 60 exige >= 60 negocios Pro pago
-    -- activos. El alta de cada negocio crea su suscripción; luego se pasa a
-    -- Pro pago activo y vigente (sin cupo, sin pagos: sólo el conteo de la
-    -- compuerta). Todo queda dentro de la transacción que hace ROLLBACK.
+    -- Fase 169 / 171 / F-05: la compuerta de cupo 60 exige >= 60 negocios Pro
+    -- pago activos. El alta de cada negocio crea su suscripción; luego se pasa
+    -- a Pro pago activo y vigente y se le registra un pago real confirmado en
+    -- suscripcion_pagos (la Fase 171 exige pago real, no activaciones sin
+    -- pago). Todo queda dentro de la transacción que hace ROLLBACK.
     for v_i in 1..60 loop
         v_otro_usuario := gen_random_uuid();
         insert into auth.users (id, email)
@@ -97,6 +98,15 @@ begin
                fecha_visible_hasta = timezone('utc'::text, now()) + interval '30 days',
                fecha_vencimiento = timezone('utc'::text, now()) + interval '30 days'
          where s.negocio_id = v_otro_negocio;
+
+        insert into public.suscripcion_pagos (
+            negocio_id, tipo, monto_ars, periodo_dias, desde, hasta, estado
+        ) values (
+            v_otro_negocio, 'alta', 15000, 30,
+            timezone('utc'::text, now()),
+            timezone('utc'::text, now()) + interval '30 days',
+            'confirmado'
+        );
     end loop;
 
     if public.f4_contar_pro_pagos_activos() < 60 then

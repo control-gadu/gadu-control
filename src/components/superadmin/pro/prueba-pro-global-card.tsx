@@ -11,6 +11,10 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { formatearArs } from "@/lib/suscripcion";
 import {
+  CUPOS_PRO_MINIMOS_PRUEBA,
+  LIMITE_PRODUCTOS_PRUEBA_PRO,
+} from "@/lib/planPro";
+import {
   guardarPruebaProGlobalAdmin,
   MOTIVO_MAX,
   type ResultadoPruebaProGlobalAdmin,
@@ -25,7 +29,9 @@ import { cn } from "@/lib/utils";
  * ayuda para decidir, no un disparador automático.
  */
 
-const CUPOS_CON_DESCUENTO = 60;
+// Cupos con descuento de lanzamiento (precio), distinto de la compuerta de
+// cupos Pro pagos que libera la Prueba Pro (CUPOS_PRO_MINIMOS_PRUEBA = 60).
+const CUPOS_DESCUENTO_LANZAMIENTO = 60;
 
 export function PruebaProGlobalCard({
   estado,
@@ -95,7 +101,7 @@ export function PruebaProGlobalCard({
 
   const contextoCupos = estado.contextoCupos ?? null;
   const faltanDescuento = contextoCupos
-    ? Math.max(0, CUPOS_CON_DESCUENTO - contextoCupos.cuposAsignados)
+    ? Math.max(0, CUPOS_DESCUENTO_LANZAMIENTO - contextoCupos.cuposAsignados)
     : 0;
 
   const guardar = () => {
@@ -181,8 +187,9 @@ export function PruebaProGlobalCard({
             </h2>
             <p className="mt-0.5 text-sm text-ink-3">
               Habilita o apaga la prueba para todos los negocios elegibles. El
-              cambio se aplica al guardar con un motivo. La prueba Pro da 100
-              productos; el Pro pago tiene 300 y al vencer se vuelve a 30.
+              cambio se aplica al guardar con un motivo. La prueba Pro da{" "}
+              {LIMITE_PRODUCTOS_PRUEBA_PRO} productos; el Pro pago tiene 300 y
+              al vencer se vuelve a 30.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -201,9 +208,9 @@ export function PruebaProGlobalCard({
           <p>
             Apagar el flag no corta las pruebas ya activas: sólo impide iniciar
             pruebas nuevas. Las pruebas vigentes conservan su fecha de fin.
-            Además, la compuerta de cupo 60 mantiene la prueba pausada hasta
-            completar los 60 cupos Pro pago activos (excluye Founder, prueba y
-            crédito por referidos).
+            Además, la compuerta de cupo {CUPOS_PRO_MINIMOS_PRUEBA} mantiene la
+            prueba pausada hasta completar los {CUPOS_PRO_MINIMOS_PRUEBA} cupos
+            Pro pago activos (excluye Founder, prueba y crédito por referidos).
           </p>
         </div>
 
@@ -224,9 +231,9 @@ export function PruebaProGlobalCard({
             </p>
             <p className="mt-0.5">
               {estado.compuerta.abierta
-                ? "La prueba ya se puede ofrecer si el flag está encendido. Al llegar a los 60 cupos Pro pagos se libera la prueba de 15 días (una sola vez por negocio)."
-                : "Mientras no se completen los 60 cupos Pro pagos, la prueba queda pausada aunque el flag esté encendido. Solo el inicio manual de SuperAdmin puede otorgarla."}{" "}
-              Prueba Pro = 100 productos · Pro pago = 300 · al vencer vuelve a 30.
+                ? `La prueba ya se puede ofrecer si el flag está encendido. Al llegar a los ${CUPOS_PRO_MINIMOS_PRUEBA} cupos Pro pagos se libera la prueba de 15 días (una sola vez por negocio).`
+                : `Mientras no se completen los ${CUPOS_PRO_MINIMOS_PRUEBA} cupos Pro pagos, la prueba queda pausada aunque el flag esté encendido. Solo el inicio manual de SuperAdmin puede otorgarla.`}{" "}
+              Prueba Pro = {LIMITE_PRODUCTOS_PRUEBA_PRO} productos · Pro pago = 300 · al vencer vuelve a 30.
             </p>
           </div>
         ) : null}
@@ -352,8 +359,8 @@ export function PruebaProGlobalCard({
 
             <p className="text-xs text-ink-2">
               {faltanDescuento > 0
-                ? `Faltan ${faltanDescuento} cupos con descuento para completar los ${CUPOS_CON_DESCUENTO}.`
-                : `Los ${CUPOS_CON_DESCUENTO} cupos con descuento ya están cubiertos.`}{" "}
+                ? `Faltan ${faltanDescuento} cupos con descuento para completar los ${CUPOS_DESCUENTO_LANZAMIENTO}.`
+                : `Los ${CUPOS_DESCUENTO_LANZAMIENTO} cupos con descuento ya están cubiertos.`}{" "}
               {contextoCupos.tramo >= 4
                 ? `El próximo cupo ya juega el tramo estándar (${contextoCupos.tramoEtiqueta}) de ${formatearArs(contextoCupos.precioArs)}/mes.`
                 : `El próximo cupo cuesta ${formatearArs(contextoCupos.precioArs)}/mes.`}

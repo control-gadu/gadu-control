@@ -49,12 +49,12 @@ test("la tarjeta tiene switch, estado actual, aviso de pruebas activas y context
   assert.match(tarjeta, /aria-checked=\{deseada\}/);
   assert.match(tarjeta, /Estado actual/);
   assert.match(tarjeta, /no corta las pruebas ya activas/);
-  assert.match(tarjeta, /CUPOS_CON_DESCUENTO\s*=\s*60/);
+  assert.match(tarjeta, /CUPOS_DESCUENTO_LANZAMIENTO\s*=\s*60/);
   assert.match(tarjeta, /contextoCupos\.cuposAsignados/);
   assert.match(tarjeta, /contextoCupos\.siguienteCupo/);
   assert.match(tarjeta, /contextoCupos\.tramoEtiqueta/);
   assert.match(tarjeta, /contextoCupos\.precioArs/);
-  assert.match(tarjeta, /60 cupos con descuento|Los \$\{CUPOS_CON_DESCUENTO\} cupos con descuento/);
+  assert.match(tarjeta, /60 cupos con descuento|Los \$\{CUPOS_DESCUENTO_LANZAMIENTO\} cupos con descuento/);
   assert.match(tarjeta, /prueba nunca se enciende sola/i);
 });
 

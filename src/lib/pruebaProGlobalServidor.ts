@@ -2,17 +2,20 @@ import { unstable_cache } from "next/cache";
 
 import { conTimeoutPublico } from "./cacheRpcPublica.ts";
 import { PRUEBA_PRO_LANDING_REVALIDATE_SECONDS } from "./landingCacheConfig.ts";
+import { parseEstadoPruebaPro } from "./pruebaProEstado.ts";
 import { getSupabasePublico } from "@/lib/supabase/publico";
 
 /**
  * Lectura pública del flag global de la prueba Pro para la landing (Fase 164)
- * y de la compuerta de cupo 60 (Fase 169).
+ * y de la compuerta de cupo 60 (Fases 169 y 171).
  *
  * Usa la anon key y `prueba_pro_global_estado()` (sólo devuelve booleanos y
  * conteos agregados, sin PII). Fail-closed: si Supabase no está configurado,
  * la RPC no existe, no hay permiso anon, falla la red o la respuesta no es
- * exactamente `{ ok: true, habilitada: true, compuerta_abierta: true }`,
- * devuelve `false` para no ofrecer la prueba.
+ * válida, el parser devuelve `disponible: false` y no se ofrece la prueba.
+ *
+ * La composición flag && compuerta vive en `parseEstadoPruebaPro` (un solo
+ * lugar; ver `pruebaProEstado.ts`).
  *
  * Cache server-side de 1 minuto: un cambio del switch en SuperAdmin llega a la
  * landing con atraso acotado y sin golpear Supabase en cada visita.
@@ -27,11 +30,7 @@ export async function leerPruebaProHabilitada(): Promise<boolean> {
     );
     if (error) return false;
 
-    const fila = Array.isArray(data) ? data[0] : data;
-    if (!fila || typeof fila !== "object") return false;
-    const cuerpo = fila as Record<string, unknown>;
-
-    return cuerpo.ok === true && cuerpo.habilitada === true && cuerpo.compuerta_abierta === true;
+    return parseEstadoPruebaPro(data).disponible;
   } catch {
     return false;
   }

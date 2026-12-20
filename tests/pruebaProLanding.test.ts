@@ -30,7 +30,12 @@ test("el lector de landing usa la RPC pública con timeout y es fail-closed", ()
   assert.match(servidor, /conTimeoutPublico/);
   assert.match(servidor, /if \(!cliente\) return false;/);
   assert.match(servidor, /if \(error\) return false;/);
-  assert.match(servidor, /cuerpo\.ok === true && cuerpo\.habilitada === true/);
+  // Fase 171: la composición flag && compuerta vive en el parser puro.
+  assert.match(servidor, /parseEstadoPruebaPro\(data\)\.disponible/);
+  assert.match(
+    servidor,
+    /import \{ parseEstadoPruebaPro \} from "\.\/pruebaProEstado\.ts";/,
+  );
   assert.match(servidor, /\} catch \{\s*return false;\s*\}/);
   assert.match(servidor, /unstable_cache/);
   assert.match(cacheConfig, /PRUEBA_PRO_LANDING_REVALIDATE_SECONDS = 60/);
