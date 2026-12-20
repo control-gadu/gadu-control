@@ -1595,7 +1595,7 @@ export default function NuevaVentaPage() {
 
                       return (
                         <li key={producto.id} className="ledger-row">
-                          <div className="flex w-full min-w-0 items-center justify-between gap-3 px-3 py-2.5">
+                          <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-3 px-3 py-2.5">
                             <div className="shrink-0">
                               <Monograma nombre={producto.nombre} size={38} />
                             </div>
@@ -1653,7 +1653,7 @@ export default function NuevaVentaPage() {
                                 {enCarrito}
                               </Badge>
                             ) : null}
-                            <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                            <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-1.5 sm:w-auto sm:shrink-0">
                               <Button
                                 size="sm"
                                 variant={enCarrito > 0 ? "outline" : "primary"}
@@ -1738,7 +1738,7 @@ export default function NuevaVentaPage() {
                                 </p>
                               ) : null}
                             </div>
-                            <div className="flex shrink-0 items-center gap-1.5">
+                            <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-1.5 sm:w-auto sm:shrink-0">
                               <Button
                                 type="button"
                                 size="sm"
@@ -1839,7 +1839,7 @@ export default function NuevaVentaPage() {
                                 </Button>
                               </div>
                               <span
-                                className="min-w-0 flex-1 whitespace-nowrap text-right font-semibold text-ink tabular sm:w-24 sm:flex-none"
+                                className="min-w-0 flex-1 truncate text-right font-semibold text-ink tabular sm:w-24 sm:flex-none"
                                 title={formatMoney(item.precioUnitario * item.cantidad)}
                               >
                                 {formatMoney(item.precioUnitario * item.cantidad)}
