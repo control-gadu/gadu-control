@@ -150,6 +150,20 @@ function formatearVencimientoReserva(iso: string): string {
   return `${dia}/${mes} ${horas}:${minutos}`;
 }
 
+/** Diagnóstico de latencia: marks best-effort en confirmarVenta (sin PII). */
+function marcarVenta(nombre: string): void {
+  try {
+    if (
+      typeof performance !== "undefined" &&
+      typeof performance.mark === "function"
+    ) {
+      performance.mark(nombre);
+    }
+  } catch {
+    /* best-effort: nunca debe romper la venta */
+  }
+}
+
 export default function NuevaVentaPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -1062,6 +1076,7 @@ export default function NuevaVentaPage() {
   const confirmarVenta = async () => {
     if (!puedeConfirmar || enviando) return;
 
+    marcarVenta("venta:confirmar:inicio");
     setEnviando(true);
     try {
       const conceptos = esPrestamo
@@ -1102,6 +1117,7 @@ export default function NuevaVentaPage() {
         origenRef,
         userId: acceso?.userId ?? undefined,
       });
+      marcarVenta("venta:local:fin");
 
       // Las reservas marcadas "usar en la venta" pasan a convertidas: la venta
       // ya descontó el stock real y, si siguieran vigentes, se descontarían
@@ -1128,6 +1144,7 @@ export default function NuevaVentaPage() {
         }
         setReservasEnVenta([]);
       }
+      marcarVenta("venta:reservas:fin");
 
       toast({
         title: esPrestamo ? "Préstamo registrado" : "Venta registrada",
@@ -1159,6 +1176,7 @@ export default function NuevaVentaPage() {
         })),
       };
 
+      marcarVenta("venta:recibo:set");
       setReciboVenta(datosBoleta);
     } catch (error) {
       const mensaje = mensajeDeError(error);

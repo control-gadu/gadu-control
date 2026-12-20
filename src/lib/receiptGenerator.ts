@@ -22,6 +22,23 @@ import {
 import { MARCA_AGUA } from "@/lib/marcaAgua";
 import { escalaParaCaptura } from "@/lib/receiptEscala";
 
+/**
+ * Marca de rendimiento best-effort para diagnosticar la latencia del recibo.
+ * No falla en SSR ni si `performance.mark` no está disponible.
+ */
+function marcarRecibo(nombre: string): void {
+  try {
+    if (
+      typeof performance !== "undefined" &&
+      typeof performance.mark === "function"
+    ) {
+      performance.mark(nombre);
+    }
+  } catch {
+    /* diagnóstico best-effort: nunca debe romper el comprobante */
+  }
+}
+
 /** Identidad del negocio activo (Fase 5), si hay sesión resuelta. */
 function identidadDelNegocio() {
   const acceso = getAccesoActual();
@@ -744,16 +761,14 @@ export async function generarImagenRecibo(
     throw new Error("El comprobante solo se puede generar en el navegador.");
   }
 
+  marcarRecibo("recibo:inicio");
+
   // Identidad del negocio: nombre, teléfono y logo salen del negocio activo.
   data = conIdentidadDelNegocio(data);
 
   // Se lee en el momento de generar: si la persona cambió el tema, la tarjeta
   // sale con el papel, la tinta y el acento del tema activo.
   const paleta = leerPaletaRecibo();
-
-  // Aseguramos que las fuentes del sistema estén resueltas, pero con techo:
-  // una fuente remota colgada no debe bloquear el comprobante.
-  await esperarFuentes(1_200);
 
   // Contenedor fuera del flujo y del viewport, pero con ancho definido.
   const contenedor = document.createElement("div");
@@ -776,17 +791,22 @@ export async function generarImagenRecibo(
       throw new Error("No se pudo construir el comprobante (nodo raíz ausente).");
     }
 
-    // La foto de perfil se usa como background-image: hay que intentar
-    // decodificarla antes de capturar, pero sin esperar indefinidamente.
-    if (
-      data.negocioFoto &&
-      /^(data:image\/|https?:\/\/)/i.test(data.negocioFoto)
-    ) {
-      await esperarImagen(data.negocioFoto, 2_500);
-    }
-
-    // Cualquier otra <img> del comprobante también debe estar lista, con techo.
-    await esperarImagenesDelNodo(nodo, 2_000);
+    // Fase 173: las esperas (fuentes, logo y <img> del nodo) corren EN
+    // PARALELO: el techo total pasa de la suma (~5,7 s) al máximo (~2,5 s).
+    // Las tres se siguen esperando antes de capturar; no se baja ningún techo.
+    await Promise.all([
+      // Aseguramos que las fuentes del sistema estén resueltas, pero con
+      // techo: una fuente remota colgada no debe bloquear el comprobante.
+      esperarFuentes(1_200),
+      // La foto de perfil se usa como background-image: hay que intentar
+      // decodificarla antes de capturar, pero sin esperar indefinidamente.
+      data.negocioFoto && /^(data:image\/|https?:\/\/)/i.test(data.negocioFoto)
+        ? esperarImagen(data.negocioFoto, 2_500)
+        : Promise.resolve(),
+      // Cualquier otra <img> del comprobante también debe estar lista, con techo.
+      esperarImagenesDelNodo(nodo, 2_000),
+    ]);
+    marcarRecibo("recibo:esperas:fin");
 
     // Fuerza layout sincrónico antes de medir.
     const ancho = Math.max(nodo.scrollWidth, ANCHO);
@@ -816,12 +836,14 @@ export async function generarImagenRecibo(
         `El comprobante se generó vacío (${canvas?.width ?? 0}×${canvas?.height ?? 0}px).`
       );
     }
+    marcarRecibo("recibo:html2canvas:fin");
 
     const blob = await new Promise<Blob | null>((resolve) => {
       canvas.toBlob((resultado) => resolve(resultado), "image/png");
     });
 
     if (!blob) throw new Error("No pudimos convertir el comprobante a imagen PNG.");
+    marcarRecibo("recibo:blob:fin");
     // Log de diagnóstico útil para QA sin exponer datos sensibles.
     if (process.env.NODE_ENV !== "production") {
       console.info("[receipt] generado", {

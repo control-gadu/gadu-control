@@ -27,6 +27,33 @@ import {
 import { useSettings } from "@/hooks/useData";
 import { useAcceso } from "@/components/auth/AccesoProvider";
 
+/** Diagnóstico de latencia del comprobante: marks best-effort, sin PII. */
+function marcarModal(nombre: string): void {
+  try {
+    if (
+      typeof performance !== "undefined" &&
+      typeof performance.mark === "function"
+    ) {
+      performance.mark(nombre);
+    }
+  } catch {
+    /* best-effort: nunca debe romper la generación */
+  }
+}
+
+function medirModal(nombre: string, desde: string, hasta: string): void {
+  try {
+    if (
+      typeof performance !== "undefined" &&
+      typeof performance.measure === "function"
+    ) {
+      performance.measure(nombre, desde, hasta);
+    }
+  } catch {
+    /* best-effort */
+  }
+}
+
 export type ReciboConTipo = ReciboData & { tipo: TipoComprobante };
 
 interface ReciboPreviewModalProps {
@@ -143,6 +170,7 @@ export function ReciboPreviewModal({
   const generarCon = useCallback(
     async (datos: ReciboConTipo) => {
       const solicitud = ++solicitudRef.current;
+      marcarModal("recibo:modal:inicio");
       setGenerando(true);
       setError(null);
       try {
@@ -154,6 +182,8 @@ export function ReciboPreviewModal({
         // Si mientras tanto se pidió otro tema, ignoramos este resultado.
         if (solicitud !== solicitudRef.current) return;
         setBlob(resultado);
+        marcarModal("recibo:blob:listo");
+        medirModal("recibo:total", "recibo:modal:inicio", "recibo:blob:listo");
         onReciboGenerado?.(resultado);
       } catch (e: unknown) {
         if (solicitud !== solicitudRef.current) return;
