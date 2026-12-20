@@ -668,6 +668,69 @@ export default function NuevaVentaPage() {
     setPaso(clienteId ? 2 : 1);
   };
 
+  // Fase 172 / WhatsApp: aplica al carrito los productos detectados al pegar
+  // un mensaje. Ya vienen emparejados por la UI contra el catálogo; acá se
+  // validan contra el catálogo vivo (stock/tope) y se fusionan con el carrito.
+  const aplicarProductosDetectados = (
+    detectados: ReadonlyArray<{ productoId: string; cantidad: number }>,
+  ) => {
+    const agregar: ItemCarrito[] = [];
+    for (const detectado of detectados) {
+      const producto = productoPorId.get(detectado.productoId);
+      if (!producto) continue;
+      const stock = Math.max(0, Math.trunc(Number(producto.stock_actual) || 0));
+      if (stock <= 0) continue;
+      const cantidad = Math.min(
+        Math.max(1, Math.trunc(Number(detectado.cantidad) || 1)),
+        stock,
+        99,
+      );
+      agregar.push({
+        productoId: producto.id,
+        nombre: producto.nombre,
+        precioUnitario: precioOfertaDe(producto) ?? precioParaVenta(producto),
+        cantidad,
+      });
+    }
+
+    if (agregar.length === 0) {
+      toast({
+        title: "No hay productos para aplicar",
+        description:
+          "Los productos detectados no están en tu catálogo o no tienen stock visible.",
+        tone: "info",
+      });
+      return;
+    }
+
+    const porId = new Map(agregar.map((item) => [item.productoId, item]));
+    setItems((previos) => {
+      const mapa = new Map(previos.map((item) => [item.productoId, item]));
+      for (const [id, item] of porId) {
+        const existente = mapa.get(id);
+        if (existente) {
+          mapa.set(id, {
+            ...existente,
+            cantidad: Math.min(99, existente.cantidad + item.cantidad),
+          });
+        } else {
+          mapa.set(id, item);
+        }
+      }
+      return Array.from(mapa.values()).slice(0, 20);
+    });
+    setRevisionPendiente(false);
+    setPaso(clienteId ? 2 : 1);
+    toast({
+      title:
+        agregar.length === 1
+          ? "Producto aplicado al pedido"
+          : `${agregar.length} productos aplicados al pedido`,
+      description: "Revisá las cantidades y continuá con la venta.",
+      tone: "success",
+    });
+  };
+
   const descartarRevisionPrecarga = () => {
     setRevisionPendiente(false);
     setReservasEnVenta([]);
@@ -1297,9 +1360,11 @@ export default function NuevaVentaPage() {
 
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         <div className="min-w-0 space-y-4">
-          {paso === 1 && items.length > 0 && !clienteId ? (
+          {paso === 1 && !clienteId ? (
             <ClienteDelPedido
               clientes={clientes}
+              productos={productosParaVenta}
+              onAplicarProductos={aplicarProductosDetectados}
               onClienteListo={(cliente: Cliente) => {
                 setClienteId(cliente.id);
                 setBuscarCliente("");

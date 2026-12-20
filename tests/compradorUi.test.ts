@@ -56,3 +56,17 @@ test("el panel avisa extracción parcial y acota el mensaje pegado", () => {
   assert.match(panel, /role="status"/);
   assert.match(panel, /aria-live="polite"/);
 });
+
+test("el panel detecta productos del mensaje: lista editable y botón explícito para aplicarlos", () => {
+  assert.match(panel, /parsearProductosWhatsApp/);
+  assert.match(panel, /emparejarProductosDetectados/);
+  assert.match(panel, /Productos detectados en el mensaje/);
+  assert.match(panel, /Aplicar productos al pedido/);
+  assert.match(panel, /cambiarCantidadDetectada/);
+  assert.match(panel, /type="number"/);
+  assert.match(panel, /onAplicarProductos/);
+  // La página conecta el catálogo vivo y aplica lo detectado al carrito.
+  assert.match(venta, /productos=\{productosParaVenta\}/);
+  assert.match(venta, /onAplicarProductos=\{aplicarProductosDetectados\}/);
+  assert.match(venta, /const aplicarProductosDetectados = \(/);
+});

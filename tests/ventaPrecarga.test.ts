@@ -10,6 +10,7 @@ import {
   planificarCargaRevisionPrecarga,
   type ProductoRevision,
 } from "../src/lib/ventaPrecarga.ts";
+import { urlVenta } from "../src/lib/catalogo.ts";
 import {
   stockVisible,
   type ReservaEncargo,
@@ -602,4 +603,90 @@ test("R4-B1: un producto sin campo ubicacion sigue funcionando (null en la fila)
   });
   assert.equal(revision.lineas[0]?.ubicacion, null);
   assert.equal(revision.lineas[0]?.estado, "ok");
+});
+
+/* -------------------------------------------------------------------------- */
+/* Fase 172 — enlace de WhatsApp con 3 productos (con variantes en el nombre)  */
+/* -------------------------------------------------------------------------- */
+
+test("3 productos con variantes: link → revisión previa completa → Ir a la venta", () => {
+  const productos = [
+    productoRevision({
+      id: UUID_A,
+      nombre: "Remera roja talle S",
+      stock_actual: 4,
+      precio_venta: 5000,
+    }),
+    productoRevision({
+      id: UUID_B,
+      nombre: "Remera azul talle M",
+      stock_actual: 2,
+      precio_venta: 5000,
+    }),
+    productoRevision({
+      id: UUID_C,
+      nombre: "Aritos dorados",
+      stock_actual: 10,
+      precio_venta: 2000,
+    }),
+  ];
+
+  const pedido = [
+    { productoId: UUID_A, cantidad: 1 },
+    { productoId: UUID_B, cantidad: 2 },
+    { productoId: UUID_C, cantidad: 3 },
+  ];
+
+  // Mismo armado que usa la consulta del catálogo ("Para cargar la venta:").
+  const link = urlVenta({ items: pedido, referido: "vendedora-1" });
+  assert.match(link, /^\/ventas\/nueva\?/);
+  const query = link.split("?")[1] ?? "";
+  const params = new URLSearchParams(query);
+  assert.equal(params.get("ref"), "vendedora-1");
+  const itemsParam = params.get("items");
+  assert.ok(itemsParam);
+  const parseo = parsearItemsPrecarga(itemsParam);
+  assert.equal(parseo.items.length, 3);
+  assert.equal(parseo.descartados, 0);
+
+  // La revisión previa muestra los 3 (nombre, cantidad pedida y aplicable,
+  // precio y subtotal) y el total estimado del lote completo.
+  const revision = armarRevisionPrecarga({
+    items: itemsParam,
+    productos,
+    ahora: AHORA,
+  });
+  assert.equal(revision.lineas.length, 3);
+  assert.deepEqual(
+    revision.lineas.map((l) => [l.nombre, l.cantidadPedida, l.cantidadAplicable]),
+    [
+      ["Remera roja talle S", 1, 1],
+      ["Remera azul talle M", 2, 2],
+      ["Aritos dorados", 3, 3],
+    ],
+  );
+  assert.deepEqual(revision.totales, {
+    lineas: 3,
+    conAviso: 0,
+    unidadesPedidas: 6,
+    unidadesAplicables: 6,
+    subtotal: 21000,
+  });
+  assert.equal(revision.hayParaCargar, true);
+
+  // "Ir a la venta" transfiere el lote completo (los 3 ítems) al carrito.
+  const plan = planificarCargaRevisionPrecarga({
+    lineas: revision.lineas,
+    reservas: [],
+    ahora: AHORA,
+  });
+  assert.deepEqual(
+    plan.items.map((i) => [i.productoId, i.cantidad]),
+    [
+      [UUID_A, 1],
+      [UUID_B, 2],
+      [UUID_C, 3],
+    ],
+  );
+  assert.deepEqual(plan.reservasEnVenta, []);
 });

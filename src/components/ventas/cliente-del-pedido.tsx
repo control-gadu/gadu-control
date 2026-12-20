@@ -19,15 +19,33 @@ import {
   tieneDatosComprador,
   type DatosComprador,
 } from "@/lib/comprador";
+import {
+  emparejarProductosDetectados,
+  parsearProductosWhatsApp,
+  type ProductoDetectadoWhatsApp,
+} from "@/lib/ventaWhatsApp";
 import { formatPhone } from "@/lib/format";
 import type { Cliente } from "@/types/models";
+
+export interface ProductoDetectablePedido {
+  id: string;
+  nombre: string;
+}
 
 export interface ClienteDelPedidoProps {
   /** Clientes visibles para el rol actual (la revendedora sólo ve los suyos). */
   clientes: readonly Cliente[];
   /** Se llama con el cliente elegido o recién creado. */
   onClienteListo: (cliente: Cliente) => void;
+  /** Catálogo visible para emparejar los productos que aparezcan en el mensaje. */
+  productos?: readonly ProductoDetectablePedido[];
+  /** Aplica al pedido los productos detectados que coincidieron con el catálogo. */
+  onAplicarProductos?: (
+    items: Array<{ productoId: string; nombre: string; cantidad: number }>,
+  ) => void;
 }
+
+const SIN_PRODUCTOS: readonly ProductoDetectablePedido[] = [];
 
 const ID_PREFIJO = "cliente-del-pedido";
 
@@ -43,6 +61,8 @@ const ID_PREFIJO = "cliente-del-pedido";
 export function ClienteDelPedido({
   clientes,
   onClienteListo,
+  productos = SIN_PRODUCTOS,
+  onAplicarProductos,
 }: ClienteDelPedidoProps) {
   const { toast } = useToast();
   const { abrirAviso, bloqueado } = useSuscripcion();
@@ -51,10 +71,17 @@ export function ClienteDelPedido({
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const [notaExtraccion, setNotaExtraccion] = useState("");
+  const [productosDetectados, setProductosDetectados] = useState<
+    ProductoDetectadoWhatsApp[]
+  >([]);
 
   const coincidencias = useMemo(
     () => buscarClientesSimilares(clientes, datos),
     [clientes, datos],
+  );
+  const emparejamiento = useMemo(
+    () => emparejarProductosDetectados(productosDetectados, productos),
+    [productosDetectados, productos],
   );
   const nombre = nombreCompletoComprador(datos);
   const hayDatos = tieneDatosComprador(datos);
@@ -62,16 +89,32 @@ export function ClienteDelPedido({
 
   const extraerDelMensaje = (texto: string) => {
     const encontrados = parsearDatosComprador(texto);
-    if (!tieneDatosComprador(encontrados)) {
+    const detectados = parsearProductosWhatsApp(texto);
+    setProductosDetectados(detectados);
+
+    if (!tieneDatosComprador(encontrados) && detectados.length === 0) {
       setNotaExtraccion("");
       toast({
         title: "No encontramos datos del comprador",
         description:
-          "El mensaje tiene que incluir líneas como “Nombre:”, “Apellido:” y “WhatsApp:”.",
+          "El mensaje tiene que incluir líneas como “Nombre:”, “Apellido:” y “WhatsApp:” (o productos con cantidad, por ejemplo “2 × Aritos”).",
         tone: "info",
       });
       return;
     }
+
+    if (!tieneDatosComprador(encontrados)) {
+      setNotaExtraccion(
+        `Se detectaron ${detectados.length} producto${detectados.length === 1 ? "" : "s"} en el mensaje. Revisalos y aplicalos al pedido.`,
+      );
+      toast({
+        title: "Productos detectados en el mensaje",
+        description: "Revisá cantidades y nombres antes de aplicarlos al pedido.",
+        tone: "info",
+      });
+      return;
+    }
+
     setDatos((actual) => ({
       nombre: encontrados.nombre || actual.nombre,
       apellido: encontrados.apellido || actual.apellido,
@@ -105,6 +148,41 @@ export function ClienteDelPedido({
     setDatos((actual) => ({ ...actual, [campo]: valor }));
     setError("");
     setNotaExtraccion("");
+  };
+
+  const cambiarCantidadDetectada = (indice: number, valor: string) => {
+    const cantidad = Math.max(1, Math.min(99, Math.trunc(Number(valor) || 1)));
+    setProductosDetectados((actual) =>
+      actual.map((item, i) => (i === indice ? { ...item, cantidad } : item)),
+    );
+  };
+
+  const quitarProductoDetectado = (indice: number) => {
+    setProductosDetectados((actual) => actual.filter((_, i) => i !== indice));
+  };
+
+  const aplicarProductosDetectados = () => {
+    if (!onAplicarProductos) return;
+    const { coincidencias: lista, sinCoincidencia } = emparejamiento;
+    if (lista.length === 0) {
+      toast({
+        title: "Sin productos para aplicar",
+        description:
+          "Ninguno de los productos detectados coincide con tu catálogo.",
+        tone: "info",
+      });
+      return;
+    }
+    onAplicarProductos(lista);
+    toast({
+      title: `${lista.length} producto${lista.length === 1 ? "" : "s"} aplicado${lista.length === 1 ? "" : "s"} al pedido`,
+      description:
+        sinCoincidencia.length > 0
+          ? `Quedaron ${sinCoincidencia.length} sin coincidencia con tu catálogo.`
+          : undefined,
+      tone: "success",
+    });
+    setProductosDetectados([]);
   };
 
   const usarCliente = (cliente: Cliente) => {
@@ -217,6 +295,78 @@ export function ClienteDelPedido({
             ) : null}
           </div>
         </Field>
+
+        {productosDetectados.length > 0 ? (
+          <div className="space-y-2 rounded-md border border-accent/30 bg-accent-soft/40 p-3">
+            <div>
+              <p className="text-sm font-semibold text-ink">
+                Productos detectados en el mensaje
+              </p>
+              <p className="text-xs text-ink-2">
+                Revisá cantidades y nombres. Podés editar la cantidad o quitar
+                filas antes de aplicar; los que no coincidan con tu catálogo no
+                se agregan.
+              </p>
+            </div>
+            <ul className="space-y-2">
+              {productosDetectados.map((item, indice) => (
+                <li
+                  key={`detectado-${indice}-${item.nombre}`}
+                  className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1.5"
+                >
+                  <Input
+                    type="number"
+                    min={1}
+                    max={99}
+                    inputMode="numeric"
+                    value={item.cantidad}
+                    onChange={(evento) =>
+                      cambiarCantidadDetectada(indice, evento.target.value)
+                    }
+                    aria-label={`Cantidad de ${item.nombre}`}
+                    className="w-16"
+                  />
+                  <span className="min-w-0 flex-1 break-words text-sm text-ink-2">
+                    {item.nombre}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => quitarProductoDetectado(indice)}
+                    aria-label={`Quitar ${item.nombre} de los productos detectados`}
+                  >
+                    Quitar
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            {emparejamiento.sinCoincidencia.length > 0 ? (
+              <p className="text-xs text-ink-2">
+                Sin coincidencia en tu catálogo:{" "}
+                {emparejamiento.sinCoincidencia.map((item) => item.nombre).join(", ")}.
+              </p>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={aplicarProductosDetectados}
+                disabled={
+                  !onAplicarProductos ||
+                  emparejamiento.coincidencias.length === 0
+                }
+              >
+                Aplicar productos al pedido
+              </Button>
+              <span className="text-xs text-ink-3">
+                {emparejamiento.coincidencias.length} de{" "}
+                {productosDetectados.length} coinciden con tu catálogo.
+              </span>
+            </div>
+          </div>
+        ) : null}
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Nombre" htmlFor={`${ID_PREFIJO}-nombre`}>

@@ -29,7 +29,7 @@ test("existe la pantalla de revisión con los textos y acciones pedidos", () => 
   );
   assert.match(componente, /export function RevisionPrecargaVenta/);
   assert.match(componente, /Revisá los productos del pedido/);
-  assert.match(componente, />\s*Cargar venta\s*</);
+  assert.match(componente, />\s*Ir a la venta\s*</);
   assert.match(componente, /Reservar por encargo/);
   assert.match(componente, /Descartar enlace/);
   assert.match(componente, /Stock visible:/);

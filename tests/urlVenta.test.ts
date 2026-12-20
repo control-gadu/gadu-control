@@ -41,6 +41,23 @@ test("varios productos usan items=id:qty", () => {
   assert.match(decodificada, new RegExp(`${B}:1`));
 });
 
+test("3 productos generan items= con el lote completo y conservan ref", () => {
+  const C = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const url = urlVenta({
+    items: [
+      { productoId: A, cantidad: 1 },
+      { productoId: B, cantidad: 2 },
+      { productoId: C, cantidad: 3 },
+    ],
+    referido: REF,
+  });
+  const params = new URLSearchParams(url.split("?")[1] ?? "");
+  assert.equal(params.get("items"), `${A}:1,${B}:2,${C}:3`);
+  assert.equal(params.get("ref"), REF);
+  assert.equal(params.get("producto_id"), null);
+  assert.doesNotMatch(url, /vender=1/);
+});
+
 test("conserva ref y agrega el plan acordado", () => {
   const url = urlVenta({
     productoId: A,

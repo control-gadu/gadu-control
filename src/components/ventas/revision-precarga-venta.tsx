@@ -42,7 +42,7 @@ const TONO_ESTADO: Record<EstadoLineaRevision, BadgeTone> = {
 /**
  * Pantalla de revisión previa para enlaces `/ventas/nueva?items=…`.
  *
- * No puebla el carrito hasta que la dueña/revendedora toca "Cargar venta".
+ * No puebla el carrito hasta que la dueña/revendedora toca "Ir a la venta".
  * Cada fila muestra nombre, cantidad pedida vs. aplicable, precio vigente,
  * subtotal, stock visible y unidades reservadas; desde la fila puede abrirse
  * el modal "Reservar por encargo" ya existente.
@@ -306,7 +306,7 @@ export function RevisionPrecargaVenta({
             disabled={!revision.hayParaCargar}
             iconLeft={<Check className="h-4 w-4" aria-hidden="true" />}
           >
-            Cargar venta
+            Ir a la venta
           </Button>
           <Button type="button" variant="ghost" onClick={onDescartar}>
             Descartar enlace
