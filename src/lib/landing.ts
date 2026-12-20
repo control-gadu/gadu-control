@@ -99,6 +99,14 @@ export interface LandingConfig {
   tiposConsulta: string[];
   /** Preguntas frecuentes opcionales (máximo 6). */
   preguntasFrecuentes: PreguntaFrecuenteLanding[];
+  /** Servicios opcionales de la landing (independientes del catálogo de productos). */
+  servicioTitulo: string;
+  servicioDescripcion: string;
+  servicioDuracion: string;
+  /** Precio/seña orientativa (ej.: "Seña $5.000"); vacío = sin seña. */
+  servicioSeña: string;
+  /** Notas previas opcionales para el servicio. */
+  servicioNotas: string;
 }
 
 export interface ProductoLanding {
@@ -122,6 +130,14 @@ export interface LandingPublica extends LandingConfig {
   instagramUrl: string | null;
   catalogoUrl: string;
   productos: ProductoLanding[];
+  /** Servicios editoriales independientes del catálogo (stock). */
+  servicioTitulo: string;
+  servicioDescripcion: string;
+  servicioDuracion: string;
+  /** Precio/seña orientativa (ej.: "Seña $5.000"); vacío = sin seña. */
+  servicioSeña: string;
+  /** Notas previas opcionales para el servicio. */
+  servicioNotas: string;
 }
 
 export const LANDING_MAX_DESTACADOS = 6;
@@ -139,6 +155,11 @@ export const LANDING_VACIA: LandingConfig = {
   portadaMovilUrl: "",
   descripcion: "",
   horarios: "",
+  servicioTitulo: "",
+  servicioDescripcion: "",
+  servicioDuracion: "",
+  servicioSeña: "",
+  servicioNotas: "",
   urlTurnos: "",
   direccion: "",
   mapaUrl: "",
@@ -543,6 +564,11 @@ export function normalizarLandingConfig(
     preguntasFrecuentes: normalizarPreguntasFrecuentes(
       valor?.preguntasFrecuentes,
     ),
+    servicioTitulo: valor?.servicioTitulo ?? "",
+    servicioDescripcion: valor?.servicioDescripcion ?? "",
+    servicioDuracion: valor?.servicioDuracion ?? "",
+    servicioSeña: valor?.servicioSeña ?? "",
+    servicioNotas: valor?.servicioNotas ?? "",
   };
 }
 

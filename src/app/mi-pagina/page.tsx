@@ -497,6 +497,42 @@ export default function MiPaginaPage() {
     }));
   };
 
+  // --- Servicios editoriales (nuevos campos opcionales) ---
+  const [servicioTitulo, setServicioTitulo] = useState(config.servicioTitulo ?? "");
+  const [servicioDescripcion, setServicioDescripcion] =
+    useState(config.servicioDescripcion ?? "");
+  const [servicioDuracion, setServicioDuracion] = useState(
+    config.servicioDuracion ?? "",
+  );
+  const [servicioSeña, setServicioSeña] = useState(config.servicioSeña ?? "");
+  const [servicioNotas, setServicioNotas] = useState(
+    config.servicioNotas ?? "",
+  );
+
+  const cambiarServicioTitulo = (e: ChangeEvent<HTMLInputElement>) =>
+    setServicioTitulo(e.target.value);
+  const cambiarServicioDescripcion = (e: ChangeEvent<HTMLInputElement>) =>
+    setServicioDescripcion(e.target.value);
+  const cambiarServicioDuracion = (e: ChangeEvent<HTMLInputElement>) =>
+    setServicioDuracion(e.target.value);
+  const cambiarServicioSeña = (e: ChangeEvent<HTMLInputElement>) =>
+    setServicioSeña(e.target.value);
+  const cambiarServicioNotas = (e: ChangeEvent<HTMLTextAreaElement>) =>
+    setServicioNotas(e.target.value);
+
+  const guardarServicios = () => {
+    setConfig((actual) => ({
+      ...actual,
+      servicioTitulo: servicioTitulo,
+      servicioDescripcion: servicioDescripcion,
+      servicioDuracion: servicioDuracion,
+      servicioSeña: servicioSeña,
+      servicioNotas: servicioNotas,
+    }));
+  };
+
+  // --- Servicios editoriales (fín) ---
+
   const subirGaleria = async (
     indice: number,
     event: ChangeEvent<HTMLInputElement>,
