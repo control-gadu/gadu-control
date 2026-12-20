@@ -53,10 +53,15 @@ test("F-01: las definiciones finales de planes/cobros exigen AAL2 antes de opera
     ["admin_marcar_plan", marcar],
     ["admin_marcar_plan_pro", atajo],
   ] as const) {
+    // A-4: admin_marcar_plan ahora viene de 20270142140000 (auditoría)
+    const archivoEsperado =
+      nombre === "admin_marcar_plan"
+        ? "20270142140000_admin_marcar_plan_audit_log.sql"
+        : "20270142060000_tramo0_aal2_planes.sql";
     assert.equal(
       definicion.archivo,
-      "20270142060000_tramo0_aal2_planes.sql",
-      `${nombre} debe venir de la migración final del Tramo 0`,
+      archivoEsperado,
+      `${nombre} debe venir de la migración adecuada`,
     );
     assert.match(definicion.cuerpo, guard, `${nombre} sin guard AAL2 al inicio`);
   }
@@ -159,6 +164,10 @@ test("los cuatro espejos SQL nuevos son idénticos a su migración", () => {
     [
       "supabase/migrations/20270142090000_prueba_pro_global_motivo.sql",
       "supabase/sql/fase168-prueba-pro-global-motivo.sql",
+    ],
+    [
+      "supabase/migrations/20270142140000_admin_marcar_plan_audit_log.sql",
+      "supabase/sql/fase166-admin-marcar-plan-audit-log.sql",
     ],
   ];
   for (const [migracion, espejo] of pares) {
