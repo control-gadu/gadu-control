@@ -1633,6 +1633,62 @@ export default function MiPaginaPage() {
                   </Field>
                 </div>
 
+                {/* Servicios editoriales (nuevos campos opcionales) */}
+                <div className="rounded-md border border-line bg-surface-2/30 p-3 mb-4">
+                  <p className="text-xs font-medium uppercase tracking-wide text-ink-3 mb-2">Servicios</p>
+                  <Field>
+                    <Input
+                      id="servicio-titulo"
+                      value={servicioTitulo}
+                      onChange={(e) => cambiarServicioTitulo(e)}
+                      placeholder="Título de la sección Servicios"
+                      maxLength={100}
+                      aria-label="Título de la sección Servicios"
+                    />
+                  </Field>
+                  <Field>
+                    <Input
+                      id="servicio-descripcion"
+                      value={servicioDescripcion}
+                      onChange={(e) => cambiarServicioDescripcion(e)}
+                      placeholder="Descripción detallada de los servicios"
+                      maxLength={600}
+                      aria-label="Descripción de los servicios"
+                    />
+                  </Field>
+                  <Field>
+                    <Input
+                      id="servicio-duracion"
+                      value={servicioDuracion}
+                      onChange={(e) => cambiarServicioDuracion(e)}
+                      placeholder="60 min, 2 sesiones, etc."
+                      maxLength={50}
+                      aria-label="Duración estimada"
+                    />
+                  </Field>
+                  <Field>
+                    <Input
+                      id="servicio-seña"
+                      value={servicioSeña}
+                      onChange={(e) => cambiarServicioSeña(e)}
+                      placeholder="Seña orientativa (ej.: Seña $5.000)"
+                      maxLength={100}
+                      aria-label="Precio/seña orientativa"
+                      inputMode="text"
+                    />
+                  </Field>
+                  <Field>
+                    <Textarea
+                      id="servicio-notas"
+                      value={servicioNotas}
+                      onChange={(e) => cambiarServicioNotas(e)}
+                      placeholder="Notas previas para el servicio (opcional)"
+                      maxLength={300}
+                      aria-label="Notas previas"
+                    />
+                  </Field>
+                </div>
+
                 <div className="space-y-3 rounded-md border border-line bg-surface-2/30 p-3">
                   <label className="flex items-start gap-2 text-sm text-ink-2">
                     <input
