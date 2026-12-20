@@ -127,16 +127,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // First, deactivate all currently published versions
-  const { error: deactivateError } = await supabase.cliente
-    .from("demo_catalogo")
-    .update({ publicada: false })
-    .eq("publicada", true);
-
-  if (deactivateError) {
-    return NextResponse.json({ error: "Error deactivando versión anterior" }, { status: 500 });
-  }
-
   // Get the latest draft version
   const { data: latestDraft, error: fetchError } = await supabase.cliente
     .from("demo_catalogo")
@@ -144,34 +134,29 @@ export async function POST(request: NextRequest) {
     .eq("publicada", false)
     .order("version", { ascending: false })
     .limit(1)
-    .single();
+    .maybeSingle();
 
-  if (fetchError || !latestDraft) {
-    // Create initial version if no draft exists
-    const { data, error } = await supabase.cliente
-      .from("demo_catalogo")
-      .insert({
-        version: 1,
-        publicada: true,
-        negocio: {},
-        vendedora: {},
-        duena: {},
-        promo: {},
-        productos: [],
-        ventas: [],
-        caja: {},
-      })
-      .select()
-      .single();
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    return NextResponse.json(data);
+  if (fetchError) {
+    return NextResponse.json(
+      { error: fetchError.message, code: fetchError.code ?? null },
+      { status: 500 },
+    );
   }
 
-  // Increment version and publish
+  if (!latestDraft) {
+    // Publicar sin borrador despublicaba la versión vigente antes de saber si
+    // podía crear la nueva. Preferimos no tocar nada y pedir un guardado.
+    return NextResponse.json(
+      {
+        error: "Guardá un borrador antes de publicar la demo.",
+        motivo: "sin_borrador",
+      },
+      { status: 409 },
+    );
+  }
+
+  // Insertamos primero la nueva versión pública. Si falla, la versión anterior
+  // sigue publicada. Recién después desactivamos las anteriores.
   const newVersion = latestDraft.version + 1;
 
   const { data, error } = await supabase.cliente
@@ -190,8 +175,31 @@ export async function POST(request: NextRequest) {
     .select()
     .single();
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error || !data) {
+    return NextResponse.json(
+      {
+        error: error?.message ?? "La base no devolvió la versión publicada.",
+        code: error?.code ?? null,
+      },
+      { status: 500 },
+    );
+  }
+
+  const { error: deactivateError } = await supabase.cliente
+    .from("demo_catalogo")
+    .update({ publicada: false })
+    .eq("publicada", true)
+    .neq("id", data.id);
+
+  if (deactivateError) {
+    return NextResponse.json(
+      {
+        error: deactivateError.message,
+        code: deactivateError.code ?? null,
+        nuevaVersionId: data.id,
+      },
+      { status: 500 },
+    );
   }
 
   return NextResponse.json(data);

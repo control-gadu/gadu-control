@@ -170,13 +170,16 @@ export async function GET(request: NextRequest) {
     .eq("publicada", false)
     .order("version", { ascending: false })
     .limit(1)
-    .single();
+    .maybeSingle();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message, code: error.code ?? null },
+      { status: 500 },
+    );
   }
 
-  return NextResponse.json(data);
+  return NextResponse.json(data ?? {});
 }
 
 // PUT: Update demo catalog draft
@@ -222,7 +225,6 @@ export async function PUT(request: NextRequest) {
 
   // Validar campos requeridos del catálogo demo
   const {
-    version,
     negocio,
     vendedora,
     duena,
@@ -236,26 +238,88 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: "productos debe ser un arreglo" }, { status: 400 });
   }
 
-  // Upsert the demo catalog (increment version, explicit fields)
+  const cambios = {
+    negocio: negocio || {},
+    vendedora: vendedora || {},
+    duena: duena || {},
+    promo: promo || {},
+    productos,
+    ventas,
+    caja: caja || {},
+    actualizada_por: supabase.userId,
+    actualizada_en: new Date().toISOString(),
+  };
+
+  // Guardamos siempre en el borrador vigente. No usamos un upsert por version
+  // porque la tabla histórica no declara una restricción única sobre version.
+  const { data: borrador, error: borradorError } = await supabase.cliente
+    .from("demo_catalogo")
+    .select("id")
+    .eq("publicada", false)
+    .order("version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (borradorError) {
+    return NextResponse.json(
+      { error: borradorError.message, code: borradorError.code ?? null },
+      { status: 500 },
+    );
+  }
+
+  if (borrador) {
+    const { data, error } = await supabase.cliente
+      .from("demo_catalogo")
+      .update({ ...cambios, publicada: false })
+      .eq("id", borrador.id)
+      .eq("publicada", false)
+      .select()
+      .single();
+
+    if (error) {
+      return NextResponse.json(
+        { error: error.message, code: error.code ?? null },
+        { status: 500 },
+      );
+    }
+
+    return NextResponse.json(data);
+  }
+
+  const { data: ultimaVersion, error: versionError } = await supabase.cliente
+    .from("demo_catalogo")
+    .select("version")
+    .order("version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (versionError) {
+    return NextResponse.json(
+      { error: versionError.message, code: versionError.code ?? null },
+      { status: 500 },
+    );
+  }
+
+  const nuevaVersion =
+    (Number.isFinite(Number(ultimaVersion?.version))
+      ? Number(ultimaVersion?.version)
+      : 0) + 1;
+
   const { data, error } = await supabase.cliente
     .from("demo_catalogo")
-    .upsert({
-      version: ((version as number) || 0) + 1,
-      negocio: negocio || {},
-      vendedora: vendedora || {},
-      duena: duena || {},
-      promo: promo || {},
-      productos: productos,
-      ventas: ventas,
-      caja: caja || {},
-      actualizada_por: supabase.userId,
-      actualizada_en: new Date().toISOString(),
-    }, { onConflict: "version" })
+    .insert({
+      ...cambios,
+      version: nuevaVersion,
+      publicada: false,
+    })
     .select()
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message, code: error.code ?? null },
+      { status: 500 },
+    );
   }
 
   return NextResponse.json(data);

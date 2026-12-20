@@ -49,6 +49,66 @@ const ETIQUETA_TIPO_EVENTO: Record<string, string> = {
   personalizado: "Personalizado",
 };
 
+interface ErrorHttpDemo {
+  status: number;
+  mensaje: string;
+  codigo: string | null;
+  esAal2: boolean;
+}
+
+/**
+ * Conserva el status/mensaje/código reales de la API. El editor antes
+ * descartaba los GET no-ok y el usuario sólo veía un toast genérico o una
+ * lista publicada/estática que parecía un borrador.
+ */
+async function leerErrorHttpDemo(
+  response: Response,
+  mensajePorDefecto: string,
+): Promise<ErrorHttpDemo> {
+  let cuerpo: Record<string, unknown> | null = null;
+  try {
+    const leido: unknown = await response.json();
+    if (leido && typeof leido === "object") {
+      cuerpo = leido as Record<string, unknown>;
+    }
+  } catch {
+    /* respuesta sin JSON */
+  }
+
+  const mensaje =
+    typeof cuerpo?.error === "string" && cuerpo.error.trim()
+      ? cuerpo.error
+      : mensajePorDefecto;
+  const codigo = typeof cuerpo?.code === "string" ? cuerpo.code : null;
+
+  return {
+    status: response.status,
+    mensaje,
+    codigo,
+    esAal2:
+      response.status === 403 &&
+      /(segundo factor|aal2|verific)/i.test(mensaje),
+  };
+}
+
+function tituloErrorHttpDemo(
+  error: ErrorHttpDemo,
+  accion: string,
+): string {
+  if (error.esAal2) return "Verificá el segundo factor";
+  if (error.status === 403) return "No tenés permiso para esta acción";
+  if (error.status === 409) return "Guardá un borrador antes de publicar";
+  if (error.status >= 500) return `Error del servidor al ${accion}`;
+  return `No pudimos ${accion}`;
+}
+
+function descripcionErrorHttpDemo(error: ErrorHttpDemo): string {
+  const partes = [error.mensaje];
+  if (error.codigo) partes.push(`código ${error.codigo}`);
+  partes.push(`HTTP ${error.status}`);
+  return partes.join(" · ");
+}
+
 interface DemoProducto {
   id: string;
   slug: string;
@@ -189,7 +249,19 @@ export function DemoEditor() {
       let data: Record<string, unknown> | null = null;
       try {
         const response = await fetch("/api/superadmin/demo", { headers });
-        if (response.ok) data = (await response.json()) as Record<string, unknown>;
+        if (response.ok) {
+          data = (await response.json()) as Record<string, unknown>;
+        } else {
+          const errorHttp = await leerErrorHttpDemo(
+            response,
+            "No se pudo cargar el borrador de la demo.",
+          );
+          toast({
+            title: tituloErrorHttpDemo(errorHttp, "cargar el borrador"),
+            description: descripcionErrorHttpDemo(errorHttp),
+            tone: "error",
+          });
+        }
       } catch {
         /* seguimos con el fallback */
       }
@@ -290,7 +362,18 @@ export function DemoEditor() {
         headers: { "Content-Type": "application/json", ...headers },
         body: JSON.stringify({ actualizada_por: userId }),
       });
-      if (!response.ok) throw new Error("Error al publicar");
+      if (!response.ok) {
+        const errorHttp = await leerErrorHttpDemo(
+          response,
+          "No se pudo publicar la demo.",
+        );
+        toast({
+          title: tituloErrorHttpDemo(errorHttp, "publicar la demo"),
+          description: descripcionErrorHttpDemo(errorHttp),
+          tone: "error",
+        });
+        return;
+      }
       const data = await response.json();
       setEditor(prev => ({
         ...prev,
@@ -362,8 +445,16 @@ export function DemoEditor() {
         }),
       });
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Error al guardar");
+        const errorHttp = await leerErrorHttpDemo(
+          response,
+          "No se pudo guardar el borrador.",
+        );
+        toast({
+          title: tituloErrorHttpDemo(errorHttp, "guardar el borrador"),
+          description: descripcionErrorHttpDemo(errorHttp),
+          tone: "error",
+        });
+        return;
       }
       const data = await response.json();
       setEditor({
