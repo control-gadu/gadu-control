@@ -187,3 +187,16 @@ test("el banner de una ficha con vender=1 entra por revisión previa (items=) y 
   assert.match(banner, /cuotas=\$\{planCuotas\}/);
   assert.doesNotMatch(banner, /producto_id=/);
 });
+
+test("el link de venta no lleva datos del comprador (sin PII en la URL)", () => {
+  const url = urlCargaVenta({
+    negocioSlug: "demo",
+    items: [
+      { productoId: A, productoSlug: "aritos", cantidad: 2 },
+      { productoId: B, productoSlug: "collar", cantidad: 1 },
+    ],
+    referido: REF,
+  });
+  assert.ok(url);
+  assert.doesNotMatch(url, /nombre|apellido|whatsapp|tel[eé]fono|cliente=|comprador/i);
+});

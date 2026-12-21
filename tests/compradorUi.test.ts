@@ -115,6 +115,15 @@ test("el alta rápida hereda solo los datos de la sesión y nunca valores fijos"
   assert.match(nuevoClienteModal, /setTelefono\(telefonoInicial\)/);
 });
 
+test("los campos extraídos del comprador quedan editables (controlados y con onChange)", () => {
+  assert.match(panel, /value=\{datos\.nombre\}/);
+  assert.match(panel, /value=\{datos\.apellido\}/);
+  assert.match(panel, /value=\{datos\.whatsapp\}/);
+  assert.match(panel, /cambiarCampo\("nombre", evento\.target\.value\)/);
+  assert.match(panel, /cambiarCampo\("apellido", evento\.target\.value\)/);
+  assert.match(panel, /cambiarCampo\("whatsapp", evento\.target\.value\)/);
+});
+
 test("la consulta del carrito no manda a /ventas/nueva: usa el link con revisión", () => {
   assert.match(carrito, /urlCargaVenta\(/);
   assert.match(carrito, /productoSlug/);

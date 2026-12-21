@@ -41,6 +41,7 @@ export const MAX_ITEMS_PRECARGA = 20;
 export const MAX_CANTIDAD_PRECARGA = 99;
 
 export interface ItemPrecargaVenta {
+  /** Sin variante de color: el deep link sólo transporta productoId + cantidad. */
   productoId: string;
   cantidad: number;
 }

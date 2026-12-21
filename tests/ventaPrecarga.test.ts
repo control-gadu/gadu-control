@@ -690,3 +690,59 @@ test("3 productos con variantes: link → revisión previa completa → Ir a la 
   );
   assert.deepEqual(plan.reservasEnVenta, []);
 });
+
+test("pack de 3 productos: la revisión muestra TODAS las líneas, cantidades, subtotales, total y stock", () => {
+  const productos = [
+    productoRevision({
+      id: UUID_A,
+      nombre: "Remera roja",
+      stock_actual: 5,
+      precio_venta: 1000,
+    }),
+    productoRevision({
+      id: UUID_B,
+      nombre: "Pantalón",
+      stock_actual: 1,
+      precio_venta: 2000,
+    }),
+    productoRevision({
+      id: UUID_C,
+      nombre: "Zapatilla",
+      stock_actual: 0,
+      precio_venta: 5000,
+    }),
+  ];
+
+  const revision = armarRevisionPrecarga({
+    items: `${UUID_A}:2,${UUID_B}:3,${UUID_C}:1`,
+    productos,
+    ahora: AHORA,
+  });
+
+  assert.equal(revision.lineas.length, 3);
+  assert.deepEqual(
+    revision.lineas.map((l) => [
+      l.nombre,
+      l.cantidadPedida,
+      l.cantidadAplicable,
+      l.stockVisible,
+      l.subtotal,
+      l.estado,
+    ]),
+    [
+      ["Remera roja", 2, 2, 5, 2000, "ok"],
+      ["Pantalón", 3, 1, 1, 2000, "ajustada"],
+      ["Zapatilla", 1, 0, 0, 0, "sin_stock"],
+    ],
+  );
+  assert.deepEqual(revision.totales, {
+    lineas: 3,
+    conAviso: 2,
+    unidadesPedidas: 6,
+    unidadesAplicables: 3,
+    subtotal: 4000,
+  });
+  assert.equal(revision.hayParaCargar, true);
+  assert.equal(revision.truncado, false);
+  assert.equal(revision.descartados, 0);
+});

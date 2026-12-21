@@ -25,6 +25,12 @@ import {
 } from "./ventaPrecarga.ts";
 
 export interface ProductoDetectadoWhatsApp {
+  /**
+   * Nombre tal como aparece en el mensaje + cantidad. Límite vigente: no hay
+   * variante de color estructurada; `productos.variantes` no viaja en el texto
+   * ni en `?items=`, y dos líneas del mismo producto con distinto color se
+   * emparejan al mismo producto y suman cantidad.
+   */
   nombre: string;
   cantidad: number;
 }

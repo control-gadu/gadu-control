@@ -229,3 +229,22 @@ test("emparejar fusiona dos detectados que caen en el mismo producto (tope 99)",
     { productoId: "p1", nombre: "Aritos de plata", cantidad: 99 },
   ]);
 });
+
+test("límite conocido: las variantes de color no son estructuradas; se fusionan por producto", () => {
+  // `productos.variantes` (color) no viajan en `?items=` ni en ItemCarrito:
+  // el preview trabaja con productoId + cantidad. Dos líneas textuales del
+  // mismo producto con distinto color se emparejan al mismo producto y suman.
+  const catalogo = [{ id: "p1", nombre: "Remera" }];
+  const resultado = emparejarProductosDetectados(
+    [
+      { nombre: "Remera roja talle S", cantidad: 1 },
+      { nombre: "Remera azul talle M", cantidad: 2 },
+    ],
+    catalogo,
+  );
+
+  assert.deepEqual(resultado.coincidencias, [
+    { productoId: "p1", nombre: "Remera", cantidad: 3 },
+  ]);
+  assert.deepEqual(resultado.sinCoincidencia, []);
+});

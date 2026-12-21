@@ -167,3 +167,18 @@ test("R3: Reservar → Cargar venta agrega las reservas y confirmar las conviert
   );
   assert.doesNotMatch(cuerpoConfirmar, /stock_actual\s*-/);
 });
+
+test("la revisión del pack lista todas las líneas con subtotal, total y estado de stock", () => {
+  assert.match(componente, /\{lineas\.map\(\(linea\) => \{/);
+  assert.match(componente, /formatMoney\(linea\.subtotal\)/);
+  assert.match(componente, /ETIQUETA_ESTADO\[linea\.estado\]/);
+  assert.match(componente, /Stock visible: <strong>\{linea\.stockVisible\}<\/strong>/);
+  assert.match(componente, /Pedido: <strong>\{linea\.cantidadPedida\}<\/strong>/);
+  assert.match(componente, /A cargar: <strong>\{cantidadCargable\}<\/strong>/);
+  assert.match(componente, /Total estimado/);
+  assert.match(componente, /unidadesPedidas/);
+
+  // El tope del pack sigue siendo 20 productos distintos; el aviso se muestra.
+  assert.match(componente, /El enlace traía más de \{MAX_ITEMS_PRECARGA\} productos/);
+  assert.match(libPrecarga, /export const MAX_ITEMS_PRECARGA = 20;/);
+});
