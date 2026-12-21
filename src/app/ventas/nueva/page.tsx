@@ -235,7 +235,6 @@ export default function NuevaVentaPage() {
   const {
     reservas: reservasEncargo,
     vigentes: reservasVigentes,
-    cargando: cargandoReservas,
     convertirReserva,
     liberarReserva,
   } = useReservasEncargo();
@@ -513,8 +512,7 @@ export default function NuevaVentaPage() {
     }
     if (
       (dependenciasPrecarga.clientes && cargandoClientes) ||
-      (dependenciasPrecarga.productos && cargandoProductos) ||
-      (dependenciasPrecarga.productos && cargandoReservas)
+      (dependenciasPrecarga.productos && cargandoProductos)
     ) {
       return;
     }
@@ -524,6 +522,9 @@ export default function NuevaVentaPage() {
       : null;
 
     if (clienteValido) setClienteId(clienteValido.id);
+
+    // Las reservas no bloquean la revisión: si Dexie tarda, se calcula con
+    // lo disponible y `revisionPrecarga` se recalcula en vivo cuando llegan.
 
     // R2: con `?items=` no se puebla el carrito todavía. Primero se muestra
     // la vista de revisión; "Cargar venta" es la que aplica el pedido.
@@ -607,7 +608,6 @@ export default function NuevaVentaPage() {
   }, [
     cargandoClientes,
     cargandoProductos,
-    cargandoReservas,
     dependenciasPrecarga,
     clienteIdUrl,
     clientes,

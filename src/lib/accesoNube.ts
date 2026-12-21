@@ -16,9 +16,10 @@ import {
 } from "@/lib/accesoActual";
 import {
   getSupabaseClient,
-  getSupabaseSessionConTiempo,
+  getSupabaseSession,
   isSupabaseConfigured,
 } from "@/lib/supabase/client";
+import { conTimeoutYAborto } from "@/lib/conTimeout";
 import type { RolUsuario } from "@/types/models";
 import { esPruebaProActiva } from "@/lib/suscripcion";
 import {
@@ -64,6 +65,33 @@ export interface ResultadoAcceso {
 
 /** Clave del error de PostgreSQL cuando falta una tabla (migración sin correr). */
 const CODIGO_TABLA_INEXISTENTE = "42P01";
+
+/** Topes para que una red móvil colgada no deje el acceso en `cargando`. */
+const TIEMPO_MAXIMO_SESION_ACCESO_MS = 6_000;
+const TIEMPO_MAXIMO_CONSULTA_ACCESO_MS = 7_000;
+export const MENSAJE_TIMEOUT_ACCESO =
+  "La consulta de tu acceso tardó demasiado. Revisá la conexión y reintentá.";
+
+/** Corta la lectura de sesión sin confundir un timeout con “no hay sesión”. */
+async function leerSesionParaAcceso(): Promise<{
+  sesion: Awaited<ReturnType<typeof getSupabaseSession>>;
+  agotado: boolean;
+}> {
+  let temporizador: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      getSupabaseSession().then((sesion) => ({ sesion, agotado: false })),
+      new Promise<{ sesion: null; agotado: true }>((resolver) => {
+        temporizador = setTimeout(
+          () => resolver({ sesion: null, agotado: true }),
+          TIEMPO_MAXIMO_SESION_ACCESO_MS,
+        );
+      }),
+    ]);
+  } finally {
+    if (temporizador) clearTimeout(temporizador);
+  }
+}
 
 interface RelacionNegocio {
   nombre_negocio: string | null;
@@ -292,17 +320,27 @@ export async function leerRolCuenta(usuarioId: string): Promise<RolUsuario | nul
   if (!cliente) return null;
 
   try {
-    const { data, error } = await cliente
-      .from("usuarios")
-      .select("rol")
-      .eq("user_id", usuarioId)
-      .maybeSingle();
+    const { data, error } = await conTimeoutYAborto(
+      (signal) =>
+        cliente
+          .from("usuarios")
+          .select("rol")
+          .eq("user_id", usuarioId)
+          .abortSignal(signal)
+          .maybeSingle(),
+      TIEMPO_MAXIMO_CONSULTA_ACCESO_MS,
+      MENSAJE_TIMEOUT_ACCESO,
+    );
 
     if (error) return null;
     const rol = (data as { rol?: unknown } | null)?.rol;
     if (rol === "superadmin" || rol === "admin" || rol === "user") return rol;
     return null;
-  } catch {
+  } catch (error) {
+    // Un timeout no es “no es superadmin”: tiene que poder usar el cache.
+    if (error instanceof Error && error.message === MENSAJE_TIMEOUT_ACCESO) {
+      throw error;
+    }
     return null;
   }
 }
@@ -318,14 +356,15 @@ async function leerMembresia(
   const cliente = getSupabaseClient();
   if (!cliente) return undefined;
 
-  const consultar = (campos: string) =>
+  const consultar = (campos: string, signal: AbortSignal) =>
     cliente
       .from("miembros_negocio")
       .select(campos)
       .eq("usuario_id", usuarioId)
       .eq("activo", true)
       .order("creado_en", { ascending: true })
-      .limit(100);
+      .limit(100)
+      .abortSignal(signal);
 
   // Fase 2.1 agrega slug/telefono y Fase 5 logo_url a negocios. Si la base
   // todavía no tiene esas columnas, la app debe seguir resolviendo el rol, así
@@ -379,9 +418,19 @@ async function leerMembresia(
 
   const recordada = leerVarianteAcceso();
   let resultado: Awaited<ReturnType<typeof consultar>> | undefined;
+  // Un solo plazo para toda la cadena de variantes: si la red se cuelga en la
+  // primera consulta no queremos multiplicar el tiempo por cada fallback.
+  const inicioConsulta = Date.now();
 
   for (const variante of ordenarVariantes(variantes, recordada)) {
-    resultado = await consultar(variante.campos);
+    const restante =
+      TIEMPO_MAXIMO_CONSULTA_ACCESO_MS - (Date.now() - inicioConsulta);
+    if (restante <= 0) throw new Error(MENSAJE_TIMEOUT_ACCESO);
+    resultado = await conTimeoutYAborto(
+      (signal) => consultar(variante.campos, signal),
+      restante,
+      MENSAJE_TIMEOUT_ACCESO,
+    );
 
     if (!resultado.error) {
       if (variante.id !== recordada) guardarVarianteAcceso(variante.id);
@@ -633,7 +682,10 @@ export async function consultarAccesoNube(): Promise<ResultadoAcceso> {
   let nombre: string | null = null;
 
   try {
-    const sesion = await getSupabaseSessionConTiempo(6000);
+    const lectura = await leerSesionParaAcceso();
+    // Un timeout de red NO es “sin sesión”: no hay que borrar un cache válido.
+    if (lectura.agotado) throw new Error(MENSAJE_TIMEOUT_ACCESO);
+    const sesion = lectura.sesion;
     usuarioId = sesion?.user?.id ?? null;
     email = sesion?.user?.email ?? null;
 
@@ -647,7 +699,12 @@ export async function consultarAccesoNube(): Promise<ResultadoAcceso> {
       null;
     if (nombreMeta) nombre = nombreMeta;
   } catch {
-    usuarioId = null;
+    const cache = await leerAccesoCache().catch(() => null);
+    return {
+      estado: cache ? "listo" : "error",
+      acceso: cache,
+      error: MENSAJE_TIMEOUT_ACCESO,
+    };
   }
 
   if (!usuarioId) {
@@ -734,7 +791,9 @@ export async function sincronizarAcceso(): Promise<ResultadoAcceso> {
     // Solo cacheamos datos reales de la nube; el modo legado debe poder
     // resolverse de nuevo en la próxima carga (por si ya se aplicó el SQL).
     if (resultado.acceso.fuente !== "legado") {
-      await guardarAccesoCache(resultado.acceso);
+      // Fire-and-forget: el acceso ya está resuelto y la UI no debe esperar
+      // a IndexedDB para salir de `cargando`.
+      void guardarAccesoCache(resultado.acceso).catch(() => undefined);
     }
   } else if (resultado.estado === "sin-sesion") {
     setAccesoActual(null);

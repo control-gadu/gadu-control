@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLiveQuery } from "dexie-react-hooks";
 
 import { db } from "@/db/dexie";
+import { useDexieLiveQueryWithTimeout } from "@/hooks/useLiveQueryWithTimeout";
 import {
   PLAZO_RESERVA_MAX_HORAS,
   PLAZO_RESERVA_MIN_HORAS,
@@ -296,17 +296,24 @@ async function liberarReservaLocal(
 export function useReservasEncargo(): UseReservasEncargoResultado {
   const [error, setError] = useState<string | null>(null);
 
-  const reservasCrudas = useLiveQuery(async () => {
-    const fila = await db.settings.get(CLAVE_SETTINGS_RESERVAS_ENCARGO);
-    return leerReservasDeJson(fila?.value);
-  }, []);
+  // Con timeout: si Dexie tarda o no emite, `cargando` no puede quedar en
+  // `true` para siempre (la revisión de un enlace depende de este hook).
+  const consultaReservas = useDexieLiveQueryWithTimeout(
+    async () => {
+      const fila = await db.settings.get(CLAVE_SETTINGS_RESERVAS_ENCARGO);
+      return leerReservasDeJson(fila?.value);
+    },
+    [],
+    { timeoutMs: 4_000, maxRetries: 0 },
+  );
+  const reservasCrudas = consultaReservas.data;
 
   const reservas = useMemo(() => reservasCrudas ?? [], [reservasCrudas]);
   const vigentes = useMemo(
     () => filtrarReservasVigentes(reservas),
     [reservas],
   );
-  const cargando = reservasCrudas === undefined;
+  const cargando = consultaReservas.isLoading;
 
   const ejecutarVencimiento = useCallback(async () => {
     try {
@@ -395,7 +402,7 @@ export function useReservasEncargo(): UseReservasEncargoResultado {
     reservas,
     vigentes,
     cargando,
-    error,
+    error: error ?? consultaReservas.error?.message ?? null,
     crearReserva,
     vencerReservas,
     convertirReserva,

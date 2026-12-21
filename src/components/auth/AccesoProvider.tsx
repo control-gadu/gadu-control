@@ -243,6 +243,11 @@ function valorSinProvider(): AccesoContextValue {
   );
 }
 
+/** Tope de seguridad para no quedar en esqueleto si la sincronización no resuelve. */
+const TIEMPO_MAXIMO_WATCHDOG_ACCESO_MS = 9_000;
+const MENSAJE_WATCHDOG_ACCESO =
+  "El acceso tardó demasiado en cargar. Revisá la conexión y reintentá.";
+
 export function AccesoProvider({
   children,
 }: {
@@ -275,15 +280,41 @@ export function AccesoProvider({
   const negociosSeq = React.useRef(0);
   /** Emails para los que ya intentamos reclamar una invitación pendiente. */
   const invitacionReclamada = React.useRef<string | null>(null);
+  const watchdogAccesoRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+
+  const cancelarWatchdogAcceso = React.useCallback(() => {
+    if (watchdogAccesoRef.current !== null) {
+      clearTimeout(watchdogAccesoRef.current);
+      watchdogAccesoRef.current = null;
+    }
+  }, []);
+
+  /**
+   * Si la sincronización no resuelve en el tope, sacamos el esqueleto y
+   * mostramos un error recuperable. `RutaPorRol` ya ofrece el botón
+   * "Reintentar" (llama a `refrescar`, que vuelve a armar este watchdog).
+   */
+  const programarWatchdogAcceso = React.useCallback(() => {
+    cancelarWatchdogAcceso();
+    watchdogAccesoRef.current = setTimeout(() => {
+      watchdogAccesoRef.current = null;
+      setCargando(false);
+      setEstado((actual) => (actual === "cargando" ? "error" : actual));
+      setError((actual) => actual ?? MENSAJE_WATCHDOG_ACCESO);
+    }, TIEMPO_MAXIMO_WATCHDOG_ACCESO_MS);
+  }, [cancelarWatchdogAcceso]);
 
   const aplicarResultado = React.useCallback(
     (resultado: Awaited<ReturnType<typeof consultarAccesoNube>>) => {
+      cancelarWatchdogAcceso();
       setEstado(resultado.estado);
       setError(resultado.error ?? null);
       setAcceso(getAccesoActual());
       setCargando(false);
     },
-    [],
+    [cancelarWatchdogAcceso],
   );
 
   /**
@@ -331,6 +362,7 @@ export function AccesoProvider({
 
   const refrescar = React.useCallback(async () => {
     setCargando(true);
+    programarWatchdogAcceso();
     try {
       const resultado = await sincronizarAcceso();
       aplicarResultado(resultado);
@@ -338,13 +370,19 @@ export function AccesoProvider({
       // purga IndexedDB: la lista es sólo lectura.
       await cargarNegocios(resultado.acceso?.userId ?? null);
     } catch (fallo) {
+      cancelarWatchdogAcceso();
       setError(
         fallo instanceof Error ? fallo.message : "No pudimos leer tu acceso.",
       );
       setEstado("error");
       setCargando(false);
     }
-  }, [aplicarResultado, cargarNegocios]);
+  }, [
+    aplicarResultado,
+    cancelarWatchdogAcceso,
+    cargarNegocios,
+    programarWatchdogAcceso,
+  ]);
 
   // Fase 150: al resolver el rol, el dispositivo no debe conservar costos de
   // una sesión no-admin (por ejemplo, un equipo compartido).
@@ -386,6 +424,9 @@ export function AccesoProvider({
           setAccesoActual(cache);
           setAcceso(cache);
           setEstado("listo");
+          // Con cache ya podemos pintar la libreta: no esperamos la
+          // confirmación de red para salir del esqueleto.
+          setCargando(false);
         }
       } catch {
         /* sin cache: seguimos */
@@ -394,6 +435,7 @@ export function AccesoProvider({
       if (cancelado) return;
 
       // 2. Resolver contra Supabase (rol real).
+      programarWatchdogAcceso();
       try {
         const resultado = await sincronizarAcceso();
         if (cancelado) return;
@@ -411,6 +453,7 @@ export function AccesoProvider({
         }
       } catch (fallo) {
         if (cancelado) return;
+        cancelarWatchdogAcceso();
         const cache = await leerAccesoCache().catch(() => null);
         if (cache) {
           setAcceso(cache);
@@ -436,9 +479,10 @@ export function AccesoProvider({
 
     return () => {
       cancelado = true;
+      cancelarWatchdogAcceso();
       desuscribir();
     };
-  }, [aplicarResultado]);
+  }, [aplicarResultado, cancelarWatchdogAcceso, programarWatchdogAcceso]);
 
   /**
    * Lista informativa de negocios. Se recarga al cambiar de usuario y cuando

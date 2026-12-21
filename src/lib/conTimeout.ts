@@ -22,3 +22,33 @@ export async function conTimeout<T>(
     if (temporizador) clearTimeout(temporizador);
   }
 }
+
+/**
+ * Igual que `conTimeout`, pero además le entrega un `AbortSignal` a la
+ * consulta para que el fetch se cancele al vencer el plazo.
+ *
+ * Se usa en las lecturas del acceso (Supabase/PostgREST) donde una petición
+ * colgada en red móvil dejaba la app en esqueleto. El plazo corre una sola vez
+ * para toda la operación que se le pase.
+ */
+export async function conTimeoutYAborto<T>(
+  consulta: (signal: AbortSignal) => PromiseLike<T>,
+  ms = 7_000,
+  mensaje = "La consulta tardó demasiado. Revisá la conexión y probá de nuevo.",
+): Promise<T> {
+  const controlador = new AbortController();
+  let temporizador: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve(consulta(controlador.signal)),
+      new Promise<never>((_, rechazar) => {
+        temporizador = setTimeout(() => {
+          controlador.abort();
+          rechazar(new Error(mensaje));
+        }, ms);
+      }),
+    ]);
+  } finally {
+    if (temporizador) clearTimeout(temporizador);
+  }
+}
