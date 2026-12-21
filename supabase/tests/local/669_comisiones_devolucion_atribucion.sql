@@ -6,6 +6,8 @@
 --
 -- Verifica:
 --   M-1: venta con interés devuelta completa → no comisiona (0).
+--        (escenario legacy: total con interés construido con replica; f15
+--         reemplaza ventas.total por la suma de subtotales en ventas nuevas).
 --   M-4: creado_por = A + origen_ref = B → sólo A (no doble).
 --        creado_por = dueña/empleada → cae a origen_ref (B).
 --        creado_por = A + origen_ref = A → una sola vez.
@@ -67,11 +69,22 @@ begin
     values (v_rev_a, v_neg, v_cli, 1000, v_rev_a, v_rev_b)
     returning id into v_s1;
 
+    -- El total real lo calcula f15_venta_items_after desde los subtotales.
+    insert into public.venta_items
+        (user_id, venta_id, negocio_id, nombre_producto, cantidad,
+         precio_unitario, subtotal)
+    values (v_rev_a, v_s1, v_neg, 'Ítem S1', 1, 1000, 1000);
+
     -- S2: la carga la dueña (no revendedora) → cae a origen_ref B.
     insert into public.ventas
         (user_id, negocio_id, cliente_id, total, creado_por, origen_ref)
     values (v_owner, v_neg, v_cli, 500, v_owner, v_rev_b)
     returning id into v_s2;
+
+    insert into public.venta_items
+        (user_id, venta_id, negocio_id, nombre_producto, cantidad,
+         precio_unitario, subtotal)
+    values (v_owner, v_s2, v_neg, 'Ítem S2', 1, 500, 500);
 
     -- S3: creado_por = origen_ref = A → una sola vez.
     insert into public.ventas
@@ -79,11 +92,31 @@ begin
     values (v_rev_a, v_neg, v_cli, 300, v_rev_a, v_rev_a)
     returning id into v_s3;
 
-    -- S4 (M-1): base 1000 con 30% de interés → total 1300; se devuelve completa.
+    insert into public.venta_items
+        (user_id, venta_id, negocio_id, nombre_producto, cantidad,
+         precio_unitario, subtotal)
+    values (v_rev_a, v_s3, v_neg, 'Ítem S3', 1, 300, 300);
+
+    -- S4 (M-1, escenario legacy): base 1000 con 30% de interés → total 1300;
+    -- se devuelve completa. OJO: los triggers f15 vigentes fuerzan en toda
+    -- venta nueva `ventas.total = sum(venta_items.subtotal)` (sin interés);
+    -- para reproducir el caso legacy con el interés dentro de `ventas.total`
+    -- insertamos con session_replication_role=replica (sin triggers f15) y
+    -- volvemos a 'origin' al terminar.
+    perform set_config('session_replication_role', 'replica', true);
     insert into public.ventas
         (user_id, negocio_id, cliente_id, total, creado_por, origen_ref)
     values (v_rev_a, v_neg, v_cli, 1300, v_rev_a, null)
     returning id into v_s4;
+
+    -- Ítem con subtotal base 1000: es lo que registrar_devolucion suma a
+    -- devuelto_total.
+    insert into public.venta_items
+        (user_id, venta_id, negocio_id, nombre_producto, cantidad,
+         precio_unitario, subtotal)
+    values (v_rev_a, v_s4, v_neg, 'Producto con interés', 1, 1000, 1000)
+    returning id into v_item_s4;
+    perform set_config('session_replication_role', 'origin', true);
 
     -- S5: la carga una empleada (no revendedora) → cae a origen_ref B.
     insert into public.ventas
@@ -91,18 +124,21 @@ begin
     values (v_emp, v_neg, v_cli, 400, v_emp, v_rev_b)
     returning id into v_s5;
 
+    insert into public.venta_items
+        (user_id, venta_id, negocio_id, nombre_producto, cantidad,
+         precio_unitario, subtotal)
+    values (v_emp, v_s5, v_neg, 'Ítem S5', 1, 400, 400);
+
     -- S6: la carga la dueña → cae a origen_ref A.
     insert into public.ventas
         (user_id, negocio_id, cliente_id, total, creado_por, origen_ref)
     values (v_owner, v_neg, v_cli, 700, v_owner, v_rev_a)
     returning id into v_s6;
 
-    -- Ítem de S4: precio base 1000 (el total 1300 incluye 30% de interés).
     insert into public.venta_items
         (user_id, venta_id, negocio_id, nombre_producto, cantidad,
          precio_unitario, subtotal)
-    values (v_rev_a, v_s4, v_neg, 'Producto con interés', 1, 1000, 1000)
-    returning id into v_item_s4;
+    values (v_owner, v_s6, v_neg, 'Ítem S6', 1, 700, 700);
 
     -- ------------------------------------------------------------------
     -- 1. Antes de devolver: A = 1000+300+1300+700 = 3300; B = 500+400 = 900
@@ -145,6 +181,9 @@ begin
         jsonb_build_object('sub', v_owner::text, 'role', 'authenticated', 'aal', 'aal1')::text,
         true
     );
+    -- La devolución del escenario legacy también va sin triggers f15: con
+    -- ellos, el UPDATE de ventas recalcularía total = sum(subtotal) = 1000.
+    perform set_config('session_replication_role', 'replica', true);
     v_res := public.registrar_devolucion(
         v_s4,
         jsonb_build_array(
@@ -153,6 +192,7 @@ begin
         'Devolución completa M-1',
         'm1-clave'
     );
+    perform set_config('session_replication_role', 'origin', true);
     if coalesce((v_res ->> 'ok')::boolean, false) is not true
        or v_res ->> 'estado' is distinct from 'devuelta'
        or (v_res ->> 'devuelto_total')::numeric is distinct from 1000 then

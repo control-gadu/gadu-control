@@ -246,7 +246,9 @@ begin
                 when 'negocios'         then 5
                 when 'miembros_negocio' then 9
                 when 'clientes'         then 10
-                when 'productos'        then 7
+                -- 8 = 7 de la Fase 1 + mt_productos_insert_empleado
+                -- (20261215000000_productos_empleados.sql).
+                when 'productos'        then 8
                 when 'ventas'           then 10
                 when 'venta_items'      then 8
                 when 'cuotas'           then 10
