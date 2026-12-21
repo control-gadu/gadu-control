@@ -376,7 +376,7 @@ export function useRadarDelDia(): {
   error: string | null;
 } {
   const dbStatus = useDbStatus();
-  const { acceso, soloPropios } = useAcceso();
+  const { acceso, soloPropios, cargando: cargandoAcceso } = useAcceso();
   const { data: radar, isLoading, error } = useDexieLiveQueryWithTimeout<RadarDelDia>(
     async () => {
       const [cuotas, ventas, clientes, pagos, items] = await Promise.all([
@@ -442,7 +442,7 @@ export function useRadarDelDia(): {
 
   return {
     radar: radar ?? radarVacio,
-    isLoading: isLoading,
+    isLoading: isLoading || cargandoAcceso,
     error: error?.message ?? dbStatus.error,
   };
 }
@@ -454,7 +454,7 @@ export function useClientes(filtro: FiltroClientes = "todas"): {
   error: string | null;
 } {
   const dbStatus = useDbStatus();
-  const { acceso } = useAcceso();
+  const { acceso, cargando: cargandoAcceso } = useAcceso();
   const { data: datosBase, isLoading, error } = useDexieLiveQueryWithTimeout<
     ClienteConDeudaDetallado[]
   >(
@@ -549,7 +549,7 @@ export function useClientes(filtro: FiltroClientes = "todas"): {
 
   return {
     clientes,
-    isLoading: isLoading,
+    isLoading: isLoading || cargandoAcceso,
     error: error?.message ?? dbStatus.error,
   };
 }
@@ -890,7 +890,7 @@ export function useVentas(): {
   error: string | null;
 } {
   const dbStatus = useDbStatus();
-  const { acceso, soloPropios } = useAcceso();
+  const { acceso, soloPropios, cargando: cargandoAcceso } = useAcceso();
   const { data: datos, isLoading, error } = useDexieLiveQueryWithTimeout<
     VentaConRelacionesDetallada[]
   >(
@@ -951,7 +951,7 @@ export function useVentas(): {
 
   return {
     ventas: datos ?? [],
-    isLoading: isLoading,
+    isLoading: isLoading || cargandoAcceso,
     error: error?.message ?? dbStatus.error,
   };
 }

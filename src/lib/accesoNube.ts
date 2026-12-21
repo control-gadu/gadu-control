@@ -19,7 +19,7 @@ import {
   getSupabaseSession,
   isSupabaseConfigured,
 } from "@/lib/supabase/client";
-import { conTimeoutYAborto } from "@/lib/conTimeout";
+import { conTimeout, conTimeoutYAborto } from "@/lib/conTimeout";
 import type { RolUsuario } from "@/types/models";
 import { esPruebaProActiva } from "@/lib/suscripcion";
 import {
@@ -142,21 +142,33 @@ interface FilaMembresia {
 /* Cache local                                                               */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Tope para que una lectura/borrado de Dexie colgado no bloquee el arranque:
+ * el provider arma el watchdog a los 9 s y la lectura de cache se descarta a
+ * los ~1,5 s para seguir con la consulta a Supabase.
+ */
+const TIEMPO_MAXIMO_CACHE_ACCESO_MS = 1_500;
+
 /** Último acceso bueno guardado en este dispositivo (sirve sin conexión). */
 export async function leerAccesoCache(): Promise<Acceso | null> {
   try {
-    const fila = await db.settings.get(ACCESO_SETTINGS_KEY);
-    const acceso = deserializarAcceso(fila?.value);
-    if (!acceso) return null;
+    return await conTimeout(
+      (async () => {
+        const fila = await db.settings.get(ACCESO_SETTINGS_KEY);
+        const acceso = deserializarAcceso(fila?.value);
+        if (!acceso) return null;
 
-    // H-02: el cache offline no puede ser eterno. Si es demasiado viejo, se
-    // descarta para no conservar rol/negocio de una sesión revocada.
-    if (!accesoOfflineVigente(acceso.consultadoEn)) {
-      await db.settings.delete(ACCESO_SETTINGS_KEY).catch(() => undefined);
-      return null;
-    }
+        // H-02: el cache offline no puede ser eterno. Si es demasiado viejo, se
+        // descarta para no conservar rol/negocio de una sesión revocada.
+        if (!accesoOfflineVigente(acceso.consultadoEn)) {
+          await db.settings.delete(ACCESO_SETTINGS_KEY).catch(() => undefined);
+          return null;
+        }
 
-    return acceso;
+        return acceso;
+      })(),
+      TIEMPO_MAXIMO_CACHE_ACCESO_MS,
+    );
   } catch {
     return null;
   }

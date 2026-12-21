@@ -10,6 +10,7 @@ const accesoProvider = leer("src/components/auth/AccesoProvider.tsx");
 const rutaPorRol = leer("src/components/auth/RutaPorRol.tsx");
 const reservas = leer("src/hooks/useReservasEncargo.ts");
 const ventaNueva = leer("src/app/ventas/nueva/page.tsx");
+const useData = leer("src/hooks/useData.ts");
 
 /**
  * P0/P1 acceso colgado: una red móvil lenta no puede dejar la app en esqueleto
@@ -104,7 +105,12 @@ test("AccesoProvider tiene watchdog de ~9 s con error recuperable y reintento", 
   assert.match(accesoProvider, /watchdogAccesoRef\.current = setTimeout\(/);
   assert.match(
     accesoProvider,
-    /setEstado\(\(actual\) => \(actual === "cargando" \? "error" : actual\)\)/,
+    /const hayAcceso = getAccesoActual\(\) !== null;/,
+  );
+  assert.match(accesoProvider, /if \(!hayAcceso\) return "error";/);
+  assert.match(
+    accesoProvider,
+    /return actual === "cargando" \? "listo" : actual;/,
   );
   assert.match(
     accesoProvider,
@@ -126,6 +132,82 @@ test("AccesoProvider tiene watchdog de ~9 s con error recuperable y reintento", 
   // El error tiene salida concreta: RutaPorRol muestra "Reintentar" y refresca.
   assert.match(rutaPorRol, /No pudimos verificar tu acceso/);
   assert.match(rutaPorRol, /onClick=\{\(\) => void refrescar\(\)\}/);
+});
+
+test("el watchdog se arma ANTES de leerAccesoCache (cubre un cuelgue de Dexie)", () => {
+  // El call-site del arranque debe quedar antes del primer await del effect.
+  const inicio = accesoProvider.indexOf(
+    "programarWatchdogAcceso();\n\n    const desuscribir = subscribeAcceso(",
+  );
+  assert.ok(inicio >= 0, "el watchdog debe armarse al inicio del effect");
+  const leeCache = accesoProvider.indexOf(
+    "const cache = await leerAccesoCache();",
+    inicio,
+  );
+  assert.ok(leeCache > inicio, "leerAccesoCache debe quedar después del watchdog");
+  const inicioEffect = accesoProvider.lastIndexOf(
+    "React.useEffect(() => {",
+    inicio,
+  );
+  assert.ok(inicioEffect >= 0, "el arranque del watchdog debe estar dentro del effect");
+
+  // Ya no se arma recién al llegar a la consulta de Supabase.
+  const antesDeLeer = accesoProvider.slice(inicioEffect, leeCache);
+  assert.equal(
+    (antesDeLeer.match(/programarWatchdogAcceso\(\);/g) ?? []).length,
+    1,
+  );
+});
+
+test("leerAccesoCache está acotada a ~1,5 s y cubre lectura y borrado", () => {
+  assert.match(accesoNube, /const TIEMPO_MAXIMO_CACHE_ACCESO_MS = 1_500;/);
+  const inicio = accesoNube.indexOf("export async function leerAccesoCache");
+  const fin = accesoNube.indexOf("async function guardarAccesoCache", inicio);
+  assert.ok(inicio >= 0 && fin > inicio);
+  const cache = accesoNube.slice(inicio, fin);
+
+  assert.match(cache, /return await conTimeout\(/);
+  assert.match(cache, /TIEMPO_MAXIMO_CACHE_ACCESO_MS/);
+  assert.match(cache, /db\.settings\.get\(ACCESO_SETTINGS_KEY\)/);
+  assert.match(cache, /db\.settings\.delete\(ACCESO_SETTINGS_KEY\)/);
+  // La lectura (y el borrado de cache vencida si hace falta) corren dentro
+  // del mismo promise acotado por conTimeout.
+  assert.match(
+    cache,
+    /conTimeout\([\s\S]*db\.settings\.get\(ACCESO_SETTINGS_KEY\)[\s\S]*db\.settings\.delete\(ACCESO_SETTINGS_KEY\)[\s\S]*TIEMPO_MAXIMO_CACHE_ACCESO_MS/,
+  );
+  // Al vencer, el catch existente devuelve null y no deja el arranque colgado.
+  assert.match(cache, /\} catch \{\s*return null;\s*\}/);
+});
+
+test("useRadarDelDia incluye acceso.cargando en isLoading (sin $0 mientras carga el rol)", () => {
+  const inicio = useData.indexOf("export function useRadarDelDia");
+  const fin = useData.indexOf("export function useClientes", inicio);
+  assert.ok(inicio >= 0 && fin > inicio);
+  const radar = useData.slice(inicio, fin);
+
+  assert.match(
+    radar,
+    /const \{ acceso, soloPropios, cargando: cargandoAcceso \} = useAcceso\(\);/,
+  );
+  assert.match(radar, /isLoading: isLoading \|\| cargandoAcceso,/);
+  // El cálculo sigue devolviendo radar vacío con acceso nulo, pero ahora la
+  // pantalla queda en loading hasta que el rol se resuelva.
+  assert.match(radar, /if \(!acceso \|\| acceso\.rol === "superadmin"\)/);
+  assert.equal(
+    (radar.match(/isLoading: isLoading \|\| cargandoAcceso,/g) ?? []).length,
+    1,
+  );
+
+  // Mismo criterio en las dos listas que mostraban “vacías” durante la carga.
+  assert.equal(
+    (useData.match(/isLoading: isLoading \|\| cargandoAcceso,/g) ?? []).length,
+    3,
+  );
+  assert.equal(
+    (useData.match(/cargando: cargandoAcceso/g) ?? []).length,
+    3,
+  );
 });
 
 test("useReservasEncargo consulta con timeout para no quedar cargando siempre", () => {

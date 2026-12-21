@@ -301,7 +301,11 @@ export function AccesoProvider({
     watchdogAccesoRef.current = setTimeout(() => {
       watchdogAccesoRef.current = null;
       setCargando(false);
-      setEstado((actual) => (actual === "cargando" ? "error" : actual));
+      const hayAcceso = getAccesoActual() !== null;
+      setEstado((actual) => {
+        if (!hayAcceso) return "error";
+        return actual === "cargando" ? "listo" : actual;
+      });
       setError((actual) => actual ?? MENSAJE_WATCHDOG_ACCESO);
     }, TIEMPO_MAXIMO_WATCHDOG_ACCESO_MS);
   }, [cancelarWatchdogAcceso]);
@@ -412,6 +416,10 @@ export function AccesoProvider({
   React.useEffect(() => {
     let cancelado = false;
 
+    // El watchdog se arma ANTES del primer await: `leerAccesoCache()` usa
+    // Dexie y también puede colgarse (upgrade bloqueado por otra pestaña).
+    programarWatchdogAcceso();
+
     const desuscribir = subscribeAcceso((siguiente) => {
       if (!cancelado) setAcceso(siguiente);
     });
@@ -435,7 +443,6 @@ export function AccesoProvider({
       if (cancelado) return;
 
       // 2. Resolver contra Supabase (rol real).
-      programarWatchdogAcceso();
       try {
         const resultado = await sincronizarAcceso();
         if (cancelado) return;
