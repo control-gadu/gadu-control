@@ -25,11 +25,12 @@ import {
 } from "@/lib/puenteTurnos";
 import {
   getSupabaseClient,
-  getSupabaseSessionConTiempo,
+  getSupabaseUserConEstado,
   isSupabaseConfigured,
 } from "@/lib/supabase/client";
 import { asegurarUsuarioNube } from "@/lib/usuariosNube";
 import { marcarAsegurado, yaAsegurado } from "@/lib/guardasSesion";
+import { usuarioSesionDedupe } from "@/lib/usuarioSesion";
 
 function irAlLogin(): void {
   if (typeof window === "undefined") return;
@@ -105,11 +106,23 @@ export function SessionGuard() {
     });
 
     (async () => {
-      const sesion = await getSupabaseSessionConTiempo(6000);
-      if (cancelado) return;
+      // Reutiliza la verificación de AuthGate (dedupe). Un timeout o un fallo
+      // de red NO es un logout: se conserva la sesión local y la Bóveda.
+      const verificacion = await usuarioSesionDedupe(
+        getSupabaseUserConEstado,
+        { timeoutMs: 5000 },
+      );
+      if (cancelado || !verificacion) return;
 
-      const uid = sesion?.user?.id ?? null;
       inicializado = true;
+      if (
+        verificacion.estado === "red" ||
+        verificacion.estado === "timeout"
+      ) {
+        return;
+      }
+
+      const uid = verificacion.usuario?.id ?? null;
 
       if (!uid) {
         // Una cookie vencida o una sesión no verificable no debe conservar

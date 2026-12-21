@@ -60,7 +60,7 @@ function almacenFalso(inicial: Record<string, string> = {}): Almacen {
 /* -------------------------------------------------------------------------- */
 
 test("P0: el SW sube de versión para invalidar cachés viejas", () => {
-  assert.match(sw, /const VERSION = "cc-v15"/);
+  assert.match(sw, /const VERSION = "cc-v16"/);
 });
 
 test("P0: los assets inmutables se sirven de caché sin revalidar", () => {

@@ -177,7 +177,7 @@ test("manifest, layout y SW usan el nuevo juego de marca", () => {
   assert.match(inicio, /card: "summary_large_image"/);
 
   const sw = leer("public/sw.js");
-  assert.match(sw, /const VERSION = "cc-v15"/);
+  assert.match(sw, /const VERSION = "cc-v16"/);
   assert.match(sw, /"\/marca\/gadu-control-mark\.png"/);
   assert.doesNotMatch(sw, /logo%20azul|logo%20blanco/);
 });

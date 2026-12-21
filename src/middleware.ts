@@ -8,6 +8,7 @@ import {
 } from "@/lib/authRoutes";
 import { esRutaOfflinePermitida } from "@/lib/offline";
 import { crearLimitador } from "@/lib/rateLimit";
+import { conTimeout } from "@/lib/conTimeout";
 
 /**
  * Puerta de entrada de la app.
@@ -275,6 +276,12 @@ function sesionConMargen(
 const TIMEOUT_VALIDACION_SESION_MS = 4_000;
 
 /**
+ * Tope de la RPC de soporte. Corre antes del atajo RSC y de `validarSesion()`;
+ * sin este límite, una RPC colgada dejaba la navegación (y los RSC) esperando.
+ */
+const TIMEOUT_SESION_SOPORTE_MS = 1_500;
+
+/**
  * Valida la firma de la sesión contra Supabase, no solo la existencia de una
  * cookie. Devuelve la respuesta con las cookies que Supabase haya refrescado.
  */
@@ -401,7 +408,10 @@ async function verificarSesionSoporte(
         },
       },
     });
-    const { data, error } = await supabase.rpc("validar_sesion_soporte");
+    const { data, error } = await conTimeout(
+      supabase.rpc("validar_sesion_soporte"),
+      TIMEOUT_SESION_SOPORTE_MS,
+    );
     if (error || !data || typeof data !== "object") return null;
 
     const resultado = data as { ok?: boolean; soporte?: boolean };

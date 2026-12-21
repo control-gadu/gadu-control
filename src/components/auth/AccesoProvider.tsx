@@ -491,6 +491,18 @@ export function AccesoProvider({
     };
   }, [aplicarResultado, cancelarWatchdogAcceso, programarWatchdogAcceso]);
 
+  // Al recuperar conectividad se revalida el usuario (AuthGate) y también el
+  // rol/negocio (acá): sin esto, tras un arranque offline quedaba el cache
+  // hasta recargar. `refrescar` arma su propio watchdog.
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const alVolverOnline = () => {
+      void refrescar();
+    };
+    window.addEventListener("online", alVolverOnline);
+    return () => window.removeEventListener("online", alVolverOnline);
+  }, [refrescar]);
+
   /**
    * Lista informativa de negocios. Se recarga al cambiar de usuario y cuando
    * `refrescar()` lo solicita. La limpieza de preferencia se decide dentro de
