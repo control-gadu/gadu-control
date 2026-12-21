@@ -61,6 +61,9 @@ export function BannerIntencionVenta({
   negocioSlug,
   clienteId,
   referido,
+  cuotas,
+  monto,
+  cantidad,
 }: {
   productoId: string;
   negocioId: string;
@@ -68,6 +71,11 @@ export function BannerIntencionVenta({
   clienteId?: string | null;
   /** Fase 55: link de quien compartió (`?ref=`), para atribuir la venta. */
   referido?: string | null;
+  /** Plan acordado que viajó en el link de la consulta (opcional). */
+  cuotas?: string | null;
+  monto?: string | null;
+  /** Cantidad pedida de un único producto (si es mayor a 1). */
+  cantidad?: string | null;
 }) {
   const router = useRouter();
   const { acceso: accesoEnMemoria } = useAcceso();
@@ -145,14 +153,35 @@ export function BannerIntencionVenta({
   if (estado === "verificando" || estado === "otro") return null;
   if (estado === "cambiar" && !cambio) return null;
 
-  const rutaVenta = `/ventas/nueva?producto_id=${encodeURIComponent(productoId)}${
+  const planCuotas = Math.trunc(Number(cuotas));
+  const planMonto = Number(monto);
+  const planValido =
+    cuotas != null &&
+    monto != null &&
+    Number.isInteger(planCuotas) &&
+    planCuotas >= 1 &&
+    planCuotas <= 48 &&
+    Number.isFinite(planMonto) &&
+    planMonto > 0;
+  const cantidadNum = Math.trunc(Number(cantidad));
+  const cantidadValida =
+    cantidad != null &&
+    Number.isInteger(cantidadNum) &&
+    cantidadNum >= 2 &&
+    cantidadNum <= 99;
+
+  // Un único producto también entra por la vista de revisión previa.
+  const cantidadEfectiva = cantidadValida ? cantidadNum : 1;
+  const rutaVenta = `/ventas/nueva?items=${encodeURIComponent(
+    `${productoId}:${cantidadEfectiva}`,
+  )}${
     clienteId ? `&cliente_id=${encodeURIComponent(clienteId)}` : ""
   }${
     // Fase 55: sólo un uuid válido viaja como origen de la venta.
     referido && esRefVendedor(referido)
       ? `&ref=${encodeURIComponent(referido.trim())}`
       : ""
-  }`;
+  }${planValido ? `&cuotas=${planCuotas}&monto=${Math.round(planMonto)}` : ""}`;
 
   const cargar = () => {
     if (estado === "sin-sesion") {

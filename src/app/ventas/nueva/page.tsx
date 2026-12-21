@@ -84,6 +84,11 @@ import {
   calcularDescuentoPromo,
   type PromoPublica,
 } from "@/lib/promoRelampago";
+import {
+  DATOS_COMPRADOR_VACIO,
+  nombreCompletoComprador,
+  type DatosComprador,
+} from "@/lib/comprador";
 import { FRECUENCIAS } from "@/lib/constants";
 import { listarEquipo } from "@/lib/negocioNube";
 import { formatDateShort, formatMoney, formatPhone } from "@/lib/format";
@@ -239,6 +244,10 @@ export default function NuevaVentaPage() {
   const [modo, setModo] = useState<Modo>("producto");
   const [paso, setPaso] = useState(1);
   const [modalClienteAbierto, setModalClienteAbierto] = useState(false);
+  // Datos que el vendedor pegó/ingresó en esta sesión para este pedido.
+  // Nacen vacíos: nunca se precarga un comprador de ejemplo.
+  const [datosCompradorPedido, setDatosCompradorPedido] =
+    useState<DatosComprador>(DATOS_COMPRADOR_VACIO);
   const [clienteId, setClienteId] = useState("");
   const [buscarCliente, setBuscarCliente] = useState("");
   const [buscarProducto, setBuscarProducto] = useState("");
@@ -1383,6 +1392,7 @@ export default function NuevaVentaPage() {
               clientes={clientes}
               productos={productosParaVenta}
               onAplicarProductos={aplicarProductosDetectados}
+              onDatosChange={setDatosCompradorPedido}
               onClienteListo={(cliente: Cliente) => {
                 setClienteId(cliente.id);
                 setBuscarCliente("");
@@ -1512,6 +1522,8 @@ export default function NuevaVentaPage() {
           <NuevoClienteModal
             isOpen={modalClienteAbierto}
             onClose={() => setModalClienteAbierto(false)}
+            nombreInicial={nombreCompletoComprador(datosCompradorPedido)}
+            telefonoInicial={datosCompradorPedido.whatsapp}
             onSuccess={(cliente) => {
               setClienteId(cliente.id);
               setModalClienteAbierto(false);

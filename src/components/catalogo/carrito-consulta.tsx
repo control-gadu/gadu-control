@@ -22,8 +22,8 @@ import {
   precioCatalogo,
   preciosProducto,
   urlAbsoluta,
+  urlCargaVenta,
   urlCatalogo,
-  urlVenta,
   type NegocioCatalogo,
 } from "@/lib/catalogo";
 import { proponerComboNube } from "@/lib/combosNube";
@@ -136,11 +136,13 @@ export function CarritoConsulta({
   // B3: link directo con los productos y el plan para cargar la venta.
   // B3-extended: incluye modalidad (cuotas/contado) y plan acordado.
   // Convertir a URL absoluta para que sea clickeable en WhatsApp.
-  const linkVentaRelativa = urlVenta({
+  const linkVentaRelativa = urlCargaVenta({
+    negocioSlug: negocio.slug,
     items: items
       .filter((item) => item.cantidad > 0)
       .map((item) => ({
         productoId: item.producto.id,
+        productoSlug: item.producto.slug ?? null,
         cantidad: item.cantidad,
       })),
     referido,
@@ -151,7 +153,9 @@ export function CarritoConsulta({
   });
 
   const linkVenta =
-    typeof window !== "undefined" && linkVentaRelativa.startsWith("/")
+    linkVentaRelativa &&
+    typeof window !== "undefined" &&
+    linkVentaRelativa.startsWith("/")
       ? `${window.location.origin}${linkVentaRelativa}`
       : linkVentaRelativa;
 

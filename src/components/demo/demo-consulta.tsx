@@ -24,8 +24,8 @@ import {
 } from "@/lib/demoData";
 import {
   preciosProducto,
+  urlCargaVenta,
   urlCatalogo,
-  urlVenta,
 } from "@/lib/catalogo";
 import {
   MAX_CONSULTA,
@@ -107,13 +107,21 @@ export function DemoConsulta({
       : "https://gaducontrol.vercel.app";
 
   const url = `${origen}${urlCatalogo(DEMO_NEGOCIO.slug)}`;
-  const urlVentaDemo = primero
-    ? `${origen}${urlVenta({
-        productoId: primero.id,
+  const linkVentaDemo = primero
+    ? urlCargaVenta({
+        negocioSlug: DEMO_NEGOCIO.slug,
+        items: items
+          .filter((item) => item.cantidad > 0)
+          .map((item) => ({
+            productoId: item.producto.id,
+            productoSlug: item.producto.slug ?? null,
+            cantidad: item.cantidad,
+          })),
         referido:
           destinatario === "revendedora" ? DEMO_VENDEDORA.ref : null,
-      })}`
+      })
     : null;
+  const urlVentaDemo = linkVentaDemo ? `${origen}${linkVentaDemo}` : null;
 
   const vendedor =
     destinatario === "revendedora"

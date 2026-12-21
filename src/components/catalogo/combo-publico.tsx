@@ -14,8 +14,8 @@ import {
   precioCatalogo,
   urlCatalogo,
   urlAbsoluta,
+  urlCargaVenta,
   urlCombo,
-  urlVenta,
   type NegocioCatalogo,
   type ProductoCatalogo,
 } from "@/lib/catalogo";
@@ -155,11 +155,13 @@ export function ComboPublicoModal({
       : rutaCatalogo;
 
   // B3: link directo para cargar la venta con los productos del combo.
-  const linkVenta = urlVenta({
+  const linkVenta = urlCargaVenta({
+    negocioSlug: negocio.slug,
     items: lineas
       .filter((linea) => linea.cantidad > 0)
       .map((linea) => ({
         productoId: linea.producto.id,
+        productoSlug: linea.producto.slug ?? null,
         cantidad: linea.cantidad,
       })),
     referido,
@@ -523,4 +525,3 @@ export function ComboPublicoModal({
     </>
   );
 }
-

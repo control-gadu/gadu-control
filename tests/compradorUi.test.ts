@@ -22,6 +22,10 @@ const venta = readFileSync(
   new URL("../src/app/ventas/nueva/page.tsx", import.meta.url),
   "utf8",
 );
+const nuevoClienteModal = readFileSync(
+  new URL("../src/components/clientes/NuevoClienteModal.tsx", import.meta.url),
+  "utf8",
+);
 
 test("carrito y ficha piden los datos del comprador", () => {
   assert.match(carrito, /DatosCompradorCampos/);
@@ -69,4 +73,50 @@ test("el panel detecta productos del mensaje: lista editable y botón explícito
   assert.match(venta, /productos=\{productosParaVenta\}/);
   assert.match(venta, /onAplicarProductos=\{aplicarProductosDetectados\}/);
   assert.match(venta, /const aplicarProductosDetectados = \(/);
+});
+
+test("el panel permite pegar desde el portapapeles y extrae al editar/pegar en móvil", () => {
+  assert.match(panel, /navigator\.clipboard/);
+  assert.match(panel, /readText\(\)/);
+  assert.match(panel, /Pegar desde portapapeles/);
+  assert.match(panel, /textareaMensajeRef/);
+  assert.match(panel, /onPaste=/);
+  // Autoextracción al editar (teclado móvil): hay debounce y modo silencioso.
+  assert.match(panel, /extraerDelMensaje\(mensaje, true\)/);
+  assert.match(panel, /window\.setTimeout\(/);
+  assert.match(panel, /silencioso = false/);
+});
+
+test("el bloque de comprador nace vacío: sin datos ni placeholders de PII de ejemplo", () => {
+  assert.match(panel, /const \[mensaje, setMensaje\] = useState\(""\)/);
+  assert.match(panel, /useState<DatosComprador>\(DATOS_COMPRADOR_VACIO\)/);
+  assert.match(venta, /useState<DatosComprador>\(DATOS_COMPRADOR_VACIO\)/);
+  assert.match(venta, /DATOS_COMPRADOR_VACIO/);
+
+  for (const fuente of [panel, venta, campos, nuevoClienteModal]) {
+    assert.doesNotMatch(fuente, /Mariela|Moyano|3512390305/);
+  }
+  assert.doesNotMatch(panel, /Ej\. Ana|Ej\. Pérez|11 5555-0101/);
+  assert.doesNotMatch(campos, /Ej\. Ana|Ej\. Pérez|11 5555-0101/);
+  assert.doesNotMatch(nuevoClienteModal, /Ej\. Marta Gómez|11 2345 6789/);
+  assert.match(panel, /placeholder="Nombre"/);
+  assert.match(panel, /placeholder="Apellido"/);
+});
+
+test("el alta rápida hereda solo los datos de la sesión y nunca valores fijos", () => {
+  assert.match(panel, /onDatosChange\?: \(datos: DatosComprador\) => void/);
+  assert.match(panel, /onDatosChange\?\.\(datos\)/);
+  assert.match(venta, /onDatosChange=\{setDatosCompradorPedido\}/);
+  assert.match(venta, /nombreInicial=\{nombreCompletoComprador\(datosCompradorPedido\)\}/);
+  assert.match(venta, /telefonoInicial=\{datosCompradorPedido\.whatsapp\}/);
+  assert.match(nuevoClienteModal, /nombreInicial = ""/);
+  assert.match(nuevoClienteModal, /telefonoInicial = ""/);
+  assert.match(nuevoClienteModal, /setNombre\(nombreInicial\)/);
+  assert.match(nuevoClienteModal, /setTelefono\(telefonoInicial\)/);
+});
+
+test("la consulta del carrito no manda a /ventas/nueva: usa el link con revisión", () => {
+  assert.match(carrito, /urlCargaVenta\(/);
+  assert.match(carrito, /productoSlug/);
+  assert.doesNotMatch(carrito, /urlVenta\(/);
 });

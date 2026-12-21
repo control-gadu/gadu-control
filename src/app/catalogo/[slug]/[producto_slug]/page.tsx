@@ -229,6 +229,13 @@ export default async function ProductoPublicoPage({
               ? consulta.cliente_id
               : null
           }
+          cuotas={
+            typeof consulta.cuotas === "string" ? consulta.cuotas : null
+          }
+          monto={typeof consulta.monto === "string" ? consulta.monto : null}
+          cantidad={
+            typeof consulta.cantidad === "string" ? consulta.cantidad : null
+          }
         />
       ) : null}
 

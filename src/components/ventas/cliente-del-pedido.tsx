@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ClipboardPaste, Search, UserPlus, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -43,6 +43,8 @@ export interface ClienteDelPedidoProps {
   onAplicarProductos?: (
     items: Array<{ productoId: string; nombre: string; cantidad: number }>,
   ) => void;
+  /** Avisa los datos detectados/editados para reutilizarlos en el alta rápida. */
+  onDatosChange?: (datos: DatosComprador) => void;
 }
 
 const SIN_PRODUCTOS: readonly ProductoDetectablePedido[] = [];
@@ -63,6 +65,7 @@ export function ClienteDelPedido({
   onClienteListo,
   productos = SIN_PRODUCTOS,
   onAplicarProductos,
+  onDatosChange,
 }: ClienteDelPedidoProps) {
   const { toast } = useToast();
   const { abrirAviso, bloqueado } = useSuscripcion();
@@ -74,6 +77,12 @@ export function ClienteDelPedido({
   const [productosDetectados, setProductosDetectados] = useState<
     ProductoDetectadoWhatsApp[]
   >([]);
+  const textareaMensajeRef = useRef<HTMLTextAreaElement | null>(null);
+  const [leyendoPortapapeles, setLeyendoPortapapeles] = useState(false);
+
+  useEffect(() => {
+    onDatosChange?.(datos);
+  }, [datos, onDatosChange]);
 
   const coincidencias = useMemo(
     () => buscarClientesSimilares(clientes, datos),
@@ -87,19 +96,21 @@ export function ClienteDelPedido({
   const hayDatos = tieneDatosComprador(datos);
   const puedeGuardar = nombre.length >= 2 && !guardando;
 
-  const extraerDelMensaje = (texto: string) => {
+  const extraerDelMensaje = (texto: string, silencioso = false) => {
     const encontrados = parsearDatosComprador(texto);
     const detectados = parsearProductosWhatsApp(texto);
     setProductosDetectados(detectados);
 
     if (!tieneDatosComprador(encontrados) && detectados.length === 0) {
       setNotaExtraccion("");
-      toast({
-        title: "No encontramos datos del comprador",
-        description:
-          "El mensaje tiene que incluir líneas como “Nombre:”, “Apellido:” y “WhatsApp:” (o productos con cantidad, por ejemplo “2 × Aritos”).",
-        tone: "info",
-      });
+      if (!silencioso) {
+        toast({
+          title: "No encontramos datos del comprador",
+          description:
+            "El mensaje tiene que incluir líneas como “Nombre:”, “Apellido:” y “WhatsApp:” (o productos con cantidad, por ejemplo “2 × Aritos”).",
+          tone: "info",
+        });
+      }
       return;
     }
 
@@ -107,11 +118,13 @@ export function ClienteDelPedido({
       setNotaExtraccion(
         `Se detectaron ${detectados.length} producto${detectados.length === 1 ? "" : "s"} en el mensaje. Revisalos y aplicalos al pedido.`,
       );
-      toast({
-        title: "Productos detectados en el mensaje",
-        description: "Revisá cantidades y nombres antes de aplicarlos al pedido.",
-        tone: "info",
-      });
+      if (!silencioso) {
+        toast({
+          title: "Productos detectados en el mensaje",
+          description: "Revisá cantidades y nombres antes de aplicarlos al pedido.",
+          tone: "info",
+        });
+      }
       return;
     }
 
@@ -133,15 +146,65 @@ export function ClienteDelPedido({
         ? "Datos completos encontrados: Nombre, Apellido y WhatsApp."
         : `Extracción parcial. Faltan: ${faltan.join(", ")}.`,
     );
-    toast({
-      title: completa
-        ? "Datos del comprador cargados"
-        : "Datos parciales del comprador",
-      description: completa
-        ? "Revisalos y elegí un cliente existente o guardalo en la libreta."
-        : `Revisá los campos que faltan (${faltan.join(", ")}).`,
-      tone: completa ? "success" : "info",
-    });
+    if (!silencioso) {
+      toast({
+        title: completa
+          ? "Datos del comprador cargados"
+          : "Datos parciales del comprador",
+        description: completa
+          ? "Revisalos y elegí un cliente existente o guardalo en la libreta."
+          : `Revisá los campos que faltan (${faltan.join(", ")}).`,
+        tone: completa ? "success" : "info",
+      });
+    }
+  };
+
+  // En móvil el pegado puede llegar como `input` (teclado) sin evento `paste`:
+  // al editar/pegar el textarea volvemos a extraer tras una pausa breve.
+  useEffect(() => {
+    if (!mensaje.trim()) return;
+    const temporizador = window.setTimeout(() => {
+      extraerDelMensaje(mensaje, true);
+    }, 450);
+    return () => window.clearTimeout(temporizador);
+  }, [mensaje]);
+
+  const pegarDesdePortapapeles = async () => {
+    if (leyendoPortapapeles || guardando) return;
+
+    let texto = "";
+    try {
+      if (typeof navigator === "undefined" || !navigator.clipboard?.readText) {
+        throw new Error("sin portapapeles");
+      }
+      setLeyendoPortapapeles(true);
+      texto = await navigator.clipboard.readText();
+    } catch {
+      // Fallback manual: enfocamos el textarea para que lo peguen a mano.
+      textareaMensajeRef.current?.focus();
+      toast({
+        title: "No pudimos leer el portapapeles",
+        description:
+          "Tocá el campo del mensaje y pegalo con el menú de tu teléfono (Mantener → Pegar).",
+        tone: "info",
+      });
+      return;
+    } finally {
+      setLeyendoPortapapeles(false);
+    }
+
+    if (!texto.trim()) {
+      toast({
+        title: "El portapapeles está vacío",
+        description: "Copiá el mensaje del comprador y probá de nuevo.",
+        tone: "info",
+      });
+      return;
+    }
+
+    const recortado = texto.slice(0, MAX_TEXTO_COMPRADOR);
+    setMensaje(recortado);
+    extraerDelMensaje(recortado);
   };
 
   const cambiarCampo = (campo: keyof DatosComprador, valor: string) => {
@@ -260,6 +323,7 @@ export function ClienteDelPedido({
           <div className="space-y-2">
             <Textarea
               id={`${ID_PREFIJO}-mensaje`}
+              ref={textareaMensajeRef}
               value={mensaje}
               onChange={(evento) => {
                 setMensaje(evento.target.value);
@@ -287,6 +351,19 @@ export function ClienteDelPedido({
               iconLeft={<Search aria-hidden="true" className="h-4 w-4" />}
             >
               Extraer datos del mensaje
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void pegarDesdePortapapeles()}
+              loading={leyendoPortapapeles}
+              disabled={guardando}
+              iconLeft={
+                <ClipboardPaste aria-hidden="true" className="h-4 w-4" />
+              }
+            >
+              Pegar desde portapapeles
             </Button>
             {notaExtraccion ? (
               <p role="status" aria-live="polite" className="text-xs text-ink-2">
@@ -377,7 +454,7 @@ export function ClienteDelPedido({
               onChange={(evento) => cambiarCampo("nombre", evento.target.value)}
               maxLength={60}
               autoComplete="given-name"
-              placeholder="Ej. Ana"
+              placeholder="Nombre"
             />
           </Field>
           <Field label="Apellido" htmlFor={`${ID_PREFIJO}-apellido`}>
@@ -388,7 +465,7 @@ export function ClienteDelPedido({
               onChange={(evento) => cambiarCampo("apellido", evento.target.value)}
               maxLength={60}
               autoComplete="family-name"
-              placeholder="Ej. Pérez"
+              placeholder="Apellido"
             />
           </Field>
           <Field
@@ -405,7 +482,7 @@ export function ClienteDelPedido({
               type="tel"
               inputMode="tel"
               autoComplete="tel"
-              placeholder="Ej. 11 5555-0101"
+              placeholder="WhatsApp con código de área"
             />
           </Field>
         </div>

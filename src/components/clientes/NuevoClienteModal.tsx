@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/input";
@@ -14,6 +14,9 @@ interface NuevoClienteModalProps {
   onClose: () => void;
   /** Se llama con el cliente recién guardado. */
   onSuccess?: (cliente: { id: string; nombre: string }) => void;
+  /** Valores de esta sesión (p. ej. datos recién extraídos del pedido). */
+  nombreInicial?: string;
+  telefonoInicial?: string;
 }
 
 type Errores = {
@@ -27,6 +30,8 @@ export function NuevoClienteModal({
   isOpen,
   onClose,
   onSuccess,
+  nombreInicial = "",
+  telefonoInicial = "",
 }: NuevoClienteModalProps) {
   const { toast } = useToast();
   const { abrirAviso, bloqueado } = useSuscripcion();
@@ -36,6 +41,17 @@ export function NuevoClienteModal({
   const [notas, setNotas] = useState("");
   const [errores, setErrores] = useState<Errores>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Al abrir, hereda únicamente los datos detectados/ingresados en esta sesión.
+  // No se guardan aquí: si el usuario los edita, valen los del formulario.
+  useEffect(() => {
+    if (!isOpen) return;
+    setNombre(nombreInicial);
+    setTelefono(telefonoInicial);
+    setDireccion("");
+    setNotas("");
+    setErrores({});
+  }, [isOpen, nombreInicial, telefonoInicial]);
 
   const limpiar = () => {
     setNombre("");
@@ -152,7 +168,7 @@ export function NuevoClienteModal({
             id="cliente-nombre"
             name="nombre"
             autoComplete="name"
-            placeholder="Ej. Marta Gómez"
+            placeholder="Nombre y apellido"
             data-sheet-autofocus
             value={nombre}
             onChange={(event) => {
@@ -179,7 +195,7 @@ export function NuevoClienteModal({
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            placeholder="Ej. 11 2345 6789"
+            placeholder="Teléfono con código de área"
             value={telefono}
             onChange={(event) => {
               setTelefono(event.target.value);

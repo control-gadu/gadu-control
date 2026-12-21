@@ -694,3 +694,33 @@ test("parsearDatosComprador no recorre más allá del tope defensivo de texto", 
   // Los datos que sí entran antes del tope se leen normalmente.
   assert.equal(parsearDatosComprador(`Nombre: Ana\n${relleno}`).nombre, "Ana");
 });
+
+test("extrae dinámicamente el bloque del mensaje real (sin texto fijo)", () => {
+  // Mensaje tal como llega desde WhatsApp: cualquier comprador, mismos rótulos.
+  const texto = [
+    "¡Hola! Quiero hacer una consulta sobre estos productos del catálogo:",
+    "",
+    "• 1 × Aritos — $ 20.000",
+    "",
+    "Datos del comprador:",
+    "Nombre: Mariela",
+    "Apellido: Moyano",
+    "Whatsapp: 3512390305",
+  ].join("\n");
+
+  assert.deepEqual(parsearDatosComprador(texto), {
+    nombre: "Mariela",
+    apellido: "Moyano",
+    whatsapp: "3512390305",
+  });
+});
+
+test("otro comprador completo con el mismo formato se extrae igual (no hay caso fijo)", () => {
+  const texto =
+    "Datos del comprador:\nNombre: Lucía\nApellido: Fernández\nWhatsapp: 11 4444 2222";
+  assert.deepEqual(parsearDatosComprador(texto), {
+    nombre: "Lucía",
+    apellido: "Fernández",
+    whatsapp: "11 4444 2222",
+  });
+});

@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import {
   mensajeCompraProducto,
+  urlCargaVenta,
   urlVenta,
 } from "../src/lib/catalogo.ts";
 
@@ -103,4 +105,85 @@ test("el mensaje de compra agrega la segunda línea de venta", () => {
   assert.match(mensaje, /Contado/);
   // La consulta va limpia: sin link del catálogo.
   assert.doesNotMatch(mensaje, /Link:/);
+});
+
+test("urlCargaVenta con UN ítem usa la ficha pública con vender=1 (no /ventas/nueva)", () => {
+  const url = urlCargaVenta({
+    negocioSlug: "demo",
+    items: [{ productoId: A, productoSlug: "aritos-dorados", cantidad: 2 }],
+    referido: REF,
+  });
+  assert.ok(url);
+  assert.match(url, /^\/catalogo\/demo\/aritos-dorados\?/);
+  assert.match(url, /vender=1/);
+  assert.match(url, new RegExp(`ref=${REF}`));
+  assert.match(url, /cantidad=2/);
+  assert.doesNotMatch(url, /\/ventas\/nueva/);
+  assert.doesNotMatch(url, /producto_id=/);
+});
+
+test("urlCargaVenta sin slug de producto usa el id en la ficha pública", () => {
+  const url = urlCargaVenta({
+    negocioSlug: "demo",
+    items: [{ productoId: A, cantidad: 1 }],
+  });
+  assert.equal(url, `/catalogo/demo/${A}?vender=1`);
+});
+
+test("urlCargaVenta con varios ítems conserva todos y cae en la revisión previa", () => {
+  const url = urlCargaVenta({
+    negocioSlug: "demo",
+    items: [
+      { productoId: A, productoSlug: "a", cantidad: 2 },
+      { productoId: B, productoSlug: "b", cantidad: 1 },
+    ],
+    referido: REF,
+  });
+  assert.ok(url);
+  const params = new URLSearchParams(url.split("?")[1] ?? "");
+  assert.equal(params.get("items"), `${A}:2,${B}:1`);
+  assert.equal(params.get("ref"), REF);
+  assert.equal(params.get("producto_id"), null);
+  assert.doesNotMatch(url, /vender=1/);
+});
+
+test("urlCargaVenta con un ítem y plan acordado usa la ficha y conserva el plan en el link", () => {
+  const url = urlCargaVenta({
+    negocioSlug: "demo",
+    items: [{ productoId: A, productoSlug: "a", cantidad: 1 }],
+    cuotas: 9,
+    monto: 15000,
+  });
+  assert.ok(url);
+  assert.match(url, /^\/catalogo\/demo\/a\?/);
+  assert.match(url, /vender=1/);
+  assert.doesNotMatch(url, /\/ventas\/nueva/);
+  const params = new URLSearchParams(url.split("?")[1] ?? "");
+  assert.equal(params.get("cuotas"), "9");
+  assert.equal(params.get("monto"), "15000");
+});
+
+test("urlCargaVenta sin ítems válidos devuelve null (no arma link)", () => {
+  assert.equal(
+    urlCargaVenta({ negocioSlug: "demo", items: [] }),
+    null,
+  );
+  assert.equal(
+    urlCargaVenta({
+      negocioSlug: "demo",
+      items: [{ productoId: A, cantidad: 0 }],
+    }),
+    null,
+  );
+});
+
+test("el banner de una ficha con vender=1 entra por revisión previa (items=) y no por producto_id", () => {
+  const banner = readFileSync(
+    new URL("../src/components/catalogo/banner-intencion-venta.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(banner, /items=\$\{encodeURIComponent\(/);
+  assert.match(banner, /cantidadEfectiva/);
+  assert.match(banner, /cuotas=\$\{planCuotas\}/);
+  assert.doesNotMatch(banner, /producto_id=/);
 });

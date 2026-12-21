@@ -49,7 +49,7 @@ export function DatosCompradorCampos({
             onChange={(evento) => onChange("nombre", evento.target.value)}
             maxLength={60}
             autoComplete="given-name"
-            placeholder="Ej. Ana"
+            placeholder="Nombre"
           />
         </Field>
         <Field label="Apellido" htmlFor={id("apellido")}>
@@ -60,7 +60,7 @@ export function DatosCompradorCampos({
             onChange={(evento) => onChange("apellido", evento.target.value)}
             maxLength={60}
             autoComplete="family-name"
-            placeholder="Ej. Pérez"
+            placeholder="Apellido"
           />
         </Field>
         <Field
@@ -77,7 +77,7 @@ export function DatosCompradorCampos({
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            placeholder="Ej. 11 5555-0101"
+            placeholder="WhatsApp con código de área"
           />
         </Field>
       </div>

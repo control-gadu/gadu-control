@@ -17,7 +17,7 @@ import {
 import { conTimeout } from "@/lib/conTimeout";
 import { useToast } from "@/components/ui/toast";
 import { Segmented } from "@/components/ui/segmented";
-import { formatMoney } from "@/lib/format";
+import { formatMoney, formatPhone } from "@/lib/format";
 import {
   TEMAS_COLOR,
   ThemeColorPicker,
@@ -105,6 +105,9 @@ export function ReciboPreviewModal({
   const [error, setError] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [editando, setEditando] = useState(false);
+  const [compartiendo, setCompartiendo] = useState(false);
+  const [confirmandoCompartir, setConfirmandoCompartir] = useState(false);
+  const [mensajeCompartir, setMensajeCompartir] = useState<string | null>(null);
   const [clienteNombre, setClienteNombre] = useState("");
   const [notas, setNotas] = useState("");
   const [metodoPago, setMetodoPago] = useState("efectivo");
@@ -119,6 +122,9 @@ export function ReciboPreviewModal({
     0,
     Number(recibo?.totalVenta ?? recibo?.montoPagado ?? 0) || 0,
   );
+  const nombreDestinatario =
+    clienteNombre.trim() || recibo?.clienteNombre?.trim() || "Cliente";
+  const telefonoDestinatario = String(recibo?.clienteTelefono ?? "").trim();
 
   // Sincroniza el formulario con el comprobante entrante.
   useEffect(() => {
@@ -127,6 +133,9 @@ export function ReciboPreviewModal({
     setNotas(recibo.notas ?? "");
     setMetodoPago(recibo.metodoPago ?? "efectivo");
     setEditando(false);
+    setCompartiendo(false);
+    setConfirmandoCompartir(false);
+    setMensajeCompartir(null);
   }, [recibo]);
 
   // URL del blob controlada para no filtrar memoria.
@@ -235,7 +244,12 @@ export function ReciboPreviewModal({
   ]);
 
   useEffect(() => {
-    if (!open) generacionRef.current = null;
+    if (!open) {
+      generacionRef.current = null;
+      setCompartiendo(false);
+      setConfirmandoCompartir(false);
+      setMensajeCompartir(null);
+    }
   }, [open]);
 
   const aplicarCambios = async () => {
@@ -244,9 +258,18 @@ export function ReciboPreviewModal({
     await generar();
   };
 
-  const compartir = async () => {
+  const pedirConfirmacionCompartir = () => {
+    if (!blob || generando || esperandoDatos || compartiendo) return;
+    setMensajeCompartir(null);
+    setConfirmandoCompartir(true);
+  };
+
+  const confirmarCompartir = async () => {
     const datos = datosFinales();
     if (!datos || !blob) return;
+    setConfirmandoCompartir(false);
+    setCompartiendo(true);
+    setMensajeCompartir(null);
     try {
       const resultado = await compartirReciboWhatsApp(datos, blob);
       if (resultado === "compartido") {
@@ -257,13 +280,21 @@ export function ReciboPreviewModal({
           description: "La imagen no se adjunta automáticamente en este navegador.",
           tone: "info",
         });
+      } else if (resultado === "cancelado") {
+        setMensajeCompartir(
+          "Se canceló el envío. Revisá el destinatario y reintentá cuando quieras.",
+        );
+      } else {
+        setMensajeCompartir(
+          "No pudimos compartir el comprobante. Reintentá o descargalo.",
+        );
       }
     } catch {
-      toast({
-        title: "No pudimos compartir",
-        description: "Probá de nuevo o descargá el comprobante.",
-        tone: "error",
-      });
+      setMensajeCompartir(
+        "No pudimos compartir el comprobante. Reintentá o descargalo.",
+      );
+    } finally {
+      setCompartiendo(false);
     }
   };
 
@@ -462,8 +493,14 @@ export function ReciboPreviewModal({
           <Button
             variant="primary"
             fullWidth
-            onClick={compartir}
-            disabled={!blob || generando || esperandoDatos}
+            onClick={pedirConfirmacionCompartir}
+            disabled={
+              !blob ||
+              generando ||
+              esperandoDatos ||
+              compartiendo ||
+              confirmandoCompartir
+            }
             iconLeft={<MessageCircle className="h-4 w-4" aria-hidden="true" />}
             className="min-h-12"
           >
@@ -480,6 +517,77 @@ export function ReciboPreviewModal({
             Descargar
           </Button>
         </div>
+
+        {compartiendo ? (
+          <p role="status" aria-live="polite" className="text-sm text-ink-2">
+            Compartiendo comprobante…
+          </p>
+        ) : null}
+
+        {confirmandoCompartir ? (
+          <div
+            className="space-y-3 rounded-lg border border-accent/40 bg-accent-soft/40 p-3"
+            role="region"
+            aria-label="Confirmar destinatario del comprobante"
+          >
+            <div>
+              <p className="text-sm font-semibold text-ink">
+                Confirmá el destinatario
+              </p>
+              <p className="mt-1 text-sm text-ink-2">
+                {nombreDestinatario}
+                {" · "}
+                {telefonoDestinatario
+                  ? formatPhone(telefonoDestinatario)
+                  : "sin teléfono registrado"}
+              </p>
+              <p className="mt-1 text-xs text-ink-3">
+                {telefonoDestinatario
+                  ? "Se abrirá WhatsApp en el chat de este número."
+                  : "Sin teléfono: WhatsApp se abrirá sin un chat elegido para que elijas el destinatario."}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => void confirmarCompartir()}
+                loading={compartiendo}
+                disabled={compartiendo}
+                className="sm:flex-1"
+              >
+                Confirmar y enviar
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmandoCompartir(false)}
+                disabled={compartiendo}
+                className="sm:w-auto"
+              >
+                Cancelar
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {mensajeCompartir ? (
+          <div
+            role="alert"
+            className="space-y-2 rounded-lg border border-danger/30 bg-danger-soft/20 p-3"
+          >
+            <p className="text-sm text-ink">{mensajeCompartir}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={pedirConfirmacionCompartir}
+              disabled={!blob || generando || esperandoDatos || compartiendo}
+              iconLeft={<RefreshCw className="h-4 w-4" aria-hidden="true" />}
+            >
+              Reintentar envío
+            </Button>
+          </div>
+        ) : null}
       </div>
     </Sheet>
   );

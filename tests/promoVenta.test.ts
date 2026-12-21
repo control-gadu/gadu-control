@@ -69,7 +69,8 @@ test("WhatsApp usa la ficha pública y la consulta conserva la promo", () => {
 test("la atribución de venta usa el UUID y no el nombre visible", () => {
   assert.match(acciones, /esRefVendedor\(referido\)/);
   assert.match(banner, /esRefVendedor\(referido\)/);
-  assert.match(banner, /producto_id/);
+  assert.match(banner, /items=/);
+  assert.doesNotMatch(banner, /producto_id=/);
   assert.doesNotMatch(acciones, /urlVenta\(/);
 });
 

@@ -380,6 +380,84 @@ export function urlVenta(opciones: {
   return `/ventas/nueva${consulta ? `?${consulta}` : ""}`;
 }
 
+/**
+ * Enlace "Para cargar la venta" de una consulta de WhatsApp.
+ *
+ * - Un solo producto sin plan acordado → ficha pública con `vender=1`: el
+ *   vendedor ve primero la ficha/revisión del producto y recién desde el banner
+ *   abre `/ventas/nueva`. La ruta interna nunca viaja a la clienta.
+ * - Varios ítems (o un plan en cuotas acordado) → `/ventas/nueva?items=…`, que
+ *   muestra la pantalla de revisión previa (`RevisionPrecargaVenta`) antes de
+ *   poblar el carrito y conserva todos los ítems.
+ */
+export function urlCargaVenta(opciones: {
+  negocioSlug: string;
+  items: ReadonlyArray<{
+    productoId: string;
+    productoSlug?: string | null;
+    cantidad: number;
+  }>;
+  referido?: string | null;
+  promo?: boolean;
+  promoCuotas?: number | null;
+  promoMonto?: number | null;
+  cuotas?: number | null;
+  monto?: number | null;
+}): string | null {
+  const items = (opciones.items ?? []).filter(
+    (item) =>
+      item.cantidad > 0 && String(item.productoId ?? "").trim() !== "",
+  );
+  if (items.length === 0) return null;
+
+  const cuotas = Math.trunc(Number(opciones.cuotas));
+  const monto = Number(opciones.monto);
+  const conPlan =
+    Number.isInteger(cuotas) &&
+    cuotas >= 1 &&
+    cuotas <= 48 &&
+    Number.isFinite(monto) &&
+    monto > 0;
+
+  if (items.length === 1) {
+    const item = items[0];
+    const slug =
+      String(item.productoSlug ?? "").trim() ||
+      String(item.productoId ?? "").trim();
+    const base = urlProductoModo(
+      opciones.negocioSlug,
+      slug,
+      opciones.referido,
+      "vendedora",
+    );
+    const extra = new URLSearchParams();
+    if (item.cantidad > 1) extra.set("cantidad", String(item.cantidad));
+    if (!conPlan) {
+      const consultaExtra = extra.toString();
+      return consultaExtra
+        ? `${base}${base.includes("?") ? "&" : "?"}${consultaExtra}`
+        : base;
+    }
+    // El plan acordado viaja a la ficha y el banner lo reenvía a /ventas/nueva.
+    extra.set("cuotas", String(cuotas));
+    extra.set("monto", String(Math.round(monto)));
+    return `${base}${base.includes("?") ? "&" : "?"}${extra.toString()}`;
+  }
+
+  return urlVenta({
+    items: items.map((item) => ({
+      productoId: item.productoId,
+      cantidad: item.cantidad,
+    })),
+    referido: opciones.referido,
+    promo: opciones.promo,
+    promoCuotas: opciones.promoCuotas,
+    promoMonto: opciones.promoMonto,
+    cuotas: opciones.cuotas,
+    monto: opciones.monto,
+  });
+}
+
 /** ¿El segmento de producto es un UUID viejo (para redirigir a su slug)? */export function esUuidProducto(valor: string | null | undefined): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
     (valor ?? "").trim(),
