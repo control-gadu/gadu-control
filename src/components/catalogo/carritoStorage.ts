@@ -86,6 +86,22 @@ export function leerRefsCarrito(
   }
 }
 
+/**
+ * Refs con los que se hidrata el carrito de la vidriera.
+ *
+ * Si el enlace trae un pedido explícito (`items=`), ese pedido manda sobre el
+ * carrito que haya quedado en `sessionStorage` de una visita anterior. Sin
+ * pedido explícito se conserva el comportamiento de siempre.
+ */
+export function refsInicialesCatalogo(
+  negocioId: string | null | undefined,
+  refsPedido?: readonly RefCarrito[] | null,
+  almacen?: AlmacenCarrito | null,
+): RefCarrito[] {
+  if (refsPedido) return normalizarRefsCarrito(refsPedido);
+  return leerRefsCarrito(negocioId, almacen);
+}
+
 /** Persiste los refs (silencioso si el navegador bloquea el storage). */
 export function guardarRefsCarrito(
   negocioId: string | null | undefined,

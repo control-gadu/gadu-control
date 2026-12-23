@@ -18,6 +18,7 @@ import { prepararBorradoLocal } from "@/lib/limpiezaLocal";
 import { guardarNegocioActivo, limpiarNegocioActivo } from "@/lib/negocioActivo";
 import { conBloqueoCambioNegocio, hayOtraPestanaActiva } from "@/lib/negocioPestanas";
 import { esRefVendedor } from "@/lib/vendedoresNube";
+import { urlVenta } from "@/lib/catalogo";
 
 type Estado = "verificando" | "sin-sesion" | "vendedor" | "cambiar" | "otro";
 
@@ -64,6 +65,10 @@ export function BannerIntencionVenta({
   cuotas,
   monto,
   cantidad,
+  itemsPedido,
+  promo,
+  promoCuotas,
+  promoMonto,
 }: {
   productoId: string;
   negocioId: string;
@@ -76,6 +81,14 @@ export function BannerIntencionVenta({
   monto?: string | null;
   /** Cantidad pedida de un único producto (si es mayor a 1). */
   cantidad?: string | null;
+  /**
+   * Pedido multi-ítem de la vidriera (`items=` del enlace). Cuando viene, la
+   * barra apunta a Nueva venta con el carrito actual y no con un solo producto.
+   */
+  itemsPedido?: ReadonlyArray<{ productoId: string; cantidad: number }> | null;
+  promo?: boolean;
+  promoCuotas?: string | null;
+  promoMonto?: string | null;
 }) {
   const router = useRouter();
   const { acceso: accesoEnMemoria } = useAcceso();
@@ -172,7 +185,7 @@ export function BannerIntencionVenta({
 
   // Un único producto también entra por la vista de revisión previa.
   const cantidadEfectiva = cantidadValida ? cantidadNum : 1;
-  const rutaVenta = `/ventas/nueva?items=${encodeURIComponent(
+  const rutaVentaProducto = `/ventas/nueva?items=${encodeURIComponent(
     `${productoId}:${cantidadEfectiva}`,
   )}${
     clienteId ? `&cliente_id=${encodeURIComponent(clienteId)}` : ""
@@ -182,6 +195,19 @@ export function BannerIntencionVenta({
       ? `&ref=${encodeURIComponent(referido.trim())}`
       : ""
   }${planValido ? `&cuotas=${planCuotas}&monto=${Math.round(planMonto)}` : ""}`;
+  const esPedido = Boolean(itemsPedido && itemsPedido.length > 0);
+  const rutaVenta = esPedido
+    ? urlVenta({
+        items: itemsPedido ?? [],
+        referido:
+          referido && esRefVendedor(referido) ? referido.trim() : null,
+        cuotas: planValido ? planCuotas : null,
+        monto: planValido ? planMonto : null,
+        promo: promo === true,
+        promoCuotas: promoCuotas != null ? Number(promoCuotas) : null,
+        promoMonto: promoMonto != null ? Number(promoMonto) : null,
+      })
+    : rutaVentaProducto;
 
   const cargar = () => {
     if (estado === "sin-sesion") {
@@ -239,14 +265,22 @@ export function BannerIntencionVenta({
                   ? "Iniciá sesión para cargar esta venta"
                   : estado === "cambiar"
                     ? `Este producto es de ${destinoNombre}`
-                    : "Estás viendo este producto como vendedor"}
+                    : esPedido
+                      ? "Tu pedido está listo para cargar en la app de ventas"
+                      : "Estás viendo este producto como vendedor"}
               </p>
               <p className="mt-1 text-sm text-paper/70">
                 {estado === "sin-sesion"
-                  ? "Después de entrar, el producto queda precargado en Nueva venta."
+                  ? esPedido
+                    ? "Después de entrar, el pedido queda precargado en Nueva venta."
+                    : "Después de entrar, el producto queda precargado en Nueva venta."
                   : estado === "cambiar"
-                    ? `Estás activo en ${activoNombre}. Cambiá de negocio para cargar la venta con el producto ya precargado.`
-                    : "Podés abrir Nueva venta con este producto ya seleccionado."}
+                    ? `Estás activo en ${activoNombre}. Cambiá de negocio para cargar la venta con ${
+                        esPedido ? "el pedido" : "el producto"
+                      } ya precargado.`
+                    : esPedido
+                      ? "Revisá los productos del pedido y continuá en Nueva venta."
+                      : "Podés abrir Nueva venta con este producto ya seleccionado."}
               </p>
               {error ? (
                 <p
@@ -281,7 +315,9 @@ export function BannerIntencionVenta({
               </>
             ) : (
               <>
-                Cargar esta venta en el sistema
+                {esPedido
+                  ? "Ir a la app de ventas"
+                  : "Cargar esta venta en el sistema"}
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </>
             )}

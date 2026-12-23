@@ -18,7 +18,9 @@ import {
   hidratarCarrito,
   leerRefsCarrito,
   limpiarRefsCarrito,
+  refsInicialesCatalogo,
   refsDeCarrito,
+  type RefCarrito,
 } from "./carritoStorage";
 
 /**
@@ -32,12 +34,22 @@ import {
 export function useCarritoCatalogo(
   negocioId: string | null | undefined,
   productos: readonly ProductoCatalogo[],
+  refsIniciales?: readonly RefCarrito[] | null,
 ) {
   const [items, setItems] = useState<ItemCarrito[]>([]);
   const [modalidad, setModalidad] = useState<ModalidadCarrito>("contado");
   const [abierto, setAbierto] = useState(false);
+  const [hidratadoListo, setHidratadoListo] = useState(false);
   const hidratado = useRef(false);
+  const usaRefsIniciales = useRef(false);
   const sinProductos = productos.length === 0;
+  const refsInicialesRef = useRef<readonly RefCarrito[] | null>(null);
+  refsInicialesRef.current = refsIniciales ?? null;
+  // Sólo texto plano y estable: evita rehidratar si el padre entrega una
+  // identidad nueva del arreglo en cada render.
+  const claveRefsIniciales = (refsIniciales ?? [])
+    .map((ref) => `${ref.id}:${ref.cantidad}`)
+    .join(",");
 
   // Hidratación inicial (sólo en el cliente, después del montaje).
   // Si el catálogo todavía no llegó, esperamos: hidratar contra [] borraría
@@ -45,22 +57,33 @@ export function useCarritoCatalogo(
   useEffect(() => {
     if (sinProductos) {
       hidratado.current = false;
+      setHidratadoListo(false);
       return;
     }
     hidratado.current = false;
-    const refs = leerRefsCarrito(negocioId);
+    setHidratadoListo(false);
+    usaRefsIniciales.current = Boolean(refsInicialesRef.current);
+    // Prioridad: pedido explícito del enlace sobre el carrito guardado.
+    const refs = refsInicialesCatalogo(negocioId, refsInicialesRef.current);
     setItems(hidratarCarrito(refs, productos));
     hidratado.current = true;
+    setHidratadoListo(true);
     // `productos` cambia de identidad al navegar; sólo hidratamos al montar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [negocioId, sinProductos]);
+  }, [negocioId, sinProductos, claveRefsIniciales]);
 
   // Cuando llega/actualiza el catálogo, rehidratamos cantidades y precios.
   useEffect(() => {
     if (!hidratado.current || sinProductos) return;
     setItems((actual) => {
       const refs =
-        actual.length > 0 ? refsDeCarrito(actual) : leerRefsCarrito(negocioId);
+        actual.length > 0
+          ? refsDeCarrito(actual)
+          : usaRefsIniciales.current
+            ? // El pedido explícito ya se hidrató vacío (nada disponible):
+              // no rescatamos un carrito viejo de sessionStorage.
+              []
+            : leerRefsCarrito(negocioId);
       if (refs.length === 0) return actual;
       return hidratarCarrito(refs, productos);
     });
@@ -112,6 +135,7 @@ export function useCarritoCatalogo(
     setModalidad,
     conPlan,
     abierto,
+    hidratado: hidratadoListo,
     abrir: () => setAbierto(true),
     cerrar: () => setAbierto(false),
     agregar,

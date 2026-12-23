@@ -8,6 +8,8 @@ import { ErrorCatalogo } from "@/components/catalogo/error-catalogo";
 import { SinProductos } from "@/components/catalogo/sin-productos";
 import { TemaCatalogo } from "@/components/catalogo/tema-catalogo";
 import { CatalogoConReservasLocales } from "@/components/catalogo/catalogo-con-reservas-locales";
+import { BannerAvisoCatalogo } from "@/components/catalogo/banner-aviso-catalogo";
+import type { PedidoInicialCatalogo } from "@/components/catalogo/vidriera-catalogo";
 import {
   descripcionCatalogo,
   imagenParaCompartir,
@@ -30,6 +32,7 @@ import { consultarPromoActiva, consultarPromosActivas } from "@/lib/promoNube";
 import { consultarTesteoActivo } from "@/lib/testeosNube";
 import { EventosCatalogo } from "@/components/catalogo/EventosCatalogo";
 import { obtenerDatosVendedor } from "@/lib/vendedoresNube";
+import { parsearItemsPrecarga } from "@/lib/ventaPrecarga";
 
 /**
  * Catálogo público de un negocio: la vidriera que se comparte por WhatsApp.
@@ -114,6 +117,33 @@ export default async function CatalogoPublicoPage({
   const referido = normalizarReferido(
     typeof consulta.ref === "string" ? consulta.ref : null,
   );
+  // El enlace multi-ítem de WhatsApp entra por acá con `?items=…&vender=1`:
+  // primero se muestra el pedido en la vidriera y recién desde su barra se
+  // abre la app de ventas. Solo IDs/cantidades y params de plan/promo; sin PII.
+  const pedidoParseado =
+    consulta.vender === "1" && typeof consulta.items === "string"
+      ? parsearItemsPrecarga(consulta.items)
+      : null;
+  const pedidoInicial: PedidoInicialCatalogo | null =
+    pedidoParseado && pedidoParseado.items.length > 0
+      ? {
+          items: pedidoParseado.items,
+          descartados: pedidoParseado.descartados,
+          duplicados: pedidoParseado.duplicados,
+          truncado: pedidoParseado.truncado,
+          cuotas: typeof consulta.cuotas === "string" ? consulta.cuotas : null,
+          monto: typeof consulta.monto === "string" ? consulta.monto : null,
+          promo: consulta.promo === "1",
+          promoCuotas:
+            typeof consulta.promo_cuotas === "string"
+              ? consulta.promo_cuotas
+              : null,
+          promoMonto:
+            typeof consulta.promo_monto === "string"
+              ? consulta.promo_monto
+              : null,
+        }
+      : null;
   // F2: link directo a un combo (`?combo=<slug>`); se valida en la vidriera.
   const comboInicial =
     typeof consulta.combo === "string"
@@ -222,6 +252,14 @@ export default async function CatalogoPublicoPage({
         vendedorNombre={vendedorNombre}
       />
 
+      {/* Aviso importante del catálogo (si el dueño lo tiene activo) */}
+      <BannerAvisoCatalogo
+        texto={negocio.aviso_catalogo ?? ""}
+        activo={negocio.aviso_catalogo_activo === true}
+        slug={negocio.slug}
+        modo={negocio.modo_catalogo}
+      />
+
       {/* Eventos promocionales (solo si hay evento vigente) */}
       <EventosCatalogo
         negocioSlug={negocio.slug}
@@ -248,6 +286,7 @@ export default async function CatalogoPublicoPage({
           testeo={testeo}
           promo={promos[0] ?? null}
           promos={promos}
+          pedidoInicial={pedidoInicial}
         />
       )}
       </div>

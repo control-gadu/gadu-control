@@ -10,6 +10,7 @@ import {
   filtrarPorPromocion,
   precioCatalogo,
   productosVisibles,
+  urlCatalogo,
   urlProducto,
   type FiltroPromocion,
   type NegocioCatalogo,
@@ -58,6 +59,7 @@ import type { ProductoFavorito } from "@/lib/favoritosNube";
 import type { ComboCatalogo } from "@/lib/combos";
 import { TarjetaProducto } from "./tarjeta-producto";
 import { BannerBienvenida } from "./banner-bienvenida";
+import { BannerIntencionVenta } from "./banner-intencion-venta";
 import { CarruselDestacados } from "./carrusel-destacados";
 import { PromoRelampagoCarrusel } from "./promo-relampago-carrusel";
 import { BloqueTesteo } from "./bloque-testeo";
@@ -71,6 +73,18 @@ import { EventosCatalogo } from "@/components/catalogo/EventosCatalogo";
 import { EventoCompletoModal } from "@/components/catalogo/EventoCompletoModal";
 import type { EventoPromocional } from "@/lib/eventosCatalogo";
 import { consultarPromosActivas } from "@/lib/promoNube";
+
+export interface PedidoInicialCatalogo {
+  items: ReadonlyArray<{ productoId: string; cantidad: number }>;
+  descartados: number;
+  duplicados: number;
+  truncado: boolean;
+  cuotas?: string | null;
+  monto?: string | null;
+  promo?: boolean;
+  promoCuotas?: string | null;
+  promoMonto?: string | null;
+}
 
 export interface VidrieraCatalogoProps {
   negocio: NegocioCatalogo;
@@ -105,6 +119,8 @@ export interface VidrieraCatalogoProps {
   /** Fase 73: promo relámpago del segundo cuadro (opcional). */
   promo?: PromoPublica | null;
   promos?: PromoPublica[];
+  /** Pedido de WhatsApp (`items=` + `vender=1`): se muestra primero acá. */
+  pedidoInicial?: PedidoInicialCatalogo | null;
 }
 
 /**
@@ -135,7 +151,20 @@ export function VidrieraCatalogo({
   testeo,
   promo,
   promos = [],
+  pedidoInicial = null,
 }: VidrieraCatalogoProps) {
+  const pedido =
+    pedidoInicial && pedidoInicial.items.length > 0 ? pedidoInicial : null;
+  const refsPedido = useMemo(
+    () =>
+      pedido
+        ? pedido.items.map((item) => ({
+            id: item.productoId,
+            cantidad: item.cantidad,
+          }))
+        : null,
+    [pedido],
+  );
   const promosIniciales = promos.length > 0 ? promos : promo ? [promo] : [];
   const [promosActuales, setPromosActuales] =
     useState<PromoPublica[]>(promosIniciales);
@@ -211,7 +240,29 @@ export function VidrieraCatalogo({
     cambiarCantidad,
     quitar,
     vaciar,
-  } = useCarritoCatalogo(negocio.id, visibles);
+    hidratado: carritoHidratado,
+  } = useCarritoCatalogo(negocio.id, visibles, refsPedido);
+
+  // Diagnóstico del pedido: qué se agregó, qué cantidad se ajustó al stock y
+  // qué producto del enlace ya no está disponible. Se calcula recién cuando el
+  // carrito terminó de hidratar para no mostrar un falso "no disponible".
+  const diagnosticoPedido = useMemo(() => {
+    if (!pedido) return null;
+    const enCarrito = new Map(
+      carrito.map((item) => [item.producto.id, item.cantidad]),
+    );
+    const faltantes: Array<{ productoId: string; cantidad: number }> = [];
+    const ajustados: Array<{ productoId: string; cantidad: number }> = [];
+    for (const item of pedido.items) {
+      const cantidad = enCarrito.get(item.productoId);
+      if (cantidad === undefined) {
+        faltantes.push(item);
+      } else if (cantidad !== item.cantidad) {
+        ajustados.push(item);
+      }
+    }
+    return { faltantes, ajustados };
+  }, [carrito, pedido]);
 
   const agregar = useCallback(
     (producto: ProductoCatalogo) => {
@@ -389,11 +440,16 @@ export function VidrieraCatalogo({
       filtrarCatalogo(porInteres, busqueda, categoria),
       filtroRapido,
     );
-    return ordenarPorAfinidad(
+    const ordenados = ordenarPorAfinidad(
       filtradosBase,
       aprendizaje,
       intencionesInteres,
     );
+    if (!pedido) return ordenados;
+    // Modo pedido: la vidriera se enfoca en los productos que vinieron en el
+    // enlace de WhatsApp. El resto del catálogo sigue en "Ver todo el catálogo".
+    const idsPedido = new Set(pedido.items.map((item) => item.productoId));
+    return ordenados.filter((producto) => idsPedido.has(producto.id));
   }, [
     visibles,
     busqueda,
@@ -408,6 +464,7 @@ export function VidrieraCatalogo({
     ocasionSeleccionada,
     aprendizaje,
     intencionesInteres,
+    pedido,
   ]);
 
   const productosGrupoOcasion = ocasionSeleccionada
@@ -416,11 +473,13 @@ export function VidrieraCatalogo({
   const productosResto = ocasionSeleccionada
     ? []
     : grupoOcasion?.resto ?? [];
-  const mostrarGrupoOcasion = debeMostrarGrupoOcasion({
-    hayFiltroManual: filtroManual,
-    hayOcasion: Boolean(ocasionSeleccionada || contextoCatalogo.ocasion),
-    cantidad: productosGrupoOcasion.length,
-  });
+  const mostrarGrupoOcasion =
+    !pedido &&
+    debeMostrarGrupoOcasion({
+      hayFiltroManual: filtroManual,
+      hayOcasion: Boolean(ocasionSeleccionada || contextoCatalogo.ocasion),
+      cantidad: productosGrupoOcasion.length,
+    });
 
   // F3a: búsqueda sin resultados (sólo texto, sin filtros de categoría/etiqueta).
   const resultadosBusqueda = useMemo(
@@ -567,7 +626,14 @@ export function VidrieraCatalogo({
     producto: ProductoCatalogo,
     enOcasion = false,
   ) => (
-    <li key={producto.id} className="min-w-0">
+    <li
+      key={producto.id}
+      className={
+        pedido
+          ? "min-w-0 rounded-2xl ring-2 ring-accent/25"
+          : "min-w-0"
+      }
+    >
       <TarjetaProducto
         negocio={negocio}
         producto={producto}
@@ -607,6 +673,79 @@ export function VidrieraCatalogo({
         negocio={negocio}
         ocasion={contextoCatalogo.ocasion}
       />
+
+      {pedido ? (
+        <section
+          id="pedido-whatsapp"
+          aria-labelledby="pedido-whatsapp-titulo"
+          className="mt-3 rounded-2xl border border-accent/30 bg-accent-soft/25 p-3 sm:p-4"
+        >
+          <p className="eyebrow text-[9px]">Pedido de WhatsApp</p>
+          <h2
+            id="pedido-whatsapp-titulo"
+            className="mt-0.5 font-display text-lg font-semibold text-ink"
+          >
+            Productos de tu pedido
+          </h2>
+          <p className="mt-0.5 text-xs text-ink-2">
+            {pedido.items.length}{" "}
+            {pedido.items.length === 1 ? "producto" : "productos"} en el
+            pedido. Revisá el catálogo y continuá en la app de ventas.
+          </p>
+
+          {carritoHidratado && diagnosticoPedido ? (
+            <div className="mt-2 space-y-1 text-xs">
+              {diagnosticoPedido.ajustados.length > 0 ? (
+                <p role="status" className="text-ink-2">
+                  Ajustamos la cantidad de{" "}
+                  {diagnosticoPedido.ajustados.length}{" "}
+                  {diagnosticoPedido.ajustados.length === 1
+                    ? "producto"
+                    : "productos"}{" "}
+                  al stock disponible.
+                </p>
+              ) : null}
+              {diagnosticoPedido.faltantes.length > 0 ? (
+                <p role="alert" className="font-medium text-danger">
+                  {diagnosticoPedido.faltantes.length}{" "}
+                  {diagnosticoPedido.faltantes.length === 1
+                    ? "producto del pedido ya no está disponible y no se agregó."
+                    : "productos del pedido ya no están disponibles y no se agregaron."}
+                </p>
+              ) : null}
+              {pedido.descartados > 0 ||
+              pedido.duplicados > 0 ||
+              pedido.truncado ? (
+                <p role="status" className="text-ink-2">
+                  {[
+                    pedido.descartados > 0
+                      ? `Había ${pedido.descartados} dato${
+                          pedido.descartados === 1 ? "" : "s"
+                        } inválido${
+                          pedido.descartados === 1 ? "" : "s"
+                        } en el enlace y ${
+                          pedido.descartados === 1 ? "se omitió." : "se omitieron."
+                        }`
+                      : null,
+                    pedido.duplicados > 0
+                      ? `Sumamos ${pedido.duplicados} producto${
+                          pedido.duplicados === 1 ? "" : "s"
+                        } repetido${
+                          pedido.duplicados === 1 ? "" : "s"
+                        } del enlace.`
+                      : null,
+                    pedido.truncado
+                      ? "El enlace traía más de 20 productos; mostramos los primeros 20."
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <div
         className={
@@ -1140,26 +1279,39 @@ export function VidrieraCatalogo({
             )}
           </span>
           <h3 className="mt-4 font-display text-xl text-ink">
-            {soloGuardados && favoritos.length === 0 && !vacio
+            {pedido
+              ? "No encontramos productos disponibles de tu pedido"
+              : soloGuardados && favoritos.length === 0 && !vacio
               ? "Todavía no guardaste productos"
               : vacio
                 ? vacio.titulo
                 : "No encontramos nada con esa búsqueda"}
           </h3>
           <p className="mt-1 max-w-xs text-sm text-ink-2">
-            {soloGuardados && favoritos.length === 0 && !vacio
+            {pedido
+              ? "Puede que se hayan agotado o dejado de publicar. Podés volver a ver todo el catálogo."
+              : soloGuardados && favoritos.length === 0 && !vacio
               ? "Tocá el corazón de un producto para volver a encontrarlo acá."
               : vacio
                 ? vacio.detalle
                 : "Probá con otra palabra o quitá el filtro de categoría."}
           </p>
-          <button
-            type="button"
-            onClick={limpiarFiltros}
-            className="focus-ring mt-5 inline-flex min-h-[44px] items-center justify-center rounded-md bg-ink px-5 text-sm font-semibold text-paper transition hover:bg-ink-2"
-          >
-            {soloGuardados || vacio ? "Ver todas las prendas" : "Limpiar búsqueda"}
-          </button>
+          {pedido ? (
+            <a
+              href={urlCatalogo(negocio.slug, referido)}
+              className="focus-ring mt-5 inline-flex min-h-[44px] items-center justify-center rounded-md bg-ink px-5 text-sm font-semibold text-paper transition hover:bg-ink-2"
+            >
+              Ver todo el catálogo
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={limpiarFiltros}
+              className="focus-ring mt-5 inline-flex min-h-[44px] items-center justify-center rounded-md bg-ink px-5 text-sm font-semibold text-paper transition hover:bg-ink-2"
+            >
+              {soloGuardados || vacio ? "Ver todas las prendas" : "Limpiar búsqueda"}
+            </button>
+          )}
         </div>
       ) : null}
 
@@ -1168,14 +1320,18 @@ export function VidrieraCatalogo({
         {sondeo ? <SondeoDemanda sondeo={sondeo} /> : null}
       </div>
 
-      <BotonSubir tieneCarrito={carrito.length > 0} />
-      <BotonBuscarRapido
-        tieneCarrito={carrito.length > 0}
-        onBuscar={() => setInteresesAbiertos(true)}
-      />
+      {!pedido ? (
+        <>
+          <BotonSubir tieneCarrito={carrito.length > 0} />
+          <BotonBuscarRapido
+            tieneCarrito={carrito.length > 0}
+            onBuscar={() => setInteresesAbiertos(true)}
+          />
+        </>
+      ) : null}
 
       {/* E3: barra del carrito + consulta (el catálogo no vende ni cobra). */}
-      {carrito.length > 0 ? (
+      {!pedido && carrito.length > 0 ? (
         <>
           <div className="h-20" aria-hidden="true" />
           <div className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-2xl sm:inset-x-auto sm:left-1/2 sm:w-[min(36rem,calc(100vw-2rem))] sm:-translate-x-1/2">
@@ -1198,6 +1354,29 @@ export function VidrieraCatalogo({
         </>
       ) : null}
 
+      {/* Modo pedido: reemplaza la barra de consulta por la entrada a la app
+          de ventas. El pedido son items/ref/precios públicos, nunca PII. */}
+      {pedido && carritoHidratado && carrito.length > 0 ? (
+        <>
+          <div className="h-44" aria-hidden="true" />
+          <BannerIntencionVenta
+            productoId={carrito[0]?.producto.id ?? pedido.items[0]?.productoId ?? ""}
+            negocioId={negocio.id}
+            negocioSlug={negocio.slug}
+            referido={referido}
+            cuotas={pedido.cuotas ?? null}
+            monto={pedido.monto ?? null}
+            promo={pedido.promo === true}
+            promoCuotas={pedido.promoCuotas ?? null}
+            promoMonto={pedido.promoMonto ?? null}
+            itemsPedido={carrito.map((item) => ({
+              productoId: item.producto.id,
+              cantidad: item.cantidad,
+            }))}
+          />
+        </>
+      ) : null}
+
       <CarritoConsulta
         open={carritoAbierto}
         onClose={cerrar}
@@ -1214,20 +1393,22 @@ export function VidrieraCatalogo({
         referido={referido}
       />
 
-      <SugerenciaDiscreta
-        sugerencia={sugerencia}
-        elevada={carrito.length > 0}
-        pausada={carritoAbierto}
-        onNavegar={(elegida) => {
-          if (elegida.productoSlug) {
-            router.push(
-              urlProducto(negocio.slug, elegida.productoSlug, referido),
-            );
-            return;
-          }
-          if (elegida.categoria) elegirCategoria(elegida.categoria);
-        }}
-      />
+      {!pedido ? (
+        <SugerenciaDiscreta
+          sugerencia={sugerencia}
+          elevada={carrito.length > 0}
+          pausada={carritoAbierto}
+          onNavegar={(elegida) => {
+            if (elegida.productoSlug) {
+              router.push(
+                urlProducto(negocio.slug, elegida.productoSlug, referido),
+              );
+              return;
+            }
+            if (elegida.categoria) elegirCategoria(elegida.categoria);
+          }}
+        />
+      ) : null}
 
       {comboAbierto ? (
         <ComboPublicoModal

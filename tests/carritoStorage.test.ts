@@ -7,6 +7,7 @@ import {
   guardarRefsCarrito,
   hidratarCarrito,
   leerRefsCarrito,
+  refsInicialesCatalogo,
   limpiarRefsCarrito,
   normalizarRefsCarrito,
   refsDeCarrito,
@@ -110,6 +111,30 @@ test("guardar, leer y limpiar el carrito", () => {
 
   limpiarRefsCarrito(NEGOCIO, almacen);
   assert.deepEqual(leerRefsCarrito(NEGOCIO, almacen), []);
+});
+
+test("refsInicialesCatalogo prioriza el pedido explícito sobre sessionStorage", () => {
+  const almacen = almacenFalso();
+  const refsPedido = [{ id: P1, cantidad: 3 }];
+
+  // Con pedido explícito gana aunque haya carrito guardado de otra visita.
+  assert.deepEqual(
+    refsInicialesCatalogo(NEGOCIO, refsPedido, almacen),
+    refsPedido,
+  );
+
+  // Sin pedido explícito usa sessionStorage.
+  guardarRefsCarrito(
+    NEGOCIO,
+    [{ producto: producto({ id: P2 }), cantidad: 1 }],
+    almacen,
+  );
+  assert.deepEqual(refsInicialesCatalogo(NEGOCIO, null, almacen), [
+    { id: P2, cantidad: 1 },
+  ]);
+
+  // Sin nada devuelve vacío.
+  assert.deepEqual(refsInicialesCatalogo("otro-negocio", null, almacen), []);
 });
 
 test("un JSON roto no rompe el carrito", () => {
