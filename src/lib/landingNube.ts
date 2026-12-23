@@ -173,6 +173,8 @@ function configDesdeJson(valor: unknown): LandingConfig {
     preguntasFrecuentes: normalizarPreguntasFrecuentes(
       fila.preguntas_frecuentes,
     ),
+    avisoCatalogo: texto(fila.aviso_catalogo) ?? "",
+    avisoCatalogoActivo: fila.aviso_catalogo_activo === true,
   });
 }
 
@@ -282,6 +284,8 @@ export async function guardarMiLanding(
     mostrar_consulta: limpia.mostrarConsulta,
     tipos_consulta: limpia.tiposConsulta,
     preguntas_frecuentes: limpia.preguntasFrecuentes,
+    aviso_catalogo: limpia.avisoCatalogo,
+    aviso_catalogo_activo: limpia.avisoCatalogoActivo,
     publicar,
   };
 

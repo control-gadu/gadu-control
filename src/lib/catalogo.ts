@@ -85,6 +85,10 @@ export interface NegocioCatalogo {
   envios_texto?: string | null;
   /** Fase 85: moneda de trabajo del negocio (sólo formato). */
   moneda?: Moneda | null;
+  /** Fase 157: aviso breve y de alto contraste del catálogo público. */
+  aviso_catalogo?: string | null;
+  /** Fase 157: si el aviso de catálogo está activo. */
+  aviso_catalogo_activo?: boolean | null;
 }
 
 /** Producto tal como lo devuelve la RPC pública (sin costos ni user_id). */

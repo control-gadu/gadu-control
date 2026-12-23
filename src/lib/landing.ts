@@ -107,6 +107,10 @@ export interface LandingConfig {
   servicioSeña: string;
   /** Notas previas opcionales para el servicio. */
   servicioNotas: string;
+  /** Aviso breve y de alto contraste para el catálogo público (texto plano). */
+  avisoCatalogo: string;
+  /** Si el aviso de catálogo está activo. */
+  avisoCatalogoActivo: boolean;
 }
 
 export interface ProductoLanding {
@@ -160,6 +164,8 @@ export const LANDING_VACIA: LandingConfig = {
   servicioDuracion: "",
   servicioSeña: "",
   servicioNotas: "",
+  avisoCatalogo: "",
+  avisoCatalogoActivo: false,
   urlTurnos: "",
   direccion: "",
   mapaUrl: "",
@@ -569,6 +575,8 @@ export function normalizarLandingConfig(
     servicioDuracion: valor?.servicioDuracion ?? "",
     servicioSeña: valor?.servicioSeña ?? "",
     servicioNotas: valor?.servicioNotas ?? "",
+    avisoCatalogo: String(valor?.avisoCatalogo ?? ""),
+    avisoCatalogoActivo: valor?.avisoCatalogoActivo === true,
   };
 }
 

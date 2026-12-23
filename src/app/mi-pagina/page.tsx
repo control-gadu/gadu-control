@@ -531,7 +531,30 @@ export default function MiPaginaPage() {
     }));
   };
 
-  // --- Servicios editoriales (fín) ---
+  // --- Aviso de catálogo público ---
+  const [avisoCatalogo, setAvisoCatalogo] = useState(
+    config.avisoCatalogo ?? "",
+  );
+  const [avisoCatalogoActivo, setAvisoCatalogoActivo] = useState(
+    config.avisoCatalogoActivo ?? false,
+  );
+
+  const cambiarAvisoCatalogo = (e: ChangeEvent<HTMLTextAreaElement>) =>
+    setAvisoCatalogo(e.target.value);
+  const cambiarAvisoCatalogoActivo = (e: React.ChangeEvent<HTMLInputElement>) =>
+    setAvisoCatalogoActivo(e.target.checked);
+
+  const guardarAvisoCatalogo = () => {
+    const limpio = avisoCatalogo.trim();
+    setConfig((actual) => ({
+      ...actual,
+      avisoCatalogo: limpio,
+      // Si el texto queda vacío tras trim, el aviso no se considera activo.
+      avisoCatalogoActivo: avisoCatalogoActivo && limpio !== "",
+    }));
+  };
+
+  // --- Aviso de catálogo público (fín) ---
 
   const subirGaleria = async (
     indice: number,
@@ -1687,6 +1710,50 @@ export default function MiPaginaPage() {
                       aria-label="Notas previas"
                     />
                   </Field>
+                </div>
+
+                {/* Aviso de catálogo público */}
+                <div className="space-y-3 rounded-md border border-line bg-surface-2/30 p-3 mb-4">
+                  <p className="text-xs font-medium uppercase tracking-wide text-ink-3 mb-2">Aviso del catálogo</p>
+                  <Field>
+                    <Textarea
+                      id="aviso-catalogo"
+                      value={avisoCatalogo}
+                      onChange={cambiarAvisoCatalogo}
+                      placeholder="Ej.: Catálogo de ejemplo · Los precios son de ejemplo."
+                      maxLength={300}
+                      rows={2}
+                      aria-label="Aviso breve del catálogo público"
+                    />
+                    <p className="mt-1 text-xs text-ink-3">
+                      Máximo 300 caracteres. Solo texto plano; no se renderiza
+                      HTML.
+                    </p>
+                  </Field>
+                  <label className="flex items-start gap-2 text-sm text-ink-2">
+                    <input
+                      type="checkbox"
+                      checked={avisoCatalogoActivo}
+                      onChange={cambiarAvisoCatalogoActivo}
+                      className="mt-0.5 h-4 w-4 accent-accent"
+                    />
+                    <span>
+                      <strong className="block text-ink">
+                        Mostrar aviso arriba del catálogo público
+                      </strong>
+                      Se muestra en la parte superior de
+                      <span className="italic">/catalogo/{negocio.slug}</span>
+                      solo si está activo y tiene texto.
+                    </span>
+                  </label>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={guardarAvisoCatalogo}
+                    className="w-fit"
+                  >
+                    Guardar aviso
+                  </Button>
                 </div>
 
                 <div className="space-y-3 rounded-md border border-line bg-surface-2/30 p-3">

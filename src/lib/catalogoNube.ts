@@ -108,6 +108,10 @@ function parseNegocio(valor: unknown): NegocioCatalogo | null {
     instagram_url: texto(fila.instagram_url),
     envios_texto: texto(fila.envios_texto)?.slice(0, 120) ?? null,
     moneda: normalizarMoneda(fila.moneda),
+    aviso_catalogo: texto(fila.landing_aviso_catalogo) ?? null,
+    aviso_catalogo_activo:
+      fila.landing_aviso_catalogo_activo === true &&
+      Boolean(texto(fila.landing_aviso_catalogo)),
   };
 }
 

@@ -217,3 +217,54 @@ test("parseProducto normaliza foto_estado inválido a null", () => {
   assert.equal(producto.foto_estado, null);
   assert.equal(producto.foto_actualizada_en, "2026-11-15T10:00:00.000Z");
 });
+
+test("catálogo: aviso de catálogo se lee del negocio", () => {
+  const estado = interpretarRespuestaCatalogo({
+    negocio: {
+      ...NEGOCIO,
+      modo_catalogo: "dia",
+      moneda: "ARS",
+      envios_texto: null,
+      landing_aviso_catalogo: "Precios de ejemplo",
+      landing_aviso_catalogo_activo: true,
+    },
+    productos: [],
+  });
+
+  assert.equal(estado.estado, "ok");
+  if (estado.estado !== "ok") return;
+  assert.equal(estado.datos.negocio.aviso_catalogo, "Precios de ejemplo");
+  assert.equal(estado.datos.negocio.aviso_catalogo_activo, true);
+});
+
+test("catálogo: aviso inactivo cuando falta o está vacío", () => {
+  const sinActivo = interpretarRespuestaCatalogo({
+    negocio: {
+      ...NEGOCIO,
+      modo_catalogo: "dia",
+      moneda: "ARS",
+      envios_texto: null,
+    },
+    productos: [],
+  });
+  assert.equal(sinActivo.estado, "ok");
+  if (sinActivo.estado !== "ok") return;
+  assert.equal(sinActivo.datos.negocio.aviso_catalogo, null);
+  assert.equal(sinActivo.datos.negocio.aviso_catalogo_activo, false);
+
+  const vacio = interpretarRespuestaCatalogo({
+    negocio: {
+      ...NEGOCIO,
+      modo_catalogo: "dia",
+      moneda: "ARS",
+      envios_texto: null,
+      landing_aviso_catalogo: "   ",
+      landing_aviso_catalogo_activo: true,
+    },
+    productos: [],
+  });
+  assert.equal(vacio.estado, "ok");
+  if (vacio.estado !== "ok") return;
+  assert.equal(vacio.datos.negocio.aviso_catalogo, null);
+  assert.equal(vacio.datos.negocio.aviso_catalogo_activo, false);
+});
