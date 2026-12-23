@@ -182,3 +182,27 @@ test("la revisión del pack lista todas las líneas con subtotal, total y estado
   assert.match(componente, /El enlace traía más de \{MAX_ITEMS_PRECARGA\} productos/);
   assert.match(libPrecarga, /export const MAX_ITEMS_PRECARGA = 20;/);
 });
+
+test("página de catálogo parsea items=+vender=1 y pasa pedidoInicial a la vidriera", () => {
+  const paginaCatalogo = leer("src/app/catalogo/[slug]/page.tsx");
+  assert.match(paginaCatalogo, /parsearItemsPrecarga/);
+  assert.match(paginaCatalogo, /consulta\.vender === "1"/);
+  assert.match(paginaCatalogo, /pedidoInicial=\{pedidoInicial\}/);
+  assert.match(
+    paginaCatalogo,
+    /pedidoInicial=\{pedidoInicial\}/,
+  );
+  // El enlace multi-ítem de WhatsApp llega al catálogo con vender=1 (no a /ventas/nueva).
+  const ventaNueva = leer("src/app/ventas/nueva/page.tsx");
+  assert.match(ventaNueva, /itemsUrl/);
+  assert.match(ventaNueva, /productoIdUrl/);
+});
+
+test("vidriera cataloga acepta pedidoInicial y muestra encabezado de pedido", () => {
+  const vidriera = leer("src/components/catalogo/vidriera-catalogo.tsx");
+  assert.match(vidriera, /pedidoInicial\?: PedidoInicialCatalogo \| null;/);
+  assert.match(vidriera, /Pedido de WhatsApp/);
+  assert.match(vidriera, /Productos de tu pedido/);
+  const banner = leer("src/components/catalogo/banner-intencion-venta.tsx");
+  assert.match(banner, /Ir a la app de ventas/);
+});

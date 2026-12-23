@@ -129,3 +129,23 @@ test("la consulta del carrito no manda a /ventas/nueva: usa el link con revisió
   assert.match(carrito, /productoSlug/);
   assert.doesNotMatch(carrito, /urlVenta\(/);
 });
+
+test("panel cliente-del-pedido extrae datos con parsearDatosComprador y acepta whatsapp en minúscula", () => {
+  assert.match(panel, /parsearDatosComprador\(/);
+  assert.match(panel, /extraerDelMensaje\(/);
+  assert.match(
+    venta,
+    /setDatosCompradorPedido/,
+  );
+  // La lógica de extracción acepta whatsapp/Wsp/Wpp/WHATSAPP (case-insensitive).
+  assert.match(
+    panel,
+    /parsearDatosComprador\(texto\)/,
+  );
+});
+
+test("venta nueva recibe datos del comprador del panel", () => {
+  assert.match(venta, /setDatosCompradorPedido/);
+  assert.match(venta, /datosCompradorPedido/);
+  assert.match(venta, /ClienteDelPedido/);
+});

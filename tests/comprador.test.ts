@@ -724,3 +724,41 @@ test("otro comprador completo con el mismo formato se extrae igual (no hay caso 
     whatsapp: "11 4444 2222",
   });
 });
+
+test("parsearDatosComprador acepta whatsapp en minúscula y WHATSAPP en mayúsculas", () => {
+  assert.deepEqual(
+    parsearDatosComprador("Nombre: Ana\nApellido: Pérez\nwhatsapp: 11 5555-0101"),
+    { nombre: "Ana", apellido: "Pérez", whatsapp: "11 5555-0101" },
+  );
+  assert.deepEqual(
+    parsearDatosComprador("Nombre: Ana\nApellido: Pérez\nWHATSAPP: 11 5555-0101"),
+    { nombre: "Ana", apellido: "Pérez", whatsapp: "11 5555-0101" },
+  );
+  assert.deepEqual(
+    parsearDatosComprador("Nombre: Ana\nApellido: Pérez\nWsp: 11 5555-0101"),
+    { nombre: "Ana", apellido: "Pérez", whatsapp: "11 5555-0101" },
+  );
+  assert.deepEqual(
+    parsearDatosComprador("Nombre: Ana\nApellido: Pérez\nWpp: 11 5555-0101"),
+    { nombre: "Ana", apellido: "Pérez", whatsapp: "11 5555-0101" },
+  );
+});
+
+test("parsearDatosComprador extrae datos de un mensaje real de respuesta de WhatsApp", () => {
+  const texto = [
+    "Hola, te paso mis datos para el pedido:",
+    "",
+    "Datos del comprador:",
+    "Nombre: Ana",
+    "Apellido: Pérez",
+    "Whatsapp: +54 9 11 5555-0101",
+    "",
+    "Quería los dos productos del enlace.",
+  ].join("\n");
+
+  assert.deepEqual(parsearDatosComprador(texto), {
+    nombre: "Ana",
+    apellido: "Pérez",
+    whatsapp: "+54 9 11 5555-0101",
+  });
+});

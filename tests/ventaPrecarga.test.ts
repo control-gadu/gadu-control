@@ -10,7 +10,7 @@ import {
   planificarCargaRevisionPrecarga,
   type ProductoRevision,
 } from "../src/lib/ventaPrecarga.ts";
-import { urlVenta } from "../src/lib/catalogo.ts";
+import { urlCargaVenta, urlVenta } from "../src/lib/catalogo.ts";
 import {
   stockVisible,
   type ReservaEncargo,
@@ -745,4 +745,55 @@ test("pack de 3 productos: la revisión muestra TODAS las líneas, cantidades, s
   assert.equal(revision.hayParaCargar, true);
   assert.equal(revision.truncado, false);
   assert.equal(revision.descartados, 0);
+});
+
+/* -------------------------------------------------------------------------- */
+/* Regresión ?items=...&vender=1 hacia el catálogo (Tramo 2)                  */
+/* -------------------------------------------------------------------------- */
+
+test("urlCargaVenta multi-item genera enlace al catálogo con vender=1 y ítems", () => {
+  const url = urlCargaVenta({
+    negocioSlug: "couture-boutique",
+    items: [
+      { productoId: UUID_A, productoSlug: "perfume-vainilla-30-ml", cantidad: 2 },
+      { productoId: UUID_B, productoSlug: "botella-clik", cantidad: 1 },
+    ],
+    referido: "11111111-1111-4111-8111-111111111111",
+  });
+
+  assert.ok(url);
+  assert.match(url, /^\/catalogo\/couture-boutique\?/);
+  assert.match(url, /vender=1/);
+  const params = new URLSearchParams(url.split("?")[1] ?? "");
+  assert.equal(params.get("items"), `${UUID_A}:2,${UUID_B}:1`);
+  assert.equal(params.get("vender"), "1");
+  assert.equal(params.get("ref"), "11111111-1111-4111-8111-111111111111");
+  assert.doesNotMatch(url, /\/ventas\/nueva/);
+  assert.doesNotMatch(url, /nombre|apellido|whatsapp|tel[eé]fono|cliente=|comprador/i);
+});
+
+test("parsearItemsPrecarga recupera los ítems del enlace del catálogo (vender=1)", () => {
+  const enlace = `/catalogo/couture-boutique?items=${UUID_A}:2,${UUID_B}:1&vender=1`;
+  const params = new URLSearchParams(enlace.split("?")[1] ?? "");
+  const items = params.get("items") ?? "";
+
+  const parseo = parsearItemsPrecarga(items);
+  assert.equal(parseo.items.length, 2);
+  assert.deepEqual(parseo.items, [
+    { productoId: UUID_A, cantidad: 2 },
+    { productoId: UUID_B, cantidad: 1 },
+  ]);
+  assert.equal(parseo.descartados, 0);
+  assert.equal(parseo.truncado, false);
+});
+
+test("urlCargaVenta con un ítem sigue usando la ficha pública (no /ventas/nueva)", () => {
+  const url = urlCargaVenta({
+    negocioSlug: "couture-boutique",
+    items: [{ productoId: UUID_A, productoSlug: "perfume-vainilla-30-ml", cantidad: 2 }],
+  });
+  assert.ok(url);
+  assert.match(url, /^\/catalogo\/couture-boutique\/perfume-vainilla-30-ml\?/);
+  assert.match(url, /vender=1/);
+  assert.doesNotMatch(url, /\/ventas\/nueva/);
 });
