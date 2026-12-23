@@ -79,6 +79,8 @@ export function ClienteDelPedido({
   >([]);
   const textareaMensajeRef = useRef<HTMLTextAreaElement | null>(null);
   const [leyendoPortapapeles, setLeyendoPortapapeles] = useState(false);
+  const [avisoPortapapeles, setAvisoPortapapeles] =
+    useState<string | null>(null);
 
   useEffect(() => {
     onDatosChange?.(datos);
@@ -159,6 +161,17 @@ export function ClienteDelPedido({
     }
   };
 
+  /**
+   * En móviles algunos WebViews no disparan `onChange` de React al pegar o
+   * dictar: leemos siempre el valor nativo del textarea en `onInput` y también
+   * al tocar “Extraer”. El estado sigue siendo la única fuente para el render.
+   */
+  const tomarMensajeNativo = (valorCrudo: string) => {
+    const recortado = valorCrudo.slice(0, MAX_TEXTO_COMPRADOR);
+    setMensaje((actual) => (actual === recortado ? actual : recortado));
+    if (recortado.trim()) setAvisoPortapapeles(null);
+  };
+
   // En móvil el pegado puede llegar como `input` (teclado) sin evento `paste`:
   // al editar/pegar el textarea volvemos a extraer tras una pausa breve.
   useEffect(() => {
@@ -181,11 +194,17 @@ export function ClienteDelPedido({
       texto = await navigator.clipboard.readText();
     } catch {
       // Fallback manual: enfocamos el textarea para que lo peguen a mano.
+      const aviso =
+        "No pudimos leer el portapapeles. Tocá el campo del mensaje y pegalo con el menú de tu teléfono (Mantener → Pegar). También podés escribirlo a mano.";
+      setAvisoPortapapeles(aviso);
       textareaMensajeRef.current?.focus();
+      textareaMensajeRef.current?.scrollIntoView?.({
+        block: "center",
+        behavior: "smooth",
+      });
       toast({
         title: "No pudimos leer el portapapeles",
-        description:
-          "Tocá el campo del mensaje y pegalo con el menú de tu teléfono (Mantener → Pegar).",
+        description: aviso,
         tone: "info",
       });
       return;
@@ -194,6 +213,9 @@ export function ClienteDelPedido({
     }
 
     if (!texto.trim()) {
+      setAvisoPortapapeles(
+        "El portapapeles está vacío. Copiá el mensaje del comprador y probá de nuevo.",
+      );
       toast({
         title: "El portapapeles está vacío",
         description: "Copiá el mensaje del comprador y probá de nuevo.",
@@ -203,6 +225,7 @@ export function ClienteDelPedido({
     }
 
     const recortado = texto.slice(0, MAX_TEXTO_COMPRADOR);
+    setAvisoPortapapeles(null);
     setMensaje(recortado);
     extraerDelMensaje(recortado);
   };
@@ -326,14 +349,18 @@ export function ClienteDelPedido({
               ref={textareaMensajeRef}
               value={mensaje}
               onChange={(evento) => {
-                setMensaje(evento.target.value);
                 setNotaExtraccion("");
+                tomarMensajeNativo(evento.currentTarget.value);
               }}
+              onInput={(evento) =>
+                tomarMensajeNativo(evento.currentTarget.value)
+              }
               onPaste={(evento) => {
                 const pegado = evento.clipboardData.getData("text");
                 if (!pegado.trim()) return;
                 evento.preventDefault();
                 const recortado = pegado.slice(0, MAX_TEXTO_COMPRADOR);
+                setAvisoPortapapeles(null);
                 setMensaje(recortado);
                 extraerDelMensaje(recortado);
               }}
@@ -341,12 +368,25 @@ export function ClienteDelPedido({
               maxLength={MAX_TEXTO_COMPRADOR}
               placeholder="Pegá acá el mensaje que te llegó..."
               aria-label="Mensaje de WhatsApp del comprador"
+              aria-describedby={
+                avisoPortapapeles
+                  ? `${ID_PREFIJO}-aviso-portapapeles`
+                  : undefined
+              }
             />
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => extraerDelMensaje(mensaje)}
+              onClick={() => {
+                const nativo = textareaMensajeRef.current?.value;
+                const texto =
+                  typeof nativo === "string"
+                    ? nativo.slice(0, MAX_TEXTO_COMPRADOR)
+                    : mensaje;
+                if (texto !== mensaje) setMensaje(texto);
+                extraerDelMensaje(texto);
+              }}
               disabled={!mensaje.trim() || guardando}
               iconLeft={<Search aria-hidden="true" className="h-4 w-4" />}
             >
@@ -365,6 +405,16 @@ export function ClienteDelPedido({
             >
               Pegar desde portapapeles
             </Button>
+            {avisoPortapapeles ? (
+              <p
+                id={`${ID_PREFIJO}-aviso-portapapeles`}
+                role="status"
+                aria-live="polite"
+                className="rounded-md border border-amber/40 bg-amber-soft/50 px-3 py-2 text-xs text-ink-2"
+              >
+                {avisoPortapapeles}
+              </p>
+            ) : null}
             {notaExtraccion ? (
               <p role="status" aria-live="polite" className="text-xs text-ink-2">
                 {notaExtraccion}
@@ -552,13 +602,13 @@ export function ClienteDelPedido({
         <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
-            variant="primary"
+            variant={coincidencias.length > 0 ? "outline" : "primary"}
             onClick={() => void guardar()}
             loading={guardando}
             disabled={!puedeGuardar}
             iconLeft={<UserPlus aria-hidden="true" className="h-4 w-4" />}
           >
-            Guardar en Clientes
+            {coincidencias.length > 0 ? "Guardar igual" : "Guardar en Clientes"}
           </Button>
           <span className="text-xs text-ink-3">
             Guarda nombre y WhatsApp. La dirección y las notas se completan después.

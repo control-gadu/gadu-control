@@ -84,6 +84,7 @@ function CobroSheet({
   const [monto, setMonto] = useState<string>(() => String(saldo));
   const [metodoPago, setMetodoPago] = useState<MetodoPago>("efectivo");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [demoraRegistro, setDemoraRegistro] = useState(false);
   const [errorRegistro, setErrorRegistro] = useState<string | null>(null);
   const [recibo, setRecibo] = useState<ReciboData & { tipo: "pago" } | null>(null);
   const [receiptBlob, setReceiptBlob] = useState<Blob | null>(null);
@@ -126,6 +127,11 @@ function CobroSheet({
 
     setIsSubmitting(true);
     setErrorRegistro(null);
+    setDemoraRegistro(false);
+    const temporizadorDemora = window.setTimeout(
+      () => setDemoraRegistro(true),
+      5_000,
+    );
     try {
       const resultado = await registrarPagoCuotaLocal({
         cuotaId: cuota.id,
@@ -221,6 +227,8 @@ function CobroSheet({
           : "No pudimos registrar el cobro. Revisá la conexión y probá otra vez."
       );
     } finally {
+      window.clearTimeout(temporizadorDemora);
+      setDemoraRegistro(false);
       setIsSubmitting(false);
     }
   };
@@ -268,22 +276,34 @@ function CobroSheet({
   };
 
   const footer = recibo || ventaAnulada ? undefined : (
-    <Button
-      type="submit"
-      form={FORM_ID}
-      variant="primary"
-      fullWidth
-      loading={isSubmitting}
-      disabled={Boolean(errorMonto) || isSubmitting}
-      iconLeft={<CheckCircle2 className="h-5 w-5" aria-hidden="true" />}
-      className="min-h-12"
-    >
-      {isSubmitting
-        ? "Registrando"
-        : `Registrar cobro de ${formatMoney(
-            Number.isFinite(valorIngresado) ? valorIngresado : 0
-          )}`}
-    </Button>
+    <div className="space-y-2">
+      <Button
+        type="submit"
+        form={FORM_ID}
+        variant="primary"
+        fullWidth
+        loading={isSubmitting}
+        disabled={Boolean(errorMonto) || isSubmitting}
+        iconLeft={<CheckCircle2 className="h-5 w-5" aria-hidden="true" />}
+        className="min-h-12"
+      >
+        {isSubmitting
+          ? "Registrando"
+          : `Registrar cobro de ${formatMoney(
+              Number.isFinite(valorIngresado) ? valorIngresado : 0
+            )}`}
+      </Button>
+      {demoraRegistro && isSubmitting ? (
+        <p
+          role="status"
+          aria-live="polite"
+          className="text-xs text-ink-2"
+        >
+          Pasaron más de 5 segundos y el registro sigue en curso. Seguimos
+          esperando; no vuelvas a tocar “Registrar cobro”.
+        </p>
+      ) : null}
+    </div>
   );
 
   return (

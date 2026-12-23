@@ -59,6 +59,18 @@ export const RUTAS_UNIVERSALES: readonly string[] = [
   "/cookies",
 ];
 
+/**
+ * Rutas que tienen su propio guard de rol/plan y que `RutaPorRol` debe dejar
+ * montar. No se agregan a `DESTINOS_NAV` para no ocupar lugar en la nav: la
+ * pantalla conserva la responsabilidad final (p. ej. el chequeo de plan de
+ * `/combos`).
+ */
+export const RUTAS_CON_GUARD_PROPIO: Readonly<
+  Record<string, readonly RolEfectivo[]>
+> = {
+  "/combos": ["admin", "empleado"],
+};
+
 /** Normaliza una ruta: sin query ni hash, con barra inicial y sin barra final. */
 function normalizarRuta(pathname: string): string {
   const crudo = (pathname ?? "").split("#")[0].split("?")[0].trim();
@@ -126,6 +138,9 @@ export function rutaPermitida(
   if (ruta === "/soporte") return rol === "admin";
 
   if (rol === "superadmin") return esRutaSuperadmin(ruta);
+
+  const guardPropio = RUTAS_CON_GUARD_PROPIO[ruta];
+  if (guardPropio) return guardPropio.includes(rol);
 
   return navPermitida(rol).some((href) => coincideConDestino(ruta, href));
 }

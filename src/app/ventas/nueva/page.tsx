@@ -92,7 +92,7 @@ import {
 import { FRECUENCIAS } from "@/lib/constants";
 import { listarEquipo } from "@/lib/negocioNube";
 import { formatDateShort, formatMoney, formatPhone } from "@/lib/format";
-import type { Cliente, FrecuenciaCuota, Producto } from "@/types/models";
+import type { FrecuenciaCuota, Producto } from "@/types/models";
 import type { MiembroEquipo } from "@/lib/negocioNube";
 
 type Modo = "producto" | "prestamo";
@@ -269,6 +269,13 @@ export default function NuevaVentaPage() {
   const [productoParaUbicacion, setProductoParaUbicacion] =
     useState<Producto | null>(null);
   const [reservasEnVenta, setReservasEnVenta] = useState<string[]>([]);
+  // Si la venta ya se creó pero alguna reserva no pudo convertirse, guardamos
+  // la venta y los ids fallidos para reintentar sin volver a registrar la venta.
+  const [conversionPendiente, setConversionPendiente] = useState<{
+    ventaId: string;
+    ids: string[];
+  } | null>(null);
+  const [reintentandoReservas, setReintentandoReservas] = useState(false);
   const [planProAbierto, setPlanProAbierto] = useState(false);
   const [fechaInicio] = useState(() => new Date());
 
@@ -760,6 +767,16 @@ export default function NuevaVentaPage() {
     setPaso(1);
   };
 
+  // Único camino para consolidar un cliente en el pedido (elegido, creado en
+  // un toque o desde el alta rápida): limpia los datos de sesión para que el
+  // comprador anterior no se arrastre al próximo alta.
+  const clienteListoDelPedido = (cliente: { id: string }) => {
+    setClienteId(cliente.id);
+    setBuscarCliente("");
+    setDatosCompradorPedido(DATOS_COMPRADOR_VACIO);
+    if (items.length > 0) setPaso(2);
+  };
+
   const subtotalProductos = useMemo(
     () =>
       items.reduce((total, item) => total + item.precioUnitario * item.cantidad, 0),
@@ -880,6 +897,40 @@ export default function NuevaVentaPage() {
         return producto ? item.cantidad > producto.stock_actual : false;
       });
 
+  // Antes de confirmar, cada reserva marcada debe seguir vigente y tener
+  // una línea de venta que cubra su cantidad. Si hay varias reservas del
+  // mismo producto se suman; así no se convierte de más ni se libera stock
+  // ajeno sin querer.
+  const problemaReservasEnVenta = useMemo(() => {
+    if (esPrestamo || reservasEnVenta.length === 0) return null;
+    const reservadoPorProducto = new Map<string, number>();
+    for (const id of reservasEnVenta) {
+      const reserva = reservasEncargo.find((fila) => fila.id === id);
+      if (!reserva) {
+        return "Una reserva seleccionada ya no existe. Volvé a elegirla o liberala para continuar.";
+      }
+      if (estadoReserva(reserva) !== "vigente") {
+        return "Una reserva seleccionada ya no está vigente. Actualizá la selección para continuar.";
+      }
+      const cantidad = Math.max(1, Math.trunc(Number(reserva.cantidad) || 1));
+      reservadoPorProducto.set(
+        reserva.producto_id,
+        (reservadoPorProducto.get(reserva.producto_id) ?? 0) + cantidad,
+      );
+    }
+    for (const [productoId, cantidadReservada] of reservadoPorProducto) {
+      const linea = items.find((item) => item.productoId === productoId);
+      const nombre = productoPorId.get(productoId)?.nombre ?? "un producto";
+      if (!linea || linea.cantidad <= 0) {
+        return `La reserva de ${nombre} ya no tiene una línea en la venta. Volvé a agregar el producto o liberá la reserva para continuar.`;
+      }
+      if (linea.cantidad < cantidadReservada) {
+        return `En esta venta hay ${linea.cantidad} unidad${linea.cantidad === 1 ? "" : "es"} de ${nombre}, pero las reservas seleccionadas suman ${cantidadReservada}. Ajustá la cantidad o liberá la reserva para continuar.`;
+      }
+    }
+    return null;
+  }, [esPrestamo, reservasEnVenta, reservasEncargo, items, productoPorId]);
+
   const puedeContinuarPaso2 = esPrestamo
     ? base > 0
     : items.length > 0 && !hayProblemaStock;
@@ -889,7 +940,9 @@ export default function NuevaVentaPage() {
     base > 0 &&
     total > 0 &&
     cuotas.length > 0 &&
-    !hayProblemaStock;
+    !hayProblemaStock &&
+    !conversionPendiente &&
+    !problemaReservasEnVenta;
 
   const motivoNoConfirmar = (() => {
     if (!clienteId) return "Elegí un cliente en el Paso 1.";
@@ -898,6 +951,12 @@ export default function NuevaVentaPage() {
     }
     if (!esPrestamo && hayProblemaStock) {
       return "Revisá el stock: hay cantidades por encima de lo disponible.";
+    }
+    if (conversionPendiente) {
+      return "Terminá de convertir las reservas pendientes antes de registrar otra venta.";
+    }
+    if (!esPrestamo && problemaReservasEnVenta) {
+      return problemaReservasEnVenta;
     }
     if (base <= 0) {
       return esPrestamo
@@ -1083,7 +1142,16 @@ export default function NuevaVentaPage() {
   };
 
   const confirmarVenta = async () => {
-    if (!puedeConfirmar || enviando) return;
+    if (enviando) return;
+    if (problemaReservasEnVenta) {
+      toast({
+        title: "Revisá las reservas de esta venta",
+        description: problemaReservasEnVenta,
+        tone: "error",
+      });
+      return;
+    }
+    if (!puedeConfirmar || conversionPendiente) return;
 
     marcarVenta("venta:confirmar:inicio");
     setEnviando(true);
@@ -1148,10 +1216,30 @@ export default function NuevaVentaPage() {
             aConvertir.push(reserva);
           }
         }
+        const fallidas: string[] = [];
         for (const reserva of aConvertir) {
-          await convertirReserva(reserva.id, ventaCreada.venta.id);
+          const convertida = await convertirReserva(reserva.id, ventaCreada.venta.id);
+          if (!convertida) fallidas.push(reserva.id);
         }
-        setReservasEnVenta([]);
+        if (fallidas.length > 0) {
+          // La venta ya existe y descontó stock real. No soltamos las
+          // reservas fallidas: si quedaran vigentes descontarían dos veces el
+          // stock visible. Se reintenta la conversión sin recrear la venta.
+          setConversionPendiente({
+            ventaId: ventaCreada.venta.id,
+            ids: fallidas,
+          });
+          setReservasEnVenta(fallidas);
+          toast({
+            title: "Venta registrada, con reservas pendientes",
+            description: `No pudimos convertir ${fallidas.length} reserva${fallidas.length === 1 ? "" : "s"}. Cerrá la boleta y tocá “Reintentar conversión”.`,
+            tone: "error",
+            duration: 9000,
+          });
+        } else {
+          setConversionPendiente(null);
+          setReservasEnVenta([]);
+        }
       }
       marcarVenta("venta:reservas:fin");
 
@@ -1215,11 +1303,59 @@ export default function NuevaVentaPage() {
     }
   };
 
+  const reintentarConversionReservas = async () => {
+    if (!conversionPendiente || reintentandoReservas) return;
+    setReintentandoReservas(true);
+    const fallidas: string[] = [];
+    try {
+      for (const id of conversionPendiente.ids) {
+        const reserva = reservasEncargo.find((fila) => fila.id === id);
+        // Otra pestaña pudo convertirla o vencerla mientras tanto: ya no
+        // descuenta stock visible, así que no hace falta volver a convertirla.
+        if (!reserva || reserva.estado === "convertida") continue;
+        if (estadoReserva(reserva) !== "vigente") continue;
+        let convertida: ReservaEncargo | null = null;
+        try {
+          convertida = await convertirReserva(id, conversionPendiente.ventaId);
+        } catch {
+          convertida = null;
+        }
+        if (!convertida) fallidas.push(id);
+      }
+      if (fallidas.length === 0) {
+        setConversionPendiente(null);
+        setReservasEnVenta([]);
+        toast({
+          title: "Reservas convertidas",
+          description: "Las reservas pendientes ya quedaron ligadas a la venta.",
+          tone: "success",
+        });
+        // La venta ya existe y ya no hay pendientes: salimos del formulario
+        // para que no se pueda registrar otra venta por accidente.
+        router.push("/ventas");
+      } else {
+        setConversionPendiente({ ...conversionPendiente, ids: fallidas });
+        setReservasEnVenta(fallidas);
+        toast({
+          title: "Aún hay reservas sin convertir",
+          description: `Quedan ${fallidas.length} reserva${fallidas.length === 1 ? "" : "s"}. Podés volver a intentar sin registrar otra venta.`,
+          tone: "error",
+          duration: 9000,
+        });
+      }
+    } finally {
+      setReintentandoReservas(false);
+    }
+  };
+
   const etiquetaCuotas =
     cuotasDelPlan === 1 ? "cuota" : "cuotas";
 
   const cerrarBoleta = () => {
     setReciboVenta(null);
+    // Si falló la conversión de alguna reserva, nos quedamos en la pantalla
+    // para mostrar el aviso y permitir el reintento (no perder el pendiente).
+    if (conversionPendiente) return;
     router.push("/ventas");
   };
 
@@ -1319,6 +1455,33 @@ export default function NuevaVentaPage() {
         }
       />
 
+      {conversionPendiente ? (
+        <div
+          role="alert"
+          className="rounded-md border border-amber/50 bg-amber-soft/40 p-4 text-sm text-ink-2"
+        >
+          <p className="font-semibold text-ink">
+            Reservas pendientes de convertir
+          </p>
+          <p className="mt-1">
+            La venta ya quedó registrada, pero {conversionPendiente.ids.length}{" "}
+            reserva{conversionPendiente.ids.length === 1 ? "" : "s"} no se{" "}
+            {conversionPendiente.ids.length === 1 ? "convirtió" : "convirtieron"}.
+            Reintentá la conversión para que no vuelvan a descontar stock.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            className="mt-3"
+            onClick={() => void reintentarConversionReservas()}
+            loading={reintentandoReservas}
+            disabled={reintentandoReservas}
+          >
+            Reintentar conversión
+          </Button>
+        </div>
+      ) : null}
+
       {/* Tipo de operación */}
       <div className="space-y-1">
         <p className="eyebrow">Tipo de operación</p>
@@ -1393,13 +1556,9 @@ export default function NuevaVentaPage() {
               productos={productosParaVenta}
               onAplicarProductos={aplicarProductosDetectados}
               onDatosChange={setDatosCompradorPedido}
-              onClienteListo={(cliente: Cliente) => {
-                setClienteId(cliente.id);
-                setBuscarCliente("");
-                // El cliente ya está elegido/creado: si el pedido venía
-                // precargado, seguimos directo a los productos.
-                if (items.length > 0) setPaso(2);
-              }}
+              // El cliente ya está elegido/creado: si el pedido venía
+              // precargado, seguimos directo a los productos.
+              onClienteListo={clienteListoDelPedido}
             />
           ) : null}
 
@@ -1525,8 +1684,8 @@ export default function NuevaVentaPage() {
             nombreInicial={nombreCompletoComprador(datosCompradorPedido)}
             telefonoInicial={datosCompradorPedido.whatsapp}
             onSuccess={(cliente) => {
-              setClienteId(cliente.id);
               setModalClienteAbierto(false);
+              clienteListoDelPedido(cliente);
             }}
           />
 

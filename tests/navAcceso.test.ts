@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import {
   DESTINOS_NAV,
+  RUTAS_CON_GUARD_PROPIO,
   ROLES_LIBRETA,
   RUTA_SUPERADMIN,
   destinosNavPara,
@@ -134,6 +136,31 @@ test("/soporte es sólo para dueña/admin", () => {
   assert.equal(rutaPermitida("empleado", "/soporte"), false);
   assert.equal(rutaPermitida("revendedor", "/soporte"), false);
   assert.equal(rutaPermitida(null, "/soporte"), false);
+});
+
+test("/combos está permitida para dueña y empleada sin agregarse a la nav", () => {
+  assert.equal(rutaPermitida("admin", "/combos"), true);
+  assert.equal(rutaPermitida("empleado", "/combos"), true);
+  assert.equal(rutaPermitida("revendedor", "/combos"), false);
+  assert.equal(rutaPermitida("superadmin", "/combos"), false);
+  assert.equal(rutaPermitida(null, "/combos"), false);
+  assert.equal(rutaBloqueadaParaRol("admin", "/combos"), false);
+  assert.equal(rutaBloqueadaParaRol("empleado", "/combos"), false);
+  assert.equal(rutaBloqueadaParaRol("revendedor", "/combos"), true);
+  // Subruta hipotética del mismo guard: se normaliza igual que el resto.
+  assert.equal(rutaPermitida("admin", "/combos/?editar=1"), true);
+
+  // No se agrega a los destinos visibles de la barra/riel.
+  for (const rol of ["admin", "empleado", "revendedor"] as const) {
+    assert.equal(navPermitida(rol).includes("/combos"), false, rol);
+  }
+  assert.deepEqual(RUTAS_CON_GUARD_PROPIO["/combos"], ["admin", "empleado"]);
+  // El guard de la página sigue siendo el que evalúa el plan.
+  const combosPage = readFileSync(
+    new URL("../src/app/combos/page.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(combosPage, /puedeGestionarCombos\(rol, planCodigo, planPro\)/);
 });
 
 test("perfil y legales están siempre permitidos", () => {

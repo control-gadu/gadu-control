@@ -1771,7 +1771,7 @@ export async function registrarPagoCuotaLocal(params: {
 }) {
   const { cuotaId, monto, metodoPago, comprobanteNumero, notas } = params;
 
-  return db.transaction(
+  const resultado = await db.transaction(
     "rw",
     [db.cuotas, db.pagos, db.ventas, db.sync_queue],
     async () => {
@@ -1811,6 +1811,7 @@ export async function registrarPagoCuotaLocal(params: {
           estado: fila.estado,
         })),
         monto,
+        venta.devuelto_total ?? undefined,
       );
 
       if (!plan.ok) {
@@ -1927,7 +1928,12 @@ export async function registrarPagoCuotaLocal(params: {
         ventaCompletada,
       };
     });
-  }
+
+  // Recién con la transacción cerrada: si se disparara antes, el sync podría
+  // leer una cola a medio escribir o quedar en lock con el rw de cuotas/pagos.
+  intentarSincronizarEnSegundoPlano();
+  return resultado;
+}
 
 /**
  * Reprograma una cuota impaga y deja el evento en su historial.

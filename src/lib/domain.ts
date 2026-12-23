@@ -352,31 +352,32 @@ export function planificarPago(
     };
   }
 
-  // Compute how much of devuelto_total is allocated to each cuota (oldest to newest)
+  // Igual que `saldosNetosPorCuota`: la devolución parcial cubre primero las
+  // cuotas impagas más antiguas. El pago debe repartirse contra ESE saldo neto
+  // (no contra el bruto), tanto para filtrar cuotas como para calcular cuánto
+  // se imputa a cada una.
   const cuotasOrdenadas = [...cuotas].sort((a, b) => a.numero_cuota - b.numero_cuota);
-  let pendiente = devuelto_total ?? 0;
-  // allocatedCumulative[i] = total devuelto allocated to cuotas[0..i]
-  const allocatedCumulative: number[] = [];
-  for (let i = 0; i < cuotasOrdenadas.length; i++) {
-    const c = cuotasOrdenadas[i];
-    const saldoC = saldoCuota(c);
-    const aplicado = Math.min(pendiente, saldoC);
-    const cumulativeSoFar = redondear2((allocatedCumulative[i - 1] ?? 0) + aplicado);
-    allocatedCumulative.push(cumulativeSoFar);
-    pendiente = redondear2(pendiente - aplicado);
+  const saldosNetos = new Map<string, number>();
+  const devuelto = Number.isFinite(devuelto_total)
+    ? Math.max(0, Number(devuelto_total))
+    : 0;
+  let pendienteDevolucion = redondear2(devuelto);
+  for (const cuota of cuotasOrdenadas) {
+    const saldoBruto = saldoCuota(cuota);
+    const aplicadoDevolucion = Math.min(pendienteDevolucion, saldoBruto);
+    saldosNetos.set(
+      cuota.id,
+      redondear2(Math.max(0, saldoBruto - aplicadoDevolucion)),
+    );
+    pendienteDevolucion = redondear2(
+      pendienteDevolucion - aplicadoDevolucion,
+    );
   }
 
-  const conSaldo = [...cuotas]
+  const conSaldo = cuotas
     .filter((cuota) => {
-      // Find this cuota's position in the ordered array
-      const idx = cuotasOrdenadas.findIndex((c) => c.id === cuota.id);
-      if (idx === -1) return saldoCuota(cuota) > TOLERANCIA_MONTO;
-
-// Calculate how much of devuelto_total was allocated to older cuotas
-      const allocatedBefore = idx > 0 ? allocatedCumulative[idx - 1] : 0;
-      // Net available saldo = raw saldo - allocated from devolved amount
-      const netSaldo = redondear2(saldoCuota(cuota) - allocatedBefore);
-      return netSaldo > TOLERANCIA_MONTO;
+      const saldoNeto = saldosNetos.get(cuota.id) ?? saldoCuota(cuota);
+      return saldoNeto > TOLERANCIA_MONTO;
     })
     .sort((a, b) => a.numero_cuota - b.numero_cuota);
 
@@ -396,7 +397,7 @@ export function planificarPago(
   for (const cuota of conSaldo) {
     if (restante <= TOLERANCIA_MONTO) break;
 
-    const saldo = saldoCuota(cuota);
+    const saldo = saldosNetos.get(cuota.id) ?? 0;
     const aAplicar = redondear2(Math.min(restante, saldo));
     if (aAplicar <= TOLERANCIA_MONTO) continue;
 

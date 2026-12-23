@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import { estadoPinSeguridad } from "@/lib/pinNube";
 import {
+  autenticadorPlataformaDisponible,
   biometriaRegistrada,
   biometriaSoportada,
   olvidarBiometria,
@@ -23,14 +24,68 @@ export function BiometriaConfig() {
   const [registrada, setRegistrada] = useState(false);
   const [tienePin, setTienePin] = useState<boolean | null>(null);
   const [procesando, setProcesando] = useState(false);
+  const [soporte, setSoporte] = useState<boolean | null>(null);
+  const [plataforma, setPlataforma] = useState<boolean | null>(null);
+  const [errorPin, setErrorPin] = useState<string | null>(null);
+  const [consultandoPin, setConsultandoPin] = useState(false);
 
   useEffect(() => {
     if (!usuarioId || !negocioId) return;
+    let activo = true;
     setRegistrada(biometriaRegistrada(usuarioId, negocioId));
-    void estadoPinSeguridad(negocioId).then((resultado) => {
-      if (resultado.ok) setTienePin(resultado.hasPin);
+    setSoporte(biometriaSoportada());
+    setPlataforma(null);
+    setTienePin(null);
+    setErrorPin(null);
+    setConsultandoPin(true);
+
+    void autenticadorPlataformaDisponible().then((disponible) => {
+      if (activo) setPlataforma(disponible);
     });
+    void estadoPinSeguridad(negocioId).then((resultado) => {
+      if (!activo) return;
+      if (resultado.ok) {
+        setTienePin(resultado.hasPin);
+      } else {
+        setTienePin(null);
+        setErrorPin(
+          resultado.error ?? "No pudimos leer si la Bóveda tiene PIN.",
+        );
+      }
+    }).catch(() => {
+      if (!activo) return;
+      setTienePin(null);
+      setErrorPin("No pudimos leer si la Bóveda tiene PIN.");
+    }).finally(() => {
+      if (activo) setConsultandoPin(false);
+    });
+
+    return () => {
+      activo = false;
+    };
   }, [usuarioId, negocioId]);
+
+  const cargarEstadoPin = async () => {
+    if (!negocioId) return;
+    setConsultandoPin(true);
+    setErrorPin(null);
+    try {
+      const resultado = await estadoPinSeguridad(negocioId);
+      if (resultado.ok) {
+        setTienePin(resultado.hasPin);
+      } else {
+        setTienePin(null);
+        setErrorPin(
+          resultado.error ?? "No pudimos leer si la Bóveda tiene PIN.",
+        );
+      }
+    } catch {
+      setTienePin(null);
+      setErrorPin("No pudimos leer si la Bóveda tiene PIN.");
+    } finally {
+      setConsultandoPin(false);
+    }
+  };
 
   const activar = async () => {
     if (!usuarioId || !negocioId) return;
@@ -81,10 +136,46 @@ export function BiometriaConfig() {
           </div>
         </div>
 
-        {!biometriaSoportada() ? (
+        {soporte === null || (soporte && plataforma === null) ? (
+          <p
+            role="status"
+            className="rounded-md border border-line bg-surface-2/60 px-3 py-2 text-sm text-ink-2"
+          >
+            Verificando si este dispositivo puede usar huella o FaceID…
+          </p>
+        ) : !soporte ? (
           <p className="rounded-md border border-line bg-surface-2/60 px-3 py-2 text-sm text-ink-2">
             Este navegador o dispositivo no soporta WebAuthn. En iPhone usá Safari
             con la app abierta en HTTPS.
+          </p>
+        ) : !plataforma ? (
+          <p className="rounded-md border border-line bg-surface-2/60 px-3 py-2 text-sm text-ink-2">
+            Este dispositivo no tiene un autenticador de plataforma disponible
+            (huella, FaceID o PIN del sistema). Configuralo y volvé a intentar.
+          </p>
+        ) : errorPin ? (
+          <div
+            role="alert"
+            className="space-y-2 rounded-md border border-amber/30 bg-amber-soft/50 px-3 py-2 text-sm text-ink-2"
+          >
+            <p>{errorPin}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void cargarEstadoPin()}
+              loading={consultandoPin}
+              disabled={consultandoPin}
+            >
+              Reintentar estado del PIN
+            </Button>
+          </div>
+        ) : consultandoPin || tienePin === null ? (
+          <p
+            role="status"
+            className="rounded-md border border-line bg-surface-2/60 px-3 py-2 text-sm text-ink-2"
+          >
+            Verificando el estado del PIN de la Bóveda…
           </p>
         ) : tienePin === false ? (
           <p className="rounded-md border border-amber/30 bg-amber-soft/50 px-3 py-2 text-sm text-ink-2">
