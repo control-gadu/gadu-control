@@ -548,6 +548,92 @@ export async function listarCombosNube(negocioId?: string | null): Promise<{
 
   const negocioFiltro = String(negocioId ?? "").trim();
 
+  // 1. Obtener el slug del negocio para usar la RPC pública (canal principal).
+  let slug: string | null = null;
+  try {
+    const { data: filasNegocios, error: errorNegocio } = await cliente
+      .from("negocios")
+      .select("slug")
+      .eq("id", negocioFiltro)
+      .maybeSingle();
+    if (!errorNegocio && filasNegocios) {
+      const objeto = comoObjeto(filasNegocios);
+      slug = objeto ? texto(objeto.slug) : null;
+    }
+  } catch {
+    // Si falla la lectura del slug, seguimos con el respaldo de tablas.
+  }
+
+  // 2. Intentar la RPC pública primero (canal principal, con grants sobre la función).
+  if (slug) {
+    try {
+      const { data, error } = await conTimeoutPublico<{
+        data: unknown;
+        error: { code?: string; message?: string } | null;
+      }>(cliente.rpc("catalogo_combos", { p_slug: slug }));
+
+      if (!error) {
+        const fila = comoObjeto(Array.isArray(data) ? data[0] : data);
+        if (fila) {
+          const lista = Array.isArray(fila.combos) ? fila.combos : [];
+          const combosAdmin: ComboAdmin[] = lista
+            .map((filaCombo): ComboAdmin | null => {
+              const objeto = comoObjeto(filaCombo);
+              if (!objeto) return null;
+              const id = texto(objeto.id);
+              const nombre = texto(objeto.nombre);
+              if (!id || !nombre) return null;
+              const items = Array.isArray(objeto.items)
+                ? objeto.items
+                    .map((item) => {
+                      const filaItem = comoObjeto(item);
+                      const productoId = filaItem ? texto(filaItem.producto_id) : null;
+                      if (!productoId) return null;
+                      return {
+                        productoId,
+                        cantidad: Math.min(
+                          99,
+                          Math.max(1, Math.trunc(numero(filaItem?.cantidad))),
+                        ),
+                        orden: Math.trunc(numero(filaItem?.orden)),
+                      };
+                    })
+                    .filter(
+                      (item): item is { productoId: string; cantidad: number; orden: number } =>
+                        item !== null,
+                    )
+                : [];
+              return {
+                id,
+                slug: texto(objeto.slug),
+                nombre,
+                descripcion: texto(objeto.descripcion),
+                imagenUrl: texto(objeto.imagen_url),
+                etiqueta: texto(objeto.etiqueta),
+                descuentoPct: Math.min(50, Math.max(0, numero(objeto.descuento_pct))),
+                activo: true, // la RPC solo devuelve combos activos
+                origen: "panel",
+                items,
+                estado: null,
+              } satisfies ComboAdmin;
+            })
+            .filter((combo): combo is ComboAdmin => combo !== null);
+          return { ok: true, combos: combosAdmin };
+        }
+        return { ok: true, combos: [] };
+      }
+      // Si la función de la RPC no existe, caemos al respaldo de tablas directo.
+      if (esFuncionInexistente(error)) {
+        // caer al respaldo de tablas (continuar más abajo)
+      } else {
+        return { ok: false, combos: [], error: error.message ?? "Error de red." };
+      }
+    } catch {
+      // caer al respaldo de tablas directo
+    }
+  }
+
+  // 3. Respaldo: consulta directa a tablas (código original, ahora con grants).
   try {
     const consulta = cliente
       .from("combos")
