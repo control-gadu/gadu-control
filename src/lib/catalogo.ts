@@ -386,9 +386,11 @@ export function urlVenta(opciones: {
  * - Un solo producto sin plan acordado → ficha pública con `vender=1`: el
  *   vendedor ve primero la ficha/revisión del producto y recién desde el banner
  *   abre `/ventas/nueva`. La ruta interna nunca viaja a la clienta.
- * - Varios ítems (o un plan en cuotas acordado) → `/ventas/nueva?items=…`, que
- *   muestra la pantalla de revisión previa (`RevisionPrecargaVenta`) antes de
- *   poblar el carrito y conserva todos los ítems.
+ * - Varios ítems → `/catalogo/<slug>?items=…&vender=1`: la vidriera pública
+ *   muestra primero los productos del pedido y desde su barra se abre la app
+ *   de ventas. Conserva `ref`, cantidades, plan y promo, sin PII en la URL.
+ * - Si tras validar queda un único ítem (porque el resto eran inválidos), se
+ *   mantiene el fallback de siempre de `urlVenta` para no romper enlaces.
  */
 export function urlCargaVenta(opciones: {
   negocioSlug: string;
@@ -444,7 +446,7 @@ export function urlCargaVenta(opciones: {
     return `${base}${base.includes("?") ? "&" : "?"}${extra.toString()}`;
   }
 
-  return urlVenta({
+  const urlInterna = urlVenta({
     items: items.map((item) => ({
       productoId: item.productoId,
       cantidad: item.cantidad,
@@ -456,6 +458,23 @@ export function urlCargaVenta(opciones: {
     cuotas: opciones.cuotas,
     monto: opciones.monto,
   });
+
+  // Reutilizamos la validación y el armado de parámetros de `urlVenta` (no se
+  // modifica): si quedan varios ítems válidos, su query se muda a la vidriera
+  // pública con `vender=1`. El resultado interno sigue siendo el mismo.
+  const separador = urlInterna.indexOf("?");
+  if (separador < 0) return urlInterna;
+  const query = new URLSearchParams(urlInterna.slice(separador + 1));
+  const itemsVenta = query.get("items");
+  if (!itemsVenta) return urlInterna;
+  query.delete("items");
+
+  const params = new URLSearchParams();
+  params.set("items", itemsVenta);
+  params.set("vender", "1");
+  for (const [clave, valor] of query) params.append(clave, valor);
+
+  return `${urlCatalogo(opciones.negocioSlug)}?${params.toString()}`;
 }
 
 /** ¿El segmento de producto es un UUID viejo (para redirigir a su slug)? */export function esUuidProducto(valor: string | null | undefined): boolean {

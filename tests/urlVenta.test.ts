@@ -130,7 +130,7 @@ test("urlCargaVenta sin slug de producto usa el id en la ficha pública", () => 
   assert.equal(url, `/catalogo/demo/${A}?vender=1`);
 });
 
-test("urlCargaVenta con varios ítems conserva todos y cae en la revisión previa", () => {
+test("urlCargaVenta con varios ítems abre primero el catálogo con vender=1 y conserva todos", () => {
   const url = urlCargaVenta({
     negocioSlug: "demo",
     items: [
@@ -140,11 +140,61 @@ test("urlCargaVenta con varios ítems conserva todos y cae en la revisión previ
     referido: REF,
   });
   assert.ok(url);
+  assert.match(url, /^\/catalogo\/demo\?/);
   const params = new URLSearchParams(url.split("?")[1] ?? "");
   assert.equal(params.get("items"), `${A}:2,${B}:1`);
   assert.equal(params.get("ref"), REF);
+  assert.equal(params.get("vender"), "1");
   assert.equal(params.get("producto_id"), null);
-  assert.doesNotMatch(url, /vender=1/);
+  assert.doesNotMatch(url, /\/ventas\/nueva/);
+});
+
+test("urlCargaVenta multi conserva plan, promo y ref en la URL del catálogo", () => {
+  const url = urlCargaVenta({
+    negocioSlug: "demo",
+    items: [
+      { productoId: A, productoSlug: "a", cantidad: 2 },
+      { productoId: B, productoSlug: "b", cantidad: 1 },
+    ],
+    referido: REF,
+    promo: true,
+    promoCuotas: 6,
+    promoMonto: 9999.5,
+    cuotas: 9,
+    monto: 15000.4,
+  });
+
+  assert.ok(url);
+  assert.match(url, /^\/catalogo\/demo\?/);
+  const params = new URLSearchParams(url.split("?")[1] ?? "");
+  assert.equal(params.get("items"), `${A}:2,${B}:1`);
+  assert.equal(params.get("vender"), "1");
+  assert.equal(params.get("ref"), REF);
+  assert.equal(params.get("promo"), "1");
+  assert.equal(params.get("promo_cuotas"), "6");
+  assert.equal(params.get("promo_monto"), "9999.5");
+  assert.equal(params.get("cuotas"), "9");
+  assert.equal(params.get("monto"), "15000");
+  assert.equal(params.get("producto_id"), null);
+  assert.doesNotMatch(url, /\/ventas\/nueva/);
+});
+
+test("urlCargaVenta multi descarta ítems inválidos antes de armar la URL del catálogo", () => {
+  const url = urlCargaVenta({
+    negocioSlug: "demo",
+    items: [
+      { productoId: "no-uuid", cantidad: 2 },
+      { productoId: A, cantidad: 2 },
+      { productoId: B, cantidad: 1 },
+    ],
+  });
+
+  assert.ok(url);
+  assert.match(url, /^\/catalogo\/demo\?/);
+  const params = new URLSearchParams(url.split("?")[1] ?? "");
+  assert.equal(params.get("items"), `${A}:2,${B}:1`);
+  assert.equal(params.get("vender"), "1");
+  assert.doesNotMatch(url, /no-uuid/);
 });
 
 test("urlCargaVenta con un ítem y plan acordado usa la ficha y conserva el plan en el link", () => {
