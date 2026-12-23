@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   createContext,
   useCallback,
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { conTimeout } from "@/lib/conTimeout";
 import {
   BOVEDA_TICK_MS,
   BOVEDA_TTL_MS,
@@ -40,10 +42,15 @@ import {
   verificarPinSeguridad,
 } from "@/lib/pinNube";
 import {
+  autenticadorPlataformaDisponible,
   biometriaRegistrada,
   biometriaSoportada,
   desbloquearConBiometria,
+  olvidarBiometria,
 } from "@/lib/webauthnBoveda";
+
+/** Techo para el estado de PIN: evita quedar en “Verificando…” sin red. */
+const BOVEDA_ESTADO_PIN_TIMEOUT_MS = 8_000;
 
 /** Contexto para que el shell del Balance pueda bloquear la bóveda. */
 export interface BovedaContexto {
@@ -145,11 +152,65 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
   const [procesando, setProcesando] = useState(false);
   const [puedeBiometria, setPuedeBiometria] = useState(false);
   const [modoRecuperacion, setModoRecuperacion] = useState(false);
-  const intentoBiometrico = useRef(false);
+  const [errorEstadoPin, setErrorEstadoPin] = useState<string | null>(null);
+  const [consultandoPin, setConsultandoPin] = useState(false);
+  const [plataformaDisponible, setPlataformaDisponible] = useState<
+    boolean | null
+  >(null);
+  const [biometriaRequiereRegistro, setBiometriaRequiereRegistro] =
+    useState(false);
+  const consultaPinIdRef = useRef(0);
   const sesionRef = useRef<EstadoBoveda | null>(null);
   const avisoVencimiento = useRef(false);
 
   const desbloqueado = sesion !== null && sesionNegocio === negocioId;
+
+  /**
+   * Consulta el estado de PIN con techo de tiempo. Un fallo de red/RPC deja
+   * `tienePin` en null (desconocido) para no ocultar el PIN ni fingir que hay
+   * que crear uno; el error se muestra aparte con reintento.
+   */
+  const consultarEstadoPin = useCallback(async () => {
+    if (!usuarioId || !negocioId) return;
+    const solicitud = ++consultaPinIdRef.current;
+    setConsultandoPin(true);
+    setErrorEstadoPin(null);
+    try {
+      const resultado = await conTimeout(
+        estadoPinSeguridad(negocioId),
+        BOVEDA_ESTADO_PIN_TIMEOUT_MS,
+        "La consulta de la Bóveda tardó demasiado. Revisá la conexión y probá de nuevo.",
+      );
+      if (solicitud !== consultaPinIdRef.current) return;
+      if (!resultado.ok) {
+        setTienePin(null);
+        setPuedeBiometria(false);
+        setErrorEstadoPin(
+          resultado.error ?? "No pudimos leer si la Bóveda tiene PIN.",
+        );
+        return;
+      }
+      setTienePin(resultado.hasPin);
+      guardarHasPin(usuarioId, negocioId, resultado.hasPin);
+      setPuedeBiometria(
+        resultado.hasPin && biometriaRegistrada(usuarioId, negocioId),
+      );
+    } catch (error) {
+      if (solicitud !== consultaPinIdRef.current) return;
+      setTienePin(null);
+      setPuedeBiometria(false);
+      setErrorEstadoPin(
+        error instanceof Error && error.message
+          ? error.message
+          : "No pudimos leer si la Bóveda tiene PIN.",
+      );
+    } finally {
+      if (solicitud === consultaPinIdRef.current) {
+        setConsultandoPin(false);
+        setListo(true);
+      }
+    }
+  }, [usuarioId, negocioId]);
 
   useEffect(() => {
     sesionRef.current = sesion;
@@ -189,6 +250,9 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
+    // Invalida cualquier consulta de PIN que haya quedado en vuelo al cambiar
+    // de cuenta/negocio o desmontar.
+    consultaPinIdRef.current += 1;
     // Al cambiar de negocio (o de cuenta) nunca se conserva el desbloqueo en
     // memoria. Si cambió el negocio, también se borran todas las sesiones de
     // Bóveda y los hasPin cacheados, para que B no herede A.
@@ -205,7 +269,9 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
     setTienePin(null);
     setPuedeBiometria(false);
     setError(null);
-    intentoBiometrico.current = false;
+    setErrorEstadoPin(null);
+    setConsultandoPin(false);
+    setBiometriaRequiereRegistro(false);
 
     if (!usuarioId || !negocioId) return;
 
@@ -233,7 +299,6 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
     }
     borrarEstado(usuarioId, negocioId);
 
-    let activo = true;
     const cache = leerHasPin(usuarioId, negocioId);
     if (cache !== null) {
       setTienePin(cache);
@@ -242,21 +307,29 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    (async () => {
-      const resultado = await estadoPinSeguridad(negocioId);
-      if (!activo) return;
-      if (!resultado.ok) {
-        setError(resultado.error ?? "No pudimos leer la Bóveda.");
-        setTienePin(false);
-      } else {
-        setTienePin(resultado.hasPin);
-        guardarHasPin(usuarioId, negocioId, resultado.hasPin);
-        setPuedeBiometria(
-          resultado.hasPin && biometriaRegistrada(usuarioId, negocioId),
-        );
-      }
-      setListo(true);
-    })();
+    void consultarEstadoPin();
+    return () => {
+      consultaPinIdRef.current += 1;
+    };
+  }, [usuarioId, negocioId, consultarEstadoPin]);
+
+  // La disponibilidad del autenticador de plataforma es asíncrona. El botón
+  // de biometría solo se habilita cuando esta comprobación confirma que existe
+  // huella/FaceID/PIN del sistema; el PIN manual sigue siempre disponible.
+  useEffect(() => {
+    if (!usuarioId || !negocioId) {
+      setPlataformaDisponible(null);
+      return;
+    }
+    let activo = true;
+    setPlataformaDisponible(null);
+    void autenticadorPlataformaDisponible()
+      .then((disponible) => {
+        if (activo) setPlataformaDisponible(disponible);
+      })
+      .catch(() => {
+        if (activo) setPlataformaDisponible(false);
+      });
     return () => {
       activo = false;
     };
@@ -358,33 +431,6 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
     avisoVencimiento.current = false;
   }, [usuarioId, negocioId]);
 
-  // Intento silencioso de biometría al abrir, solo si hay PIN y no hay sesión.
-  useEffect(() => {
-    if (
-      !listo ||
-      desbloqueado ||
-      !tienePin ||
-      !usuarioId ||
-      !negocioId ||
-      !puedeBiometria ||
-      intentoBiometrico.current
-    ) {
-      return;
-    }
-    intentoBiometrico.current = true;
-    void desbloquearConBiometria(usuarioId, negocioId).then((resultado) => {
-      if (resultado.ok) desbloquear();
-    });
-  }, [
-    desbloquear,
-    listo,
-    desbloqueado,
-    tienePin,
-    usuarioId,
-    negocioId,
-    puedeBiometria,
-  ]);
-
   const creandoPin = tienePin === false || modoRecuperacion;
   const pinValido = /^\d{4,6}$/.test(pin);
   const pinesCoinciden = pin === pinConfirmacion;
@@ -462,6 +508,24 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
     const resultado = await desbloquearConBiometria(usuarioId, negocioId);
     setProcesando(false);
     if (!resultado.ok) {
+      if (
+        resultado.motivo === "credencial_invalida" ||
+        resultado.motivo === "sin_credencial"
+      ) {
+        // Una credencial guardada dañada no sirve para futuros intentos:
+        // la descartamos para que el próximo arranque no vuelva a ofrecerla.
+        // NotAllowedError puede ser una simple cancelación: NO se borra nada.
+        if (resultado.motivo === "credencial_invalida") {
+          olvidarBiometria(usuarioId, negocioId);
+        }
+        setPuedeBiometria(false);
+        setBiometriaRequiereRegistro(true);
+      } else if (
+        resultado.motivo === "sin_autenticador" ||
+        resultado.motivo === "no_soportado"
+      ) {
+        setPlataformaDisponible(false);
+      }
       toast({
         title: "No pudimos usar biometría",
         description: resultado.error,
@@ -469,6 +533,7 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
       });
       return;
     }
+    setBiometriaRequiereRegistro(false);
     desbloquear();
   };
 
@@ -493,8 +558,14 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
 
   const biometricoDisponible = useMemo(
     () =>
-      Boolean(usuarioId && negocioId && biometriaSoportada() && puedeBiometria),
-    [puedeBiometria, usuarioId, negocioId],
+      Boolean(
+        usuarioId &&
+          negocioId &&
+          plataformaDisponible === true &&
+          biometriaSoportada() &&
+          puedeBiometria,
+      ),
+    [puedeBiometria, plataformaDisponible, usuarioId, negocioId],
   );
 
   const contexto = useMemo<BovedaContexto>(
@@ -544,6 +615,38 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="space-y-4 p-5">
+          {errorEstadoPin ? (
+            <div
+              role="alert"
+              className="space-y-2 rounded-md border border-amber/40 bg-amber-soft/50 px-3 py-2 text-sm text-ink-2"
+            >
+              <p className="font-semibold text-ink">
+                No pudimos verificar el estado de la Bóveda
+              </p>
+              <p>{errorEstadoPin}</p>
+              <p>Mientras tanto, podés desbloquear con tu PIN.</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void consultarEstadoPin()}
+                loading={consultandoPin}
+                disabled={consultandoPin}
+              >
+                Reintentar
+              </Button>
+            </div>
+          ) : null}
+
+          {consultandoPin ? (
+            <p
+              role="status"
+              className="rounded-md border border-line bg-surface-2/60 px-3 py-2 text-sm text-ink-2"
+            >
+              Verificando el estado de la Bóveda…
+            </p>
+          ) : null}
+
           {avisoVencimiento.current ? (
             <p
               role="status"
@@ -656,9 +759,34 @@ export function BalanceVault({ children }: { children: React.ReactNode }) {
             </span>
           </div>
 
-          {tienePin !== false && !biometricoDisponible ? (
+          {biometriaRequiereRegistro && !puedeBiometria ? (
+            <div
+              role="alert"
+              className="space-y-1 rounded-md border border-amber/40 bg-amber-soft/50 px-3 py-2 text-xs text-ink-2"
+            >
+              <p>
+                La biometría de este dispositivo ya no está disponible. Podés
+                desbloquear con tu PIN y volver a activarla.
+              </p>
+              <Link
+                href="/perfil"
+                className="focus-ring inline-flex min-h-11 items-center rounded-sm font-semibold text-accent hover:underline"
+              >
+                Volver a activar en Perfil
+              </Link>
+            </div>
+          ) : null}
+
+          {tienePin !== false &&
+          !errorEstadoPin &&
+          !biometriaRequiereRegistro &&
+          !biometricoDisponible ? (
             <p className="text-xs text-ink-3">
-              Podés activar la biometría desde la configuración de tu perfil.
+              {plataformaDisponible === false
+                ? "Este dispositivo no tiene huella, FaceID o PIN del sistema disponible. Usá tu PIN para entrar."
+                : plataformaDisponible === null
+                  ? "Verificando si este dispositivo tiene biometría disponible…"
+                  : "Podés activar la biometría desde la configuración de tu perfil."}
             </p>
           ) : null}
         </div>
