@@ -7,6 +7,7 @@ import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/input";
+import { destinoDeIngreso } from "@/lib/authRoutes";
 import { PLAN_FREEMIUM } from "@/lib/planesComerciales";
 import {
   EQUIPOS,
@@ -25,7 +26,11 @@ import {
   type TrabajoSolicitud,
 } from "@/lib/solicitudAcceso";
 import { registrarSolicitudNube } from "@/lib/solicitudAccesoNube";
-import { guardarCodigoReferidoNegocio } from "@/lib/referidoNegocio";
+import {
+  guardarCodigoReferidoNegocio,
+  normalizarCodigoReferidoNegocio,
+} from "@/lib/referidoNegocio";
+import { rutaConOrigen, type OrigenGadu } from "@/lib/turnosContexto";
 import {
   getSupabaseSession,
   iniciarSesionConGoogle,
@@ -44,7 +49,15 @@ import { cn } from "@/lib/utils";
  *   sigue igual y el onboarding prellena nombre y teléfono.
  * - No toca el login de cuentas existentes ni el flujo de invitaciones.
  */
-export function SolicitudAccesoForm() {
+export function SolicitudAccesoForm({
+  origen = null,
+  next = null,
+  referido = null,
+}: {
+  origen?: OrigenGadu | null;
+  next?: string | null;
+  referido?: string | null;
+} = {}) {
   const [datos, setDatos] = React.useState<DatosSolicitud>(SOLICITUD_VACIA);
   const [tocado, setTocado] = React.useState<
     Partial<Record<CampoSolicitud, boolean>>
@@ -54,12 +67,31 @@ export function SolicitudAccesoForm() {
   const [enviando, setEnviando] = React.useState(false);
   const [errorGeneral, setErrorGeneral] = React.useState<string | null>(null);
   const [sesionActiva, setSesionActiva] = React.useState(false);
+  const [referidoActivo, setReferidoActivo] = React.useState<string | null>(
+    referido,
+  );
   /** Honeypot: si un bot lo completa, no registramos el lead. */
   const [trampa, setTrampa] = React.useState("");
   const formRef = React.useRef<HTMLFormElement>(null);
 
   const configurado = isSupabaseConfigured();
   const validacion = React.useMemo(() => validarSolicitud(datos), [datos]);
+  const nextSeguro = React.useMemo(() => {
+    const destino = destinoDeIngreso(next);
+    return destino === "/" ? null : destino;
+  }, [next]);
+  const destinoIngreso = React.useMemo(() => {
+    const base = nextSeguro ?? "/";
+    return origen ? (rutaConOrigen(base, origen) ?? base) : base;
+  }, [nextSeguro, origen]);
+  const loginHref = React.useMemo(() => {
+    const parametros = new URLSearchParams();
+    if (origen) parametros.set("origen", origen);
+    if (nextSeguro) parametros.set("next", nextSeguro);
+    if (referidoActivo) parametros.set("ref", referidoActivo);
+    const busqueda = parametros.toString();
+    return busqueda ? `/login?${busqueda}` : "/login";
+  }, [origen, nextSeguro, referidoActivo]);
 
   // 1. Recuperar borrador (nunca el consentimiento).
   React.useEffect(() => {
@@ -81,10 +113,14 @@ export function SolicitudAccesoForm() {
 
   // Atribución de referido de negocio: primer toque, 60 días.
   React.useEffect(() => {
-    if (typeof window === "undefined") return;
-    const ref = new URLSearchParams(window.location.search).get("ref");
+    const refUrl =
+      typeof window === "undefined"
+        ? null
+        : new URLSearchParams(window.location.search).get("ref");
+    const ref = normalizarCodigoReferidoNegocio(referido ?? refUrl);
     guardarCodigoReferidoNegocio(ref);
-  }, []);
+    setReferidoActivo(ref);
+  }, [referido]);
 
   // 2. Persistir el borrador mientras se completa.
   React.useEffect(() => {
@@ -178,7 +214,7 @@ export function SolicitudAccesoForm() {
       if (enNube.ok && enNube.id) guardarBorrador(datos, enNube.id);
     }
 
-    const auth = await iniciarSesionConGoogle("/");
+    const auth = await iniciarSesionConGoogle(destinoIngreso);
     if (!auth.ok) {
       setErrorGeneral(
         auth.error ??
@@ -219,13 +255,13 @@ export function SolicitudAccesoForm() {
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
             <Link
-              href="/"
+              href={destinoIngreso}
               className="focus-ring inline-flex min-h-[44px] items-center rounded-md bg-accent px-4 text-sm font-semibold text-surface hover:bg-accent-ink"
             >
               Ir a mi libreta
             </Link>
             <Link
-              href="/login"
+              href={loginHref}
               className="focus-ring inline-flex min-h-[44px] items-center rounded-md border border-line-strong px-4 text-sm font-semibold text-ink hover:bg-surface-2"
             >
               Ir al ingreso
@@ -558,7 +594,7 @@ export function SolicitudAccesoForm() {
         <p className="border-t border-line pt-4 text-center text-sm text-ink-2">
           ¿Ya tenés cuenta?{" "}
           <Link
-            href="/login"
+            href={loginHref}
             className="font-semibold text-accent underline underline-offset-4"
           >
             Iniciar sesión

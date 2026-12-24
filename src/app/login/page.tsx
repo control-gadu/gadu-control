@@ -24,6 +24,7 @@ import { useToast } from "@/components/ui/toast";
 import { sincronizarUnaVez } from "@/lib/backgroundSync";
 import { destinoDeIngreso, moduloDe, moduloDeNext } from "@/lib/authRoutes";
 import { MARCA } from "@/lib/marca";
+import { normalizarCodigoReferidoNegocio } from "@/lib/referidoNegocio";
 import {
   guardarPuente,
   leerPuenteDesdeBusqueda,
@@ -152,6 +153,8 @@ export default function LoginPage() {
   const [desdeTurnos, setDesdeTurnos] = useState(false);
   /** `true` solo si el puente trae datos concretos para prellenar el alta. */
   const [prellenadoTurnos, setPrellenadoTurnos] = useState(false);
+  /** Enlace a registro con el destino, el origen y el referido de esta visita. */
+  const [registroHref, setRegistroHref] = useState("/registro");
 
   // Lee el destino y los errores que devuelve el callback de OAuth.
   useEffect(() => {
@@ -165,15 +168,24 @@ export default function LoginPage() {
       origenDeBusqueda(window.location.search) ?? origenDeBusqueda(next);
     const puente = leerPuenteDesdeBusqueda(window.location.search, next);
     const esTurnos = origen === "turnos" || Boolean(puente);
+    const destinoBase = destinoDeIngreso(next, modulo);
 
     // El destino conserva `origen=turnos` solo para la landing (/mi-pagina).
     // Nunca agrega negocio/tel: el puente sigue viviendo en sessionStorage.
     setDestino(
       destinoConOrigenTurnos(
-        destinoDeIngreso(next, modulo),
+        destinoBase,
         esTurnos ? "turnos" : null,
       ),
     );
+    const registroParams = new URLSearchParams();
+    const origenRegistro = origen ?? (esTurnos ? "turnos" : null);
+    if (origenRegistro) registroParams.set("origen", origenRegistro);
+    if (destinoBase !== "/") registroParams.set("next", destinoBase);
+    const ref = normalizarCodigoReferidoNegocio(parametros.get("ref"));
+    if (ref) registroParams.set("ref", ref);
+    const registroQuery = registroParams.toString();
+    setRegistroHref(registroQuery ? `/registro?${registroQuery}` : "/registro");
     setSalidaForzada(parametros.get("salida") === "1");
 
     // El prellenado se guarda ANTES de ir a Google: el redirect es una
@@ -368,7 +380,7 @@ export default function LoginPage() {
           <p className="text-sm">
             ¿Es tu primera vez?{" "}
             <Link
-              href="/registro"
+              href={registroHref}
               className="font-semibold text-accent underline underline-offset-4"
             >
               Creá tu cuenta gratis

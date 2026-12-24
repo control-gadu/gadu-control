@@ -48,7 +48,7 @@ test("/inicio usa el acceso sensible a sesión sin bloquear la landing", () => {
   assert.match(acceso, /suscripcionHref/);
   assert.match(acceso, /Volver al panel/);
   assert.match(acceso, /Iniciar sesión/);
-  assert.match(acceso, /Empezar gratis/);
+  assert.match(acceso, /Crear cuenta/);
 });
 
 test("la app tiene acceso directo a /inicio desde el riel", () => {

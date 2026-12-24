@@ -35,8 +35,9 @@ test("/demo vuelve a /inicio#precios conservando ?origen=turnos", () => {
   assert.match(page, /rutaConOrigen\(ruta, origen\)/);
   assert.match(page, /const inicioHref = hrefConOrigen\("\/inicio"\);/);
   assert.match(page, /const preciosHref = hrefConOrigen\("\/inicio#precios"\);/);
-  assert.equal((page.match(/href=\{preciosHref\}/g) ?? []).length, 2);
+  assert.equal((page.match(/href=\{preciosHref\}/g) ?? []).length, 1);
   assert.match(page, /Volver a los planes/);
+  assert.doesNotMatch(page, /Ver los planes/);
   assert.match(page, /href=\{inicioHref\}/);
   assert.match(page, /href=\{loginHref\}/);
   assert.match(page, /href=\{registroHref\}/);
@@ -47,6 +48,15 @@ test("/demo vuelve a /inicio#precios conservando ?origen=turnos", () => {
   assert.match(panel, /registroHref = "\/registro"/);
   assert.match(panel, /href=\{registroHref\}/);
   assert.match(page, /hrefConOrigen\("\/terminos"\)/);
+});
+
+test("/demo encuadra la vista y cierra con CTA a registro", () => {
+  assert.match(
+    page,
+    /Así lo ve tu cliente\. En Ventas y Caja ves lo que verías vos\./,
+  );
+  assert.match(page, /Crear mi cuenta gratis/);
+  assert.doesNotMatch(page, /0% comisión|comisión por venta/);
 });
 
 test("la demo mantiene las fotos rotuladas y el tono neutral", () => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, LayoutDashboard, Sparkles } from "lucide-react";
+import { ArrowRight, LayoutDashboard } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -80,13 +80,9 @@ export function InicioAcceso({
       </Link>
       <Link
         href={registroHref}
-        className={cn(
-          buttonVariants({ variant: "primary", size: "sm" }),
-          "hidden gap-1.5 sm:inline-flex",
-        )}
+        className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-accent underline-offset-4 hover:underline sm:inline-flex"
       >
-        <Sparkles aria-hidden="true" className="h-4 w-4" />
-        Empezar gratis
+        Crear cuenta
       </Link>
     </>
   );

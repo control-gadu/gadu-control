@@ -7,10 +7,18 @@ const leer = (ruta: string) =>
 
 const inicio = leer("src/app/inicio/page.tsx");
 const modal = leer("src/components/landing/solicitud-catalogo-modal.tsx");
+const planes = leer("src/components/landing/planes-landing.tsx");
 
 test("hero con el por qué comercial y sin boutique/clienta como único rubro", () => {
   assert.match(inicio, /Tu negocio, del catálogo al cierre de caja\./);
-  assert.match(inicio, /0% comisión por venta/);
+  assert.match(
+    inicio,
+    /Dejá de buscar cuotas en el cuaderno, stock en WhatsApp y ventas\s+en la planilla\./,
+  );
+  assert.doesNotMatch(
+    inicio,
+    /0% comisión|comisión por venta|acompañamiento personalizado/i,
+  );
   assert.match(inicio, /Cobro directo entre vos y tu cliente/);
   assert.match(
     inicio,
@@ -69,4 +77,39 @@ test("/inicio redujo el espaciado de secciones en móvil y escritorio", () => {
     inicio,
     /mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10/,
   );
+});
+
+test("el cierre tiene un único CTA sólido a registro y ningún CTA de demo", () => {
+  assert.match(
+    inicio,
+    /<BotonPrincipal href=\{registroHref\}>\s+Crear mi cuenta gratis\s+<\/BotonPrincipal>/,
+  );
+  assert.equal((inicio.match(/href=\{registroHref\}/g) ?? []).length, 2);
+
+  const cierre = inicio.slice(
+    inicio.indexOf("{/* CIERRE"),
+    inicio.indexOf("{/* FOOTER"),
+  );
+  assert.match(cierre, /id="cierre"/);
+  assert.match(cierre, /Crear mi cuenta gratis/);
+  assert.match(cierre, /BotonPrincipal href=\{registroHref\}/);
+  assert.doesNotMatch(cierre, /href=\{demoHref\}|Ver demo|Ver demostración/);
+  assert.doesNotMatch(
+    cierre,
+    /0% comisión|comisión por venta|acompañamiento personalizado/i,
+  );
+});
+
+test("precios aclara el cupo y la activación manual sin repetir el CTA de Freemium", () => {
+  assert.match(
+    planes,
+    /En Pro, el precio mensual corresponde al cupo vigente\./,
+  );
+  assert.match(
+    planes,
+    /El pago\s+se coordina por transferencia o saldo prepago y la activación es manual/,
+  );
+  assert.match(planes, /recibís un código para activar el plan\./);
+  assert.doesNotMatch(planes, /Empezar con Freemium/);
+  assert.doesNotMatch(planes, /0% comisión|comisión por venta/);
 });

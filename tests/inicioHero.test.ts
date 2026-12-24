@@ -35,4 +35,9 @@ test("hero sin brillos IA, con límite de ancho y sin tiras extra debajo de la f
   assert.match(hero, /30 productos gratis \+ vista previa de tu web sin tarjeta/);
   assert.match(hero, /lg:grid-cols-\[minmax\(0,55fr\)_minmax\(0,45fr\)\]/);
   assert.match(hero, /text-display/);
+  assert.match(hero, /<BotonPrincipal href=\{registroHref\}>\s+Crear mi cuenta gratis\s+<\/BotonPrincipal>/);
+  assert.match(hero, /Ver demostración/);
+  assert.match(hero, /Ver precios/);
+  assert.match(hero, /href="#precios"/);
+  assert.doesNotMatch(hero, /0% comisión|comisión por venta/);
 });

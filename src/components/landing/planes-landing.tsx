@@ -76,6 +76,12 @@ export function PlanesLanding({
   return (
     <div>
       <ContadorCupos contador={contador} />
+      <p className="mt-4 max-w-prose text-sm text-ink-2">
+        En Pro, el precio mensual corresponde al cupo vigente. Si el cupo avanza,
+        cambia el tramo; la tarifa estándar se muestra en cada tarjeta. El pago
+        se coordina por transferencia o saldo prepago y la activación es manual:
+        recibís un código para activar el plan.
+      </p>
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <p className="text-sm font-semibold uppercase tracking-[0.12em] text-ink-2">
           Plazo
@@ -301,14 +307,6 @@ export function PlanesLanding({
                     strokeWidth={1.9}
                   />
                 </Link>
-                {!esGratis ? (
-                  <Link
-                    href={hrefConOrigen("/registro")}
-                    className="focus-ring inline-flex min-h-[40px] w-full items-center justify-center rounded-md text-sm font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline"
-                  >
-                    Empezar con Freemium
-                  </Link>
-                ) : null}
               </div>
             </article>
           );

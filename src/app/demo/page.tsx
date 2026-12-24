@@ -120,6 +120,9 @@ export default async function DemoPage({
             ocasión, sumá productos a tu consulta y mirá el mensaje que recibe
             el comercio por WhatsApp. Todo es de ejemplo y no se guarda nada.
           </p>
+          <p className="mt-2 max-w-prose text-sm font-semibold text-ink">
+            Así lo ve tu cliente. En Ventas y Caja ves lo que verías vos.
+          </p>
         </div>
 
         <DemoPanel demoPublicado={demoPublicado} registroHref={registroHref} />
@@ -132,8 +135,8 @@ export default async function DemoPage({
                 <>
                   Plan Freemium gratis: {planFreemium.limiteProductos} productos,{" "}
                   {planFreemium.limiteEmpleados} empleado y{" "}
-                  {planFreemium.limiteRevendedores} revendedor. Sin tarjeta ni
-                  comisión por venta. Después, Pro desde{" "}
+                  {planFreemium.limiteRevendedores} revendedor. Sin tarjeta.
+                  Después, Pro desde{" "}
                   {formatMoney(precioPro ?? planPro.precioArs)}/mes.
                 </>
               ) : (
@@ -148,11 +151,6 @@ export default async function DemoPage({
                   : ""}
               </p>
             ) : null}
-            <p className="mt-1 text-sm text-ink-2">
-              <Link href={preciosHref} className="font-semibold text-accent underline underline-offset-4">
-                Ver los planes
-              </Link>
-            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
@@ -166,7 +164,7 @@ export default async function DemoPage({
               href={registroHref}
               className={cn(buttonVariants({ variant: "primary", size: "md" }), "gap-2")}
             >
-              Empezar gratis
+              Crear mi cuenta gratis
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
             </Link>
           </div>
