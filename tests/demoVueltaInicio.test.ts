@@ -1,0 +1,74 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const leer = (ruta: string) =>
+  readFileSync(new URL(`../${ruta}`, import.meta.url), "utf8");
+
+const page = leer("src/app/demo/page.tsx");
+const panel = leer("src/components/demo/demo-panel.tsx");
+const catalogo = leer("src/components/demo/demo-catalogo.tsx");
+const consulta = leer("src/components/demo/demo-consulta.tsx");
+const data = leer("src/lib/demoData.ts");
+
+test("/demo muestra Pro con el mismo criterio de cupo vigente que /inicio", () => {
+  assert.match(page, /import \{ cargarContadorPro \} from "@\/lib\/contadorProServidor";/);
+  assert.match(page, /import \{ precioMensualPro \} from "@\/lib\/planProLanding";/);
+  assert.match(page, /cargarContadorPro\(\),/);
+  assert.match(
+    page,
+    /const precioPro = planPro \? precioMensualPro\(contador, planPro\) : null;/,
+  );
+  assert.match(page, /formatMoney\(precioPro \?\? planPro\.precioArs\)\}/);
+  assert.doesNotMatch(
+    page,
+    /Después, Pro desde\s*\{formatMoney\(planPro\.precioArs\)\}/,
+  );
+  assert.match(page, /Cupo \{contador\.siguienteCupo\} · \{contador\.tramoEtiqueta\}/);
+  assert.match(page, /Tarifa estándar/);
+});
+
+test("/demo vuelve a /inicio#precios conservando ?origen=turnos", () => {
+  assert.match(page, /searchParams\?: Promise<Record</);
+  assert.match(page, /const origen = normalizarOrigenGadu\(consulta\.origen\);/);
+  assert.match(page, /const hrefConOrigen = \(ruta: string\) =>/);
+  assert.match(page, /rutaConOrigen\(ruta, origen\)/);
+  assert.match(page, /const inicioHref = hrefConOrigen\("\/inicio"\);/);
+  assert.match(page, /const preciosHref = hrefConOrigen\("\/inicio#precios"\);/);
+  assert.equal((page.match(/href=\{preciosHref\}/g) ?? []).length, 2);
+  assert.match(page, /Volver a los planes/);
+  assert.match(page, /href=\{inicioHref\}/);
+  assert.match(page, /href=\{loginHref\}/);
+  assert.match(page, /href=\{registroHref\}/);
+  assert.match(page, /<DemoPanel demoPublicado=\{demoPublicado\} registroHref=\{registroHref\} \/>/);
+  assert.match(page, /etiquetaOrigen\(origen\)/);
+  assert.doesNotMatch(page, /href="\/(?:inicio|login|registro)/);
+  assert.match(panel, /registroHref\?: string;/);
+  assert.match(panel, /registroHref = "\/registro"/);
+  assert.match(panel, /href=\{registroHref\}/);
+  assert.match(page, /hrefConOrigen\("\/terminos"\)/);
+});
+
+test("la demo mantiene las fotos rotuladas y el tono neutral", () => {
+  assert.match(page, /Demo para comercios/);
+  assert.match(page, /Solo lectura · fotos y datos de ejemplo/);
+  assert.match(page, /Así vende un comercio con catálogo vivo\./);
+  assert.match(page, /Probá el catálogo como cliente/);
+  assert.match(panel, /Fotos y datos de ejemplo/);
+  assert.match(catalogo, /function FotoDemo\(\)/);
+  assert.ok((catalogo.match(/<FotoDemo \/>/g) ?? []).length >= 3);
+  assert.match(consulta, /Fotos y datos de ejemplo/);
+  assert.match(consulta, /Foto demo: \$\{item\.producto\.nombre\}/);
+  for (const fuente of [page, panel, catalogo, consulta, data]) {
+    assert.doesNotMatch(fuente, /boutique|clienta/i);
+  }
+});
+
+test("la demo no agrega features excluidas", () => {
+  for (const fuente of [page, panel, catalogo, consulta, data]) {
+    assert.doesNotMatch(
+      fuente,
+      /prueba\s+Pro|100\s+productos|pausa|garant[ií]a|devoluci[oó]n/i,
+    );
+  }
+});

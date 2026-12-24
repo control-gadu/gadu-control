@@ -157,7 +157,7 @@ export function DemoConsulta({
       open={open}
       onClose={onClose}
       title="Tu consulta"
-      description="Así se arma el mensaje que recibe la boutique. En la demo nada se envía ni se guarda."
+      description="Así se arma el mensaje que recibe el comercio. Fotos y datos de ejemplo: en la demo nada se envía ni se guarda."
       size="lg"
       footer={
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -255,7 +255,7 @@ export function DemoConsulta({
                   <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-md border border-line bg-surface-2">
                     <ImagenConRespaldo
                       src={item.producto.imagen_url ?? ""}
-                      alt={item.producto.nombre}
+                      alt={`Foto demo: ${item.producto.nombre}`}
                       respaldo={item.producto.nombre.slice(0, 1)}
                       className="h-full w-full object-cover"
                       respaldoClassName="flex h-full w-full items-center justify-center font-display text-xl text-accent/40"

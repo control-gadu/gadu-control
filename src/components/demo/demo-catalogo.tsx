@@ -58,6 +58,14 @@ import {
 import { cn } from "@/lib/utils";
 import { DemoConsulta, type DestinatarioDemo } from "./demo-consulta";
 
+function FotoDemo() {
+  return (
+    <span className="pointer-events-none absolute right-2 top-2 rounded-full border border-line bg-surface/95 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-2">
+      Foto demo
+    </span>
+  );
+}
+
 function TarjetaDemo({
   producto,
   onAgregar,
@@ -100,6 +108,7 @@ function TarjetaDemo({
             </Badge>
           ) : null}
         </div>
+        <FotoDemo />
       </div>
 
       <div className="flex flex-1 flex-col gap-1 p-2.5">
@@ -199,6 +208,7 @@ function DetalleDemo({
             className="h-full w-full object-cover"
             respaldoClassName="flex h-full w-full items-center justify-center font-display text-5xl text-accent/30"
           />
+          <FotoDemo />
         </div>
 
         <div>
@@ -493,8 +503,8 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
           })}
         </div>
         <p className="mt-2 text-[11px] leading-snug text-ink-2">
-          Datos de ejemplo: no se guarda nada y el calendario es simulado para
-          mostrar cómo se ordena el catálogo en cada campaña.
+          Datos e imágenes de ejemplo: no se guarda nada y el calendario es
+          simulado para mostrar cómo se ordena el catálogo en cada campaña.
         </p>
       </div>
 
@@ -540,6 +550,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                 className="h-full w-full object-cover"
                 respaldoClassName="flex h-full w-full items-center justify-center font-display text-3xl text-accent/30"
               />
+              <FotoDemo />
             </div>
             <div className="min-w-0">
               <Badge tone="amber" className="gap-1">

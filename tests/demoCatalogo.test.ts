@@ -191,7 +191,7 @@ test("el mensaje de consulta incluye ítems, total, consulta y link de venta", (
   const mensaje = mensajeConsultaCatalogo({
     items: [{ producto, cantidad: 2 }],
     consulta: "¿Me lo reservás para el sábado?",
-    negocio: { nombre_negocio: "Couture Boutique", slug: "couture-boutique" },
+    negocio: { nombre_negocio: "Couture Estudio", slug: "couture-estudio" },
     vendedor: { nombre: "Sofía" },
     modalidad: "contado",
     urlVenta: linkVenta,
@@ -228,4 +228,18 @@ test("los módulos de la demo no tocan Supabase", () => {
   // Esto es intencional para diferenciar:
   // - Módulos de negocio/demo (puramente deterministas)
   // - Componentes de UI con funcionalidades del cliente
+});
+
+test("las fotos de ejemplo llevan rótulo demo sin tocar el carrito ni la consulta", () => {
+  const catalogoDemoUi = readFileSync(
+    new URL("../src/components/demo/demo-catalogo.tsx", import.meta.url),
+    "utf8",
+  );
+
+  assert.match(catalogoDemoUi, /function FotoDemo\(\)/);
+  assert.ok((catalogoDemoUi.match(/<FotoDemo \/>/g) ?? []).length >= 3);
+  assert.match(catalogoDemoUi, /pointer-events-none absolute right-2 top-2/);
+  assert.match(catalogoDemoUi, /onClick=\{\(\) => onAgregar\(producto\)\}/);
+  assert.match(catalogoDemoUi, /<DemoConsulta[\s\S]*onCantidad=/);
+  assert.match(catalogoDemoUi, /Datos e imágenes de ejemplo/);
 });

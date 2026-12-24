@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 
 import {
   DEMO_CAJA,
+  DEMO_NEGOCIO,
   DEMO_PRODUCTOS,
   DEMO_VENTAS,
 } from "../src/lib/demoData.ts";
 
 /**
- * El sandbox de boutiques debe ser autocontenido y de solo lectura:
+ * El sandbox de demo debe ser autocontenido y de solo lectura:
  * 20 fotos locales, 5 categorías, ventas y caja de ejemplo sin Supabase.
  */
 
@@ -34,4 +35,11 @@ test("la demo incluye ventas y caja coherentes", () => {
     DEMO_CAJA.ventasDelDia,
   );
   assert.ok(DEMO_CAJA.saldo > 0);
+});
+
+test("el negocio de ejemplo usa nombre y slug neutrales", () => {
+  assert.doesNotMatch(DEMO_NEGOCIO.nombre_negocio, /boutique/i);
+  assert.doesNotMatch(DEMO_NEGOCIO.slug, /boutique/i);
+  assert.equal(DEMO_NEGOCIO.nombre_negocio, "Couture Estudio");
+  assert.equal(DEMO_NEGOCIO.slug, "couture-estudio");
 });

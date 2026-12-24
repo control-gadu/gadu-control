@@ -50,13 +50,13 @@ export interface DemoCaja {
 /** Negocio ficticio que da contexto a todo el catálogo de ejemplo. */
 export const DEMO_NEGOCIO: NegocioCatalogo = {
   id: "99999999-9999-4999-8999-999999999999",
-  nombre_negocio: "Couture Boutique",
-  slug: "couture-boutique",
+  nombre_negocio: "Couture Estudio",
+  slug: "couture-estudio",
   telefono: "11 5555-0101",
   logo_url: null,
   tema_catalogo: "libreta",
   modo_catalogo: "dia",
-  instagram_url: "https://instagram.com/couture.boutique",
+  instagram_url: "https://instagram.com/couture.estudio",
   envios_texto:
     "Envíos a todo el país por Correo Argentino. Retiro en el local sin cargo.",
 };

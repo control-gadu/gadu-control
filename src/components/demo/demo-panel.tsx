@@ -14,7 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { formatMoney } from "@/lib/format";
-import { DEMO_CAJA, DEMO_VENTAS } from "@/lib/demoData";
+import { DEMO_CAJA, DEMO_NEGOCIO, DEMO_VENTAS } from "@/lib/demoData";
 import { cn } from "@/lib/utils";
 import { DemoCatalogo } from "./demo-catalogo";
 
@@ -27,6 +27,8 @@ const PESTANAS: Array<{ id: Pestana; label: string; icono: typeof ShoppingBag }>
 ];
 
 interface DemoPanelProps {
+  /** Destino para "Empezar gratis"; permite conservar el origen de la visita. */
+  registroHref?: string;
   demoPublicado?: {
     productos: Array<{
       id: string;
@@ -69,8 +71,13 @@ interface DemoPanelProps {
  * IndexedDB ni escrituras. La pestaña Catálogo es la experiencia interactiva;
  * Ventas y Caja muestran el resto del día con cifras ficticias.
  */
-export function DemoPanel({ demoPublicado }: DemoPanelProps) {
+export function DemoPanel({
+  demoPublicado,
+  registroHref = "/registro",
+}: DemoPanelProps) {
   const [pestana, setPestana] = useState<Pestana>("catalogo");
+  const nombreDemo =
+    demoPublicado?.negocio?.nombre_negocio || DEMO_NEGOCIO.nombre_negocio;
 
   return (
     <div
@@ -80,14 +87,15 @@ export function DemoPanel({ demoPublicado }: DemoPanelProps) {
       <div className="flex flex-col gap-4 border-b border-line px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-ink-3">
-            Couture Boutique · demo
+            {nombreDemo} · demo
           </p>
           <p className="mt-1 text-sm text-ink-2">
-            Datos de ejemplo. No se guardan cambios ni se escribe en la base real.
+            Fotos y datos de ejemplo. No se guardan cambios ni se escribe en la
+            base real.
           </p>
         </div>
         <a
-          href="/registro"
+          href={registroHref}
           className={cn(buttonVariants({ variant: "primary", size: "sm" }), "gap-2")}
         >
           Empezar gratis
