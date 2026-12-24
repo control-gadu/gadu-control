@@ -62,7 +62,7 @@ export function PlanesLanding({
         role="status"
         className="rounded-xl border border-dashed border-line bg-surface-2/40 px-5 py-8 text-center"
       >
-        <p className="font-display text-xl text-ink">
+        <p className="font-display text-title text-ink">
           Tarifario no disponible
         </p>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-2">
@@ -77,7 +77,7 @@ export function PlanesLanding({
     <div>
       <ContadorCupos contador={contador} />
       <div className="mt-6 flex flex-wrap items-center gap-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-2">
+        <p className="text-sm font-semibold uppercase tracking-[0.12em] text-ink-2">
           Plazo
         </p>
         <div
@@ -94,10 +94,10 @@ export function PlanesLanding({
                 aria-pressed={activo}
                 onClick={() => setDuracion(dias)}
                 className={cn(
-                  "focus-ring min-h-[40px] rounded-full border px-3 text-xs font-medium transition",
+                  "focus-ring min-h-[40px] rounded-full border px-3 text-sm font-medium transition",
                   activo
-                    ? "neu-inset border-ink bg-ink text-paper"
-                    : "neu-flat border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink",
+                    ? "border-ink bg-ink text-paper"
+                    : "border-line bg-transparent text-ink-2 hover:border-line-strong hover:text-ink",
                 )}
               >
                 {etiquetaDuracion(dias)}
@@ -110,7 +110,7 @@ export function PlanesLanding({
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <label
           htmlFor="landing-moneda"
-          className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-2"
+          className="text-sm font-semibold uppercase tracking-[0.12em] text-ink-2"
         >
           Moneda
         </label>
@@ -118,7 +118,7 @@ export function PlanesLanding({
           id="landing-moneda"
           value={moneda}
           onChange={(evento) => setMoneda(evento.target.value as Moneda)}
-          className="focus-ring neu-inset min-h-[36px] rounded-full border border-line bg-surface px-3 text-xs font-medium text-ink-2"
+          className="focus-ring min-h-[40px] rounded-full border border-line bg-surface px-3 text-sm font-medium text-ink-2"
         >
           {MONEDAS.map((codigo) => (
             <option key={codigo} value={codigo}>
@@ -128,19 +128,19 @@ export function PlanesLanding({
         </select>
         {moneda === "ARS" ? (
           cotizacion.stale ? (
-            <span className="text-xs text-ink-3">
+            <span className="text-sm text-ink-2">
               Cotización no disponible: mostramos los importes guardados en
               pesos. El equivalente en USD se confirma al contratar.
             </span>
           ) : (
-            <span className="text-xs text-ink-3">
+            <span className="text-sm text-ink-2">
               Equivalencia en ARS con dólar blue{" "}
               {formatearMoneda(cotizacion.arsPorUsd, "ARS")} · referencia, el
               cobro se confirma al contratar.
             </span>
           )
         ) : (
-          <span className="text-xs text-ink-3">
+          <span className="text-sm text-ink-2">
             Equivalencia de referencia; el cobro se confirma al contratar.
           </span>
         )}
@@ -149,12 +149,12 @@ export function PlanesLanding({
             type="button"
             onClick={() => void reintentar()}
             disabled={cargando}
-            className="focus-ring neu-flat rounded-sm text-xs font-semibold text-accent underline-offset-4 hover:underline disabled:opacity-60"
+            className="focus-ring text-sm font-semibold text-accent underline-offset-4 hover:underline disabled:opacity-60"
           >
             {cargando ? "Actualizando…" : "Reintentar"}
           </button>
         ) : null}
-        <EstadoTasas cotizacion={cotizacion} className="neu-flat" />
+        <EstadoTasas cotizacion={cotizacion} className="text-sm text-ink-2" />
       </div>
 
       <div
@@ -192,18 +192,18 @@ export function PlanesLanding({
             <article
               key={plan.id}
               className={cn(
-                "neu-raised relative flex flex-col rounded-lg border bg-surface p-5 md:p-4 lg:p-6",
+                "relative flex flex-col border-t-2 pt-4",
                 plan.destacado
-                  ? "plan-card-forward border-accent/60 lg:z-10 lg:-my-6"
-                  : "plan-card border-line hover:border-line-strong focus-within:border-line-strong dark:border-line-strong",
+                  ? "border-accent bg-accent-soft/25 px-4 pb-4"
+                  : "border-line",
               )}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="font-display text-title text-ink md:text-h2 lg:text-title">
+                  <h3 className="font-display text-h2 text-ink">
                     {plan.nombre}
                   </h3>
-                  <p className="mt-1 text-xs font-medium text-ink-2">
+                  <p className="mt-1 text-sm font-medium text-ink-2">
                     {plan.para}
                   </p>
                 </div>
@@ -215,20 +215,20 @@ export function PlanesLanding({
               </div>
 
               <p className="mt-4 flex flex-wrap items-baseline gap-1.5">
-                <span className="amount text-[2rem] text-ink md:text-[1.6rem] lg:text-[2rem]">
+                <span className="amount text-title text-ink">
                   {esGratis ? "Gratis" : precio?.principal}
                 </span>
                 {!esGratis ? (
-                  <span className="text-xs text-ink-2">/{duracion} días</span>
+                  <span className="text-sm text-ink-2">/{duracion} días</span>
                 ) : null}
               </p>
-              <p className="mt-0.5 text-xs font-medium text-ink-2">
+              <p className="mt-0.5 text-sm font-medium text-ink-2">
                 {esGratis
                   ? "Sin tarjeta · sin vencimiento"
                   : (precio?.secundario ??
                     "El equivalente en USD se confirma al contratar.")}
               </p>
-              <p className="text-xs text-ink-3">
+              <p className="text-sm text-ink-2">
                 {esGratis
                   ? "Para empezar y probar la libreta"
                   : precio && precio.descuento > 0
@@ -238,17 +238,17 @@ export function PlanesLanding({
                     : "Precio mensual por negocio"}
               </p>
               {esPro && contador ? (
-                <p className="mt-1 text-xs font-medium text-accent">
+                <p className="mt-1 text-sm font-medium text-accent">
                   Cupo {contador.siguienteCupo} · {contador.tramoEtiqueta}
                 </p>
               ) : null}
               {precioTramo !== null && precioTramo < plan.precioArs ? (
-                <p className="mt-0.5 text-xs text-ink-3">
+                <p className="mt-0.5 text-sm text-ink-2">
                   Tarifa estándar {formatMoney(plan.precioArs)}/mes.
                 </p>
               ) : null}
 
-              <dl className="mt-4 grid gap-1.5 border-t border-line pt-4 text-sm md:text-xs lg:text-sm">
+              <dl className="mt-4 grid gap-1.5 border-t border-line pt-4 text-sm">
                 <div className="flex items-baseline justify-between gap-3">
                   <dt className="text-ink-2">Productos</dt>
                   <dd className="tabular font-semibold text-ink">
@@ -274,19 +274,6 @@ export function PlanesLanding({
                   </dd>
                 </div>
               </dl>
-
-              <ul className="mt-4 flex-1 space-y-1.5 border-t border-line pt-4 text-sm md:text-xs lg:text-sm">
-                {capacidades.map((capacidad) => (
-                  <li key={capacidad} className="flex items-start gap-2">
-                    <Check
-                      aria-hidden="true"
-                      className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-                      strokeWidth={2}
-                    />
-                    <span className="text-ink-2">{capacidad}</span>
-                  </li>
-                ))}
-              </ul>
 
               <div className="mt-5 space-y-2">
                 <Link
@@ -317,7 +304,7 @@ export function PlanesLanding({
                 {!esGratis ? (
                   <Link
                     href={hrefConOrigen("/registro")}
-                    className="focus-ring inline-flex min-h-[40px] w-full items-center justify-center rounded-md text-xs font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline"
+                    className="focus-ring inline-flex min-h-[40px] w-full items-center justify-center rounded-md text-sm font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline"
                   >
                     Empezar con Freemium
                   </Link>
@@ -326,6 +313,22 @@ export function PlanesLanding({
             </article>
           );
         })}
+      </div>
+
+      <div className="mt-6 border-t border-line pt-3 text-sm text-ink-2">
+        <p className="font-semibold text-ink">Todos los planes incluyen</p>
+        <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
+          {capacidades.map((capacidad) => (
+            <li key={capacidad} className="flex items-center gap-2">
+              <Check
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-accent"
+                strokeWidth={2}
+              />
+              {capacidad}
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

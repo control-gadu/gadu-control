@@ -236,7 +236,7 @@ const OFFLINE: ReadonlyArray<{
     icon: ShieldCheck,
     titulo: "Cada negocio aislado",
     texto:
-      "RLS por negocio: tus clientes, tus ventas y tus números no se mezclan con los de otro local.",
+      "Cada negocio, por separado: tus clientes, tus ventas y tus números no se mezclan con los de otro local.",
   },
   {
     icon: FileSpreadsheet,
@@ -301,7 +301,7 @@ function preguntasComerciales(
     {
       pregunta: "¿Quién ve mis números?",
       respuesta:
-        "Solo tu cuenta. Cada negocio queda aislado por RLS y por roles. El superadmin requiere segundo factor y el soporte solo puede abrir una sesión temporal con tu aprobación, un código de un solo uso y auditoría.",
+        "Solo tu cuenta. Cada negocio ve únicamente su información y cada rol tiene permisos acotados. El acceso administrativo requiere un segundo factor y el soporte solo puede abrir una sesión temporal con tu aprobación, un código de un solo uso y auditoría.",
     },
     {
       pregunta: "¿Pueden cargarme el catálogo?",
@@ -316,7 +316,7 @@ function preguntasComerciales(
     {
       pregunta: "¿Cómo protegen mi cuenta y mis datos?",
       respuesta:
-        "La app usa HTTPS, roles por negocio y RLS en la base. El superadmin exige verificación en dos pasos. La copia local en IndexedDB no está cifrada: la Bóveda protege el acceso a la contabilidad con PIN/biometría, no cifra la base. Si compartís el dispositivo, cerrá sesión y borrá los datos locales.",
+        "La conexión viaja cifrada y cada negocio está aislado; los roles limitan lo que cada persona puede ver. El acceso administrativo exige verificación en dos pasos. La copia local en IndexedDB no está cifrada: la Bóveda protege el acceso a la contabilidad con PIN/biometría, no cifra la base. Si compartís el dispositivo, cerrá sesión y borrá los datos locales.",
     },
     {
       pregunta: "¿Cómo funciona el soporte auditado?",
@@ -378,7 +378,7 @@ function BotonPrincipal({
 function HeroCatalogoImagen() {
   return (
     <figure className="mx-auto w-full max-w-[23rem]">
-      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+      <div className="overflow-hidden border border-line bg-surface">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/catalogo/ropa-1.jpg"
@@ -391,7 +391,6 @@ function HeroCatalogoImagen() {
       </div>
       <figcaption className="mt-2 flex items-end justify-between gap-3 border-t border-line pt-2">
         <div className="min-w-0">
-          <p className="eyebrow">Catálogo público · ejemplo</p>
           <p className="mt-1 truncate font-display text-h2 text-ink">
             Remera de algodón blanca
           </p>
@@ -400,10 +399,10 @@ function HeroCatalogoImagen() {
           <span className="amount block text-h2 text-ink">
             {formatMoney(24_900)}
           </span>
-          <span className="text-[11px] text-ink-2">Oferta · 3 cuotas</span>
+          <span className="text-sm font-semibold text-ink-2">Oferta · 3 cuotas</span>
         </p>
       </figcaption>
-      <p className="mt-1 text-[11px] text-ink-2">
+      <p className="mt-1 text-sm font-semibold text-ink-2">
         Imagen de ejemplo con datos ficticios.
       </p>
     </figure>
@@ -457,7 +456,7 @@ export default async function InicioPage({
             className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-md px-1"
           >
             <LogoGadu alt="" className="h-8 w-auto shrink-0" />
-            <span className="font-display text-[1.0625rem] font-semibold tracking-tight text-ink">
+            <span className="font-display text-h2 text-ink">
               GADU Control
             </span>
           </Link>
@@ -515,12 +514,12 @@ export default async function InicioPage({
         {/* HERO ------------------------------------------------------------ */}
         <section
           aria-labelledby="hero-titulo"
-          className="grid gap-7 pt-6 sm:gap-8 sm:pt-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-12 lg:pt-12"
+          className="grid gap-7 pt-6 sm:gap-8 sm:pt-8 lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] lg:items-center lg:gap-12 lg:pt-12"
         >
           <div className="motion-safe:animate-rise">
             <h1
               id="hero-titulo"
-              className="max-w-3xl font-display text-display-sm text-ink text-balance sm:text-display"
+              className="max-w-3xl font-display text-display text-ink text-balance"
             >
               Tu negocio, del catálogo al cierre de caja.
             </h1>
@@ -545,7 +544,7 @@ export default async function InicioPage({
               </Link>
             </div>
 
-            <p className="mt-2 max-w-prose text-xs text-ink-2">
+            <p className="mt-2 max-w-prose text-sm text-ink-2">
               30 productos gratis + vista previa de tu web sin tarjeta · 0%
               comisión por venta · Cobro directo entre vos y tu cliente.
             </p>
@@ -562,145 +561,101 @@ export default async function InicioPage({
         {MARCA.turnosUrl ? (
           <section
             aria-labelledby="ecosistema-titulo"
-            className="mt-8 border-t border-line pt-5 sm:mt-10 lg:mt-14"
+            className="mt-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-line pt-4"
           >
-            <div className="rounded-lg border border-line bg-surface/70 px-4 py-4 sm:px-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="eyebrow">Ecosistema GADU</p>
-                  <h2
-                    id="ecosistema-titulo"
-                    className="mt-1 font-display text-xl text-ink"
-                  >
-                    Control y Turnos, conectados.
-                  </h2>
-                  <p className="mt-1 max-w-prose text-sm text-ink-2">
-                    Gestioná catálogo, ventas y caja en Control; tomá reservas y
-                    turnos en Turnos. Cada herramienta conserva sus propios
-                    datos y accesos.
-                  </p>
-                </div>
-                <a
-                  href={urlTurnosDesdeControl(MARCA.turnosUrl) ?? undefined}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "sm" }),
-                    "shrink-0 gap-1.5",
-                  )}
-                >
-                  <CalendarCheck
-                    aria-hidden="true"
-                    className="h-4 w-4"
-                    strokeWidth={1.75}
-                  />
-                  Conocer GADU Turnos
-                  <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-                </a>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-3">
-                <span className="inline-flex items-center gap-1.5">
-                  <Store aria-hidden="true" className="h-3.5 w-3.5" />
-                  GADU Control · catálogo, ventas y caja
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CalendarCheck aria-hidden="true" className="h-3.5 w-3.5" />
-                  GADU Turnos · agenda y reservas
-                </span>
-              </div>
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h2
+                id="ecosistema-titulo"
+                className="font-display text-h2 text-ink"
+              >
+                Ecosistema GADU
+              </h2>
+              <p className="text-sm text-ink-2">
+                Control y Turnos, conectados. Cada uno con sus datos y accesos.
+              </p>
             </div>
+            <a
+              href={urlTurnosDesdeControl(MARCA.turnosUrl) ?? undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="focus-ring inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-accent underline-offset-4 hover:underline"
+            >
+              <CalendarCheck
+                aria-hidden="true"
+                className="h-4 w-4"
+                strokeWidth={1.75}
+              />
+              Conocer GADU Turnos
+              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+            </a>
           </section>
         ) : null}
-
-        {/* EL PROBLEMA ---------------------------------------------------- */}
+        {/* EL COSTO DE NO ORDENAR + CÓMO FUNCIONA ------------------------ */}
         <section
-          aria-labelledby="problema-titulo"
+          id="como-funciona"
+          aria-labelledby="circuito-titulo"
           className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
           <div className="grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10">
             <div>
               <h2
-                id="problema-titulo"
-                className="max-w-xl font-display text-title text-ink sm:text-[2.1rem]"
+                id="circuito-titulo"
+                className="max-w-xl font-display text-title text-ink"
               >
-                Lo que hoy vive en tres lugares.
+                Del catálogo al cierre, en el mismo lugar.
               </h2>
-              <p className="mt-3 max-w-md text-sm text-ink-2">
+              <p className="mt-2 max-w-md text-sm text-ink-2">
                 El costo diario de no ordenar: consultas que quedan en el chat,
                 cuotas que nadie sigue y una caja que no cuadra.
               </p>
             </div>
 
             <div>
-              <ul>
-                <li className="ledger-row grid gap-1 py-3 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-4">
+              <h3
+                id="problema-titulo"
+                className="font-display text-h2 text-ink"
+              >
+                Lo que hoy vive en tres lugares.
+              </h3>
+              <ul className="mt-1">
+                <li className="ledger-row grid gap-1 py-2.5 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-4">
                   <span className="font-semibold text-ink">El cuaderno</span>
                   <span className="text-sm text-ink-2">
                     Se pierde el stock y la cuota que vence.
                   </span>
                 </li>
-                <li className="ledger-row grid gap-1 py-3 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-4">
+                <li className="ledger-row grid gap-1 py-2.5 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-4">
                   <span className="font-semibold text-ink">La planilla</span>
                   <span className="text-sm text-ink-2">
                     La comisión de tu equipo no cierra nunca.
                   </span>
                 </li>
-                <li className="ledger-row grid gap-1 py-3 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-4">
+                <li className="ledger-row grid gap-1 py-2.5 sm:grid-cols-[9rem_1fr] sm:items-baseline sm:gap-4">
                   <span className="font-semibold text-ink">El WhatsApp suelto</span>
                   <span className="text-sm text-ink-2">
                     La venta no queda atribuida a quien la trajo.
                   </span>
                 </li>
               </ul>
-
-              <p className="mt-4 max-w-prose text-body text-ink">
+              <p className="mt-3 max-w-prose text-sm text-ink-2">
                 GADU Control junta las tres cosas en una sola libreta que
                 además vende, atribuye y cierra el día.
               </p>
             </div>
           </div>
+
+          <ol className="mt-7 grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-5">
+            {PASOS.map((paso) => (
+              <li key={paso.numero} className="border-t border-line pt-3">
+                <p className="font-display text-h2 font-semibold text-accent">
+                  {paso.numero}
+                </p>
+                <h3 className="mt-1 text-h2 text-ink">{paso.titulo}</h3>
+                <p className="mt-1 text-sm text-ink-2">{paso.texto}</p>
+              </li>
+            ))}
+          </ol>
         </section>
-
-        {/* EL CIRCUITO ---------------------------------------------------- */}
-        <section
-          id="como-funciona"
-          aria-labelledby="circuito-titulo"
-          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2
-              id="circuito-titulo"
-              className="max-w-2xl font-display text-title text-ink sm:text-[2.1rem]"
-            >
-              Del catálogo al cierre, en el mismo lugar.
-            </h2>
-            <p className="max-w-sm text-sm text-ink-2">
-              Cinco pasos que hoy hacés en cuatro herramientas distintas.
-            </p>
-          </div>
-
-          <div className="mt-5 overflow-hidden rounded-lg border border-line bg-line shadow-paper">
-            <ol className="grid gap-px sm:grid-cols-2 lg:grid-cols-5">
-              {PASOS.map((paso, indice) => (
-                <li
-                  key={paso.numero}
-                  className={cn(
-                    "min-w-0 bg-surface p-5",
-                    indice === PASOS.length - 1 &&
-                      "sm:col-span-2 lg:col-span-1",
-                  )}
-                >
-                  <p className="font-display text-[1.35rem] font-semibold text-accent">
-                    {paso.numero}
-                  </p>
-                  <h3 className="mt-1 text-h2 text-ink">{paso.titulo}</h3>
-                  <p className="mt-1.5 text-sm text-ink-2">{paso.texto}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
         {/* TRES PROFUNDIDADES -------------------------------------------- */}
         <section
           aria-labelledby="profundidades-titulo"
@@ -708,111 +663,115 @@ export default async function InicioPage({
         >
           <h2
             id="profundidades-titulo"
-            className="max-w-2xl font-display text-title text-ink sm:text-[2.1rem]"
+            className="max-w-2xl font-display text-title text-ink"
           >
             Tres cosas que un anotador no puede hacer.
           </h2>
 
-          <div className="mt-5 grid gap-3 lg:grid-cols-12">
-            {/* A. Catálogo vivo */}
-            <article className="rounded-lg border border-line bg-surface p-5 shadow-paper sm:p-6 lg:col-span-7">
-              <span className="flex h-10 w-10 items-center justify-center rounded-md border border-line bg-accent-soft/60 text-accent">
-                <Store aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
-              </span>
-              <h3 className="mt-4 font-display text-title text-ink">
-                Un catálogo que cambia con la fecha
-              </h3>
-              <p className="mt-2 max-w-prose text-sm text-ink-2">
-                Día de la Madre, Navidad, Reyes: el catálogo se arma para la
-                ocasión. Sumá ofertas relámpago de 1 a 7 días con cuenta
-                regresiva, combos y lo que tus clientes guardaron en favoritos.
-              </p>
-
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                <Badge stamp tone="amber" tilt>
-                  Oferta relámpago
-                </Badge>
-                <span className="text-xs text-ink-2">
-                  termina en 2 días · 3 cuotas de {formatMoney(17_900)}
-                </span>
-              </div>
-            </article>
-
-            {/* B. WhatsApp con atribución */}
-            <article className="rounded-lg border border-line bg-surface p-5 shadow-paper sm:p-6 lg:col-span-5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-md border border-line bg-accent-soft/60 text-accent">
-                <MessageCircle
+          <div className="mt-4 divide-y divide-line border-t border-line">
+            <article className="py-5">
+              <div className="flex items-start gap-3">
+                <Store
                   aria-hidden="true"
-                  className="h-5 w-5"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-accent"
                   strokeWidth={1.75}
                 />
-              </span>
-              <h3 className="mt-4 font-display text-title text-ink">
-                WhatsApp que atribuye la venta
-              </h3>
-              <p className="mt-2 text-sm text-ink-2">
-                Cada integrante comparte con su link. La venta queda a nombre de
-                quien la trajo aunque la cargues vos, así las comisiones y las
-                liquidaciones salen sin planillas.
-              </p>
-              <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-accent">
-                <Users
-                  aria-hidden="true"
-                  className="h-3.5 w-3.5"
-                  strokeWidth={1.9}
-                />
-                Dueña/o, empleada/o y revendedora/or, cada persona con su link
-              </p>
+                <div className="min-w-0">
+                  <h3 className="font-display text-h2 text-ink">
+                    Un catálogo que cambia con la fecha
+                  </h3>
+                  <p className="mt-1.5 max-w-prose text-sm text-ink-2">
+                    Día de la Madre, Navidad, Reyes: el catálogo se arma para la
+                    ocasión. Sumá ofertas relámpago de 1 a 7 días con cuenta
+                    regresiva, combos y lo que tus clientes guardaron en favoritos.
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <Badge stamp tone="amber" tilt>
+                      Oferta relámpago
+                    </Badge>
+                    <span className="text-sm text-ink-2">
+                      termina en 2 días · 3 cuotas de {formatMoney(17_900)}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </article>
 
-            {/* C. Caja y Bóveda */}
-            <article className="mt-3 grid gap-6 rounded-lg border border-line bg-surface p-5 shadow-paper sm:p-6 lg:col-span-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-center">
-              <div>
-                <span className="flex h-10 w-10 items-center justify-center rounded-md border border-line bg-accent-soft/60 text-accent">
-                  <LockKeyhole
-                    aria-hidden="true"
-                    className="h-5 w-5"
-                    strokeWidth={1.75}
-                  />
-                </span>
-                <h3 className="mt-4 font-display text-title text-ink">
-                  Caja cerrada y bajo llave
-                </h3>
-                <p className="mt-2 max-w-prose text-sm text-ink-2">
-                  Cierre del día con diferencia, historial y una Bóveda que no
-                  queda abierta: se bloquea sola a la hora, a los 15 minutos sin
-                  actividad o cuando la bloqueás vos. El soporte solo entra con
-                  tu aprobación, un código de un solo uso y queda auditado en tu
-                  perfil; al terminar, la sesión se cierra y el superadmin debe
-                  volver a autenticarse.
-                </p>
-                <ul className="mt-4 grid gap-1.5 text-sm text-ink-2 sm:grid-cols-2">
-                  {[
-                    "PIN y biometría local",
-                    "Bloqueo a la hora y por inactividad",
-                    "Bloqueo manual",
-                    "Diferencia e historial de cierres",
-                  ].map((item) => (
-                    <li key={item} className="flex items-center gap-2">
-                      <Check
-                        aria-hidden="true"
-                        className="h-4 w-4 shrink-0 text-accent"
-                        strokeWidth={2}
-                      />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
+            <article className="py-5">
+              <div className="flex items-start gap-3">
+                <MessageCircle
+                  aria-hidden="true"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-accent"
+                  strokeWidth={1.75}
+                />
+                <div className="min-w-0">
+                  <h3 className="font-display text-h2 text-ink">
+                    WhatsApp que atribuye la venta
+                  </h3>
+                  <p className="mt-1.5 text-sm text-ink-2">
+                    Cada integrante comparte con su link. La venta queda a nombre de
+                    quien la trajo aunque la cargues vos, así las comisiones y las
+                    liquidaciones salen sin planillas.
+                  </p>
+                  <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-accent">
+                    <Users
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5"
+                      strokeWidth={1.9}
+                    />
+                    Dueña/o, empleada/o y revendedora/or, cada persona con su link
+                  </p>
+                </div>
+              </div>
+            </article>
+
+            <article className="grid gap-5 py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-center">
+              <div className="flex items-start gap-3">
+                <LockKeyhole
+                  aria-hidden="true"
+                  className="mt-0.5 h-5 w-5 shrink-0 text-accent"
+                  strokeWidth={1.75}
+                />
+                <div className="min-w-0">
+                  <h3 className="font-display text-h2 text-ink">
+                    Caja cerrada y bajo llave
+                  </h3>
+                  <p className="mt-1.5 max-w-prose text-sm text-ink-2">
+                    Cierre del día con diferencia, historial y una Bóveda que no
+                    queda abierta: se bloquea sola a la hora, a los 15 minutos sin
+                    actividad o cuando la bloqueás vos. El soporte solo entra con
+                    tu aprobación, un código de un solo uso y queda auditado en tu
+                    perfil; al terminar, la sesión se cierra y el superadmin debe
+                    volver a autenticarse.
+                  </p>
+                  <ul className="mt-3 grid gap-1 text-sm text-ink-2 sm:grid-cols-2">
+                    {[
+                      "PIN y biometría local",
+                      "Bloqueo a la hora y por inactividad",
+                      "Bloqueo manual",
+                      "Diferencia e historial de cierres",
+                    ].map((item) => (
+                      <li key={item} className="flex items-center gap-2">
+                        <Check
+                          aria-hidden="true"
+                          className="h-4 w-4 shrink-0 text-accent"
+                          strokeWidth={2}
+                        />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
 
-              <div className="surface-flat bg-surface-2/50 p-4">
+              <div className="border-y border-line py-3 lg:border-y-0 lg:border-l lg:pl-4 lg:py-0">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="eyebrow">Cierre del día</p>
+                  <p className="text-sm font-semibold text-ink">Cierre del día</p>
                   <Badge stamp tone="accent" tilt>
                     Cerrado
                   </Badge>
                 </div>
-                <dl className="mt-3 space-y-1.5 text-sm">
+                <dl className="mt-2 space-y-1 text-sm">
                   <div className="flex items-baseline justify-between gap-3">
                     <dt className="text-ink-2">Cobrado</dt>
                     <dd className="tabular font-semibold text-ink">
@@ -836,34 +795,33 @@ export default async function InicioPage({
             </article>
           </div>
         </section>
-
         {/* SEGURIDAD Y SOPORTE ------------------------------------------ */}
         <section
           id="seguridad"
           aria-labelledby="seguridad-titulo"
-          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
+          className="mt-8 bg-ink px-5 py-6 text-paper sm:mt-10 sm:px-8 sm:py-7 lg:mt-14 lg:px-10 lg:py-10"
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2
               id="seguridad-titulo"
-              className="max-w-2xl font-display text-title text-ink sm:text-[2.1rem]"
+              className="max-w-2xl font-display text-title text-paper"
             >
               La libreta también es una caja fuerte.
             </h2>
-            <p className="max-w-sm text-sm text-ink-2">
+            <p className="max-w-sm text-sm text-paper/75">
               Seguridad de sesiones, roles y soporte explicada sin letra chica.
             </p>
           </div>
 
           <ul
             aria-label="Prueba real verificable"
-            className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink-2 sm:text-sm"
+            className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-paper/80"
           >
             {PRUEBAS_HERO.map((prueba) => (
               <li key={prueba} className="flex items-center gap-1.5">
                 <Check
                   aria-hidden="true"
-                  className="h-4 w-4 shrink-0 text-accent"
+                  className="h-4 w-4 shrink-0"
                   strokeWidth={2}
                 />
                 {prueba}
@@ -871,49 +829,48 @@ export default async function InicioPage({
             ))}
           </ul>
 
-          <div className="mt-5 grid gap-3 md:grid-cols-3">
-            <article className="rounded-lg border border-line bg-surface p-5 shadow-paper">
+          <div className="mt-5 grid gap-5 md:grid-cols-3">
+            <article className="border-t border-paper/25 pt-3">
               <ShieldCheck
                 aria-hidden="true"
-                className="h-5 w-5 text-accent"
+                className="h-5 w-5 text-paper"
                 strokeWidth={1.75}
               />
-              <h3 className="mt-3 font-display text-h2 text-ink">
+              <h3 className="mt-2 font-display text-h2 text-paper">
                 Cada negocio, aislado
               </h3>
-              <p className="mt-1.5 text-sm text-ink-2">
-                RLS y roles por negocio: la dueña, la empleada y la revendedora
-                ven solo lo que les corresponde. El costo y la caja quedan
-                fuera del alcance de quien no administra.
+              <p className="mt-1.5 text-sm text-paper/75">
+                Cada negocio ve solo lo suyo: la dueña, la empleada y la
+                revendedora acceden únicamente a lo que les corresponde. El
+                costo y la caja quedan reservados a quien administra.
               </p>
             </article>
 
-            <article className="rounded-lg border border-line bg-surface p-5 shadow-paper">
+            <article className="border-t border-paper/25 pt-3">
               <LockKeyhole
                 aria-hidden="true"
-                className="h-5 w-5 text-accent"
+                className="h-5 w-5 text-paper"
                 strokeWidth={1.75}
               />
-              <h3 className="mt-3 font-display text-h2 text-ink">
-                Superadmin con segundo factor (AAL2)
+              <h3 className="mt-2 font-display text-h2 text-paper">
+                Acceso administrativo con verificación en dos pasos
               </h3>
-              <p className="mt-1.5 text-sm text-ink-2">
-                El acceso administrativo exige verificación en dos pasos. Las
-                políticas de la base también lo exigen: no alcanza con una
-                sesión común para tocar cuentas o auditoría.
+              <p className="mt-1.5 text-sm text-paper/75">
+                Además de la sesión habitual hace falta un segundo factor para
+                tocar cuentas o auditoría. Una sesión común no alcanza.
               </p>
             </article>
 
-            <article className="rounded-lg border border-line bg-surface p-5 shadow-paper">
+            <article className="border-t border-paper/25 pt-3">
               <Users
                 aria-hidden="true"
-                className="h-5 w-5 text-accent"
+                className="h-5 w-5 text-paper"
                 strokeWidth={1.75}
               />
-              <h3 className="mt-3 font-display text-h2 text-ink">
+              <h3 className="mt-2 font-display text-h2 text-paper">
                 Soporte que deja rastro
               </h3>
-              <p className="mt-1.5 text-sm text-ink-2">
+              <p className="mt-1.5 text-sm text-paper/75">
                 La dueña aprueba, genera un código de un solo uso y el soporte
                 entra 15 minutos, hoy solo en escritura. Queda en “Registro de
                 Accesos”; al salir se cierra la sesión y el superadmin vuelve a
@@ -922,13 +879,12 @@ export default async function InicioPage({
             </article>
           </div>
 
-          <p className="mt-4 rounded-lg border border-line bg-surface-2/40 px-4 py-3 text-xs text-ink-2">
-            La comunicación entre GADU Control y GADU Turnos usa un canal
-            firmado con HMAC. Una sesión vencida no abre el panel privado,
-            tampoco en la navegación interna de la app.
+          <p className="mt-5 border-t border-paper/20 pt-3 text-sm text-paper/75">
+            La conexión entre GADU Control y GADU Turnos es un canal firmado
+            entre apps. Una sesión vencida no abre el panel privado, tampoco en
+            la navegación interna de la app.
           </p>
         </section>
-
         {/* MERCADERÍA ----------------------------------------------------- */}
         <section
           id="mercaderia"
@@ -938,7 +894,7 @@ export default async function InicioPage({
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2
               id="mercaderia-titulo"
-              className="max-w-2xl font-display text-title text-ink sm:text-[2.1rem]"
+              className="max-w-2xl font-display text-title text-ink"
             >
               La mercadería no se pierde de vista.
             </h2>
@@ -948,113 +904,107 @@ export default async function InicioPage({
             </p>
           </div>
 
-          <div className="mt-5 grid gap-3 lg:grid-cols-12">
-            {/* Tenencia / consignación */}
-            <article className="flex flex-col rounded-lg border border-line bg-surface p-5 shadow-paper sm:p-6 lg:col-span-7">
-              <span className="flex h-10 w-10 items-center justify-center rounded-md border border-line bg-accent-soft/60 text-accent">
-                <Package
-                  aria-hidden="true"
-                  className="h-5 w-5"
-                  strokeWidth={1.75}
-                />
-              </span>
-              <p className="eyebrow mt-4">Stock en mano</p>
-              <h3 className="mt-1 font-display text-title text-ink">
-                Entregás unidades, no el control.
-              </h3>
-              <p className="mt-2 max-w-prose text-sm text-ink-2">
-                Asigná stock a cada revendedora y mirá cuánto tiene en mano.
-                Cuando vende, se descuenta del total y de su tenencia; lo que no
-                vendió vuelve al depósito. La dueña lo ve en un solo informe.
-              </p>
+          <div className="mt-4 divide-y divide-line border-t border-line">
+            <article className="grid gap-2 py-5 sm:grid-cols-[1.75rem_minmax(0,1fr)] sm:gap-4">
+              <Package
+                aria-hidden="true"
+                className="mt-0.5 h-5 w-5 text-accent"
+                strokeWidth={1.75}
+              />
+              <div className="min-w-0">
+                <h3 className="font-display text-h2 text-ink">
+                  Stock en mano: entregás unidades, no el control.
+                </h3>
+                <p className="mt-1.5 max-w-prose text-sm text-ink-2">
+                  Asigná stock a cada revendedora y mirá cuánto tiene en mano.
+                  Cuando vende, se descuenta del total y de su tenencia; lo que no
+                  vendió vuelve al depósito. La dueña lo ve en un solo informe.
+                </p>
 
-              <div className="mt-4 rounded-md border border-line bg-surface-2/40 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-ink">
-                    Perfume Ámbar
+                <div className="mt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-ink">
+                      Perfume Ámbar
+                    </p>
+                    <Badge stamp tone="amber" tilt>
+                      Ejemplo
+                    </Badge>
+                  </div>
+                  <dl className="mt-2 grid grid-cols-3 divide-x divide-line border-y border-line text-center">
+                    {[
+                      ["Total", "10"],
+                      ["En mano", "5"],
+                      ["Disponible", "5"],
+                    ].map(([etiqueta, valor]) => (
+                      <div key={etiqueta} className="px-2 py-2">
+                        <dt className="text-sm font-semibold text-ink-2">
+                          {etiqueta}
+                        </dt>
+                        <dd className="tabular mt-0.5 font-display text-h2 text-ink">
+                          {valor}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="mt-2 text-sm text-ink-2">
+                    En mano: Ana 2 · Bea 3. El resto queda en el depósito.
                   </p>
-                  <Badge stamp tone="amber" tilt>
-                    Ejemplo
-                  </Badge>
                 </div>
-                <dl className="mt-3 grid grid-cols-3 gap-2">
-                  {[
-                    ["Total", "10"],
-                    ["En mano", "5"],
-                    ["Disponible", "5"],
-                  ].map(([etiqueta, valor]) => (
-                    <div
-                      key={etiqueta}
-                      className="rounded-sm border border-line bg-surface px-2 py-2 text-center"
-                    >
-                      <dt className="eyebrow">{etiqueta}</dt>
-                      <dd className="tabular mt-0.5 font-display text-h2 text-ink">
-                        {valor}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className="mt-2 text-xs text-ink-3">
-                  En mano: Ana 2 · Bea 3. El resto queda en el depósito.
+
+                <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-accent">
+                  <Check
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 shrink-0"
+                    strokeWidth={2}
+                  />
+                  Entregar no cambia el stock total: lo reparte.
                 </p>
               </div>
-
-              <p className="mt-auto flex items-center gap-1.5 pt-3 text-xs font-semibold text-accent">
-                <Check
-                  aria-hidden="true"
-                  className="h-3.5 w-3.5 shrink-0"
-                  strokeWidth={2}
-                />
-                Entregar no cambia el stock total: lo reparte.
-              </p>
             </article>
 
-            {/* Devoluciones */}
-            <article className="flex flex-col rounded-lg border border-line bg-surface p-5 shadow-paper sm:p-6 lg:col-span-5">
-              <span className="flex h-10 w-10 items-center justify-center rounded-md border border-line bg-accent-soft/60 text-accent">
-                <RotateCcw
-                  aria-hidden="true"
-                  className="h-5 w-5"
-                  strokeWidth={1.75}
-                />
-              </span>
-              <p className="eyebrow mt-4">Devoluciones</p>
-              <h3 className="mt-1 font-display text-title text-ink">
-                La venta no se borra: queda el rastro.
-              </h3>
-              <p className="mt-2 text-sm text-ink-2">
-                Devolución total o parcial por producto, con motivo, fecha y
-                autor. El stock vuelve y, si el producto estaba visible, reaparece
-                en el catálogo. La venta, las cuotas y los pagos quedan como
-                historial.
-              </p>
-
-              <div className="mt-4 rounded-md border border-line bg-surface-2/40 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-3">
-                    Venta #104 · 3 cuotas
-                  </p>
-                  <Badge stamp tone="accent" tilt>
-                    Repuesto
-                  </Badge>
-                </div>
-                <p className="mt-2 font-semibold text-ink">
-                  Devolución parcial
+            <article className="grid gap-2 py-5 sm:grid-cols-[1.75rem_minmax(0,1fr)] sm:gap-4">
+              <RotateCcw
+                aria-hidden="true"
+                className="mt-0.5 h-5 w-5 text-accent"
+                strokeWidth={1.75}
+              />
+              <div className="min-w-0">
+                <h3 className="font-display text-h2 text-ink">
+                  Devoluciones: la venta no se borra, queda el rastro.
+                </h3>
+                <p className="mt-1.5 text-sm text-ink-2">
+                  Devolución total o parcial por producto, con motivo, fecha y
+                  autor. El stock vuelve y, si el producto estaba visible, reaparece
+                  en el catálogo. La venta, las cuotas y los pagos quedan como
+                  historial.
                 </p>
-                <p className="text-sm text-ink-2">Perfume Ámbar × 1</p>
-                <p className="text-xs text-ink-3">Motivo: no era el talle</p>
-                <p className="mt-2 border-t border-line pt-2 text-xs font-semibold text-accent">
-                  Stock +1 · la venta y sus pagos siguen ahí
+
+                <div className="mt-3 border-y border-line py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold uppercase tracking-[0.1em] text-ink-2">
+                      Venta #104 · 3 cuotas
+                    </p>
+                    <Badge stamp tone="accent" tilt>
+                      Repuesto
+                    </Badge>
+                  </div>
+                  <p className="mt-2 font-semibold text-ink">
+                    Devolución parcial
+                  </p>
+                  <p className="text-sm text-ink-2">Perfume Ámbar × 1</p>
+                  <p className="text-sm text-ink-2">Motivo: no era el talle</p>
+                  <p className="mt-2 border-t border-line pt-2 text-sm font-semibold text-accent">
+                    Stock +1 · la venta y sus pagos siguen ahí
+                  </p>
+                </div>
+
+                <p className="mt-3 text-sm text-ink-2">
+                  Queda en el informe de Devoluciones de la dueña.
                 </p>
               </div>
-
-              <p className="mt-auto pt-3 text-xs text-ink-3">
-                Queda en el informe de Devoluciones de la dueña.
-              </p>
             </article>
           </div>
         </section>
-
         {/* ROLES ---------------------------------------------------------- */}
         <section
           id="roles"
@@ -1064,7 +1014,7 @@ export default async function InicioPage({
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2
               id="roles-titulo"
-              className="max-w-2xl font-display text-title text-ink sm:text-[2.1rem]"
+              className="max-w-2xl font-display text-title text-ink"
             >
               Cada rol ve lo que necesita.
             </h2>
@@ -1076,34 +1026,34 @@ export default async function InicioPage({
           </div>
 
           {/* Desktop: matriz */}
-          <div className="mt-5 hidden overflow-hidden rounded-lg border border-line bg-surface shadow-paper md:block">
+          <div className="mt-4 hidden border-t border-line md:block">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">
                 Capacidades por rol: dueña/o, empleada/o y revendedora/or
               </caption>
               <thead>
-                <tr className="border-b border-line bg-surface-2/50">
+                <tr className="border-y border-line">
                   <th
                     scope="col"
-                    className="w-[38%] px-4 py-3 text-micro font-semibold uppercase tracking-[0.12em] text-ink-2"
+                    className="w-[38%] px-4 py-3 text-sm font-semibold uppercase tracking-[0.12em] text-ink-2"
                   >
                     Capacidad
                   </th>
                   <th
                     scope="col"
-                    className="px-4 py-3 text-micro font-semibold uppercase tracking-[0.12em] text-ink-2"
+                    className="px-4 py-3 text-sm font-semibold uppercase tracking-[0.12em] text-ink-2"
                   >
                     Dueña/o
                   </th>
                   <th
                     scope="col"
-                    className="px-4 py-3 text-micro font-semibold uppercase tracking-[0.12em] text-ink-2"
+                    className="px-4 py-3 text-sm font-semibold uppercase tracking-[0.12em] text-ink-2"
                   >
                     Empleada/o
                   </th>
                   <th
                     scope="col"
-                    className="px-4 py-3 text-micro font-semibold uppercase tracking-[0.12em] text-ink-2"
+                    className="px-4 py-3 text-sm font-semibold uppercase tracking-[0.12em] text-ink-2"
                   >
                     Revendedora/or
                   </th>
@@ -1128,7 +1078,7 @@ export default async function InicioPage({
           </div>
 
           {/* Mobile: un bloque por rol */}
-          <div className="mt-5 grid gap-3 md:hidden">
+          <div className="mt-4 divide-y divide-line border-t border-line md:hidden">
             {(
               [
                 ["Dueña/o", "duena"],
@@ -1138,7 +1088,7 @@ export default async function InicioPage({
             ).map(([rol, clave]) => (
               <article
                 key={rol}
-                className="rounded-lg border border-line bg-surface p-4"
+                className="py-4"
               >
                 <h3 className="font-display text-h2 text-ink">{rol}</h3>
                 <dl className="mt-2 space-y-1.5 text-sm">
@@ -1166,14 +1116,14 @@ export default async function InicioPage({
         >
           <h2
             id="offline-titulo"
-            className="max-w-2xl font-display text-title text-ink sm:text-[2.1rem]"
+            className="max-w-2xl font-display text-title text-ink"
           >
             La libreta vive en el celular, no en una pestaña.
           </h2>
 
-          <ul className="mt-5 grid gap-px overflow-hidden rounded-lg border border-line bg-line shadow-paper sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-5 grid gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
             {OFFLINE.map(({ icon: Icono, titulo, texto }) => (
-              <li key={titulo} className="bg-surface p-5">
+              <li key={titulo} className="border-t border-line pt-3">
                 <Icono
                   aria-hidden="true"
                   className="h-5 w-5 text-accent"
@@ -1192,91 +1142,79 @@ export default async function InicioPage({
           aria-labelledby="freemium-titulo"
           className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
-          <div className="overflow-hidden rounded-lg border border-accent/30 bg-accent-soft/40 shadow-paper">
-            <div className="grid gap-4 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-8">
-              <div>
-                <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-accent">
-                  <CalendarCheck
-                    aria-hidden="true"
-                    className="h-4 w-4"
-                    strokeWidth={1.9}
-                  />
-                  Plan Freemium
-                </p>
-                <h2
-                  id="freemium-titulo"
-                  className="mt-2 max-w-2xl font-display text-title text-ink sm:text-[2.1rem]"
-                >
-                  Empezá gratis, para siempre.
-                </h2>
-                <p className="mt-2 max-w-prose text-sm text-ink-2">
-                  Sin tarjeta, sin vencimiento y sin comisión por venta. El Plan
-                  Freemium incluye 30 productos, 1 empleado y 1 revendedor.
-                </p>
-                <p className="mt-2 max-w-prose text-sm text-ink-2">
-                  Cuando necesites más, pasá a Pro o Premium y desbloqueá la
-                  landing publicada con QR, más productos y más equipo.
-                </p>
-                <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-2">
-                  {[
-                    "Sin tarjeta",
-                    "Sin vencimiento",
-                    "30 productos",
-                    "1 empleado · 1 revendedor",
-                  ].map((item) => (
-                    <li key={item} className="inline-flex items-center gap-2">
-                      <Check
-                        aria-hidden="true"
-                        className="h-4 w-4 shrink-0 text-accent"
-                        strokeWidth={2}
-                      />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+          <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end lg:gap-10">
+            <div>
+              <h2
+                id="freemium-titulo"
+                className="max-w-2xl font-display text-title text-ink"
+              >
+                Plan Freemium: empezá gratis, para siempre.
+              </h2>
+              <p className="mt-2 max-w-prose text-sm text-ink-2">
+                Sin tarjeta, sin vencimiento y sin comisión por venta. El Plan
+                Freemium incluye 30 productos, 1 empleado y 1 revendedor.
+              </p>
+              <p className="mt-2 max-w-prose text-sm text-ink-2">
+                Cuando necesites más, pasá a Pro o Premium y desbloqueá la
+                landing publicada con QR, más productos y más equipo.
+              </p>
+              <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-sm text-ink-2">
+                {[
+                  "Sin tarjeta",
+                  "Sin vencimiento",
+                  "30 productos",
+                  "1 empleado · 1 revendedor",
+                ].map((item) => (
+                  <li key={item} className="inline-flex items-center gap-2">
+                    <Check
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0 text-accent"
+                      strokeWidth={2}
+                    />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center lg:flex-col lg:items-stretch">
-                <Link
-                  href={registroHref}
-                  className={cn(
-                    buttonVariants({ variant: "primary", size: "lg" }),
-                    "w-full gap-2 sm:w-auto lg:w-full",
-                  )}
-                >
-                  Empezar gratis
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="h-4 w-4"
-                    strokeWidth={1.9}
-                  />
-                </Link>
-                <p className="text-center text-xs text-ink-2">
-                  {planPro && planPremium ? (
-                    <>
-                      Pro {formatMoney(precioPro ?? planPro.precioArs)}/mes · Premium{" "}
-                      {formatMoney(planPremium.precioArs)}/mes
-                    </>
-                  ) : (
-                    "Tarifario no disponible en este momento"
-                  )}
-                </p>
-              </div>
+            <div className="flex flex-col gap-2 sm:items-end">
+              <Link
+                href={registroHref}
+                className={cn(
+                  buttonVariants({ variant: "primary", size: "lg" }),
+                  "w-full gap-2 sm:w-auto",
+                )}
+              >
+                Empezar gratis
+                <ArrowRight
+                  aria-hidden="true"
+                  className="h-4 w-4"
+                  strokeWidth={1.9}
+                />
+              </Link>
+              <p className="text-center text-sm text-ink-2 sm:text-right">
+                {planPro && planPremium ? (
+                  <>
+                    Pro {formatMoney(precioPro ?? planPro.precioArs)}/mes · Premium{" "}
+                    {formatMoney(planPremium.precioArs)}/mes
+                  </>
+                ) : (
+                  "Tarifario no disponible en este momento"
+                )}
+              </p>
             </div>
           </div>
         </section>
-
         {/* TARIFARIO ------------------------------------------------------ */}
         <section
           id="precios"
           aria-labelledby="precios-titulo"
-          data-neu="on"
           className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2
               id="precios-titulo"
-              className="max-w-2xl font-display text-title text-ink sm:text-[2.1rem]"
+              className="max-w-2xl font-display text-title text-ink"
             >
               Precio por negocio, no por persona.
             </h2>
@@ -1331,7 +1269,7 @@ export default async function InicioPage({
             </p>
           )}
 
-          <p className="mt-6 rounded-lg border border-accent/20 bg-accent-soft/35 px-4 py-3 text-sm text-ink-2">
+          <p className="mt-5 border-t border-line pt-3 text-sm text-ink-2">
             Al contratar y pagar tu plan incluimos{" "}
             <strong className="font-semibold text-ink">
               acompañamiento personalizado
@@ -1339,7 +1277,7 @@ export default async function InicioPage({
             : online o presencial en zona con movilidad cubierta.
           </p>
 
-          <p className="mt-5 text-xs text-ink-2">
+          <p className="mt-5 text-sm text-ink-2">
             Precio por negocio (una dueña), no por persona. Los límites cuentan
             personas activas del equipo. Facturado en pesos; la referencia en
             dólares es al tipo de cambio del día. La duración indicada en cada
@@ -1348,9 +1286,9 @@ export default async function InicioPage({
 
           <details
             data-web-base="true"
-            className="mt-6 rounded-lg border border-line bg-surface/50"
+            className="mt-5 border-y border-line"
           >
-            <summary className="focus-ring flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-4 rounded-lg px-4 py-2.5 text-sm font-semibold text-ink">
+            <summary className="focus-ring flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-semibold text-ink">
               <span id="web-base-titulo">
                 Tu web oficial es una base configurable. La web a medida se
                 cotiza aparte.
@@ -1361,7 +1299,7 @@ export default async function InicioPage({
                 strokeWidth={1.9}
               />
             </summary>
-            <p className="border-t border-line px-4 py-3 text-sm text-ink-2">
+            <p className="border-t border-line pb-4 pt-3 text-sm text-ink-2">
               Con GADU Control publicás una landing base con tus textos, fotos,
               colores y productos, con tu URL pública y tu QR según el plan. No
               es una web diseñada desde cero. Si querés una web a medida —diseño
@@ -1379,16 +1317,16 @@ export default async function InicioPage({
         >
           <h2
             id="faq-titulo"
-            className="font-display text-title text-ink sm:text-[2.1rem]"
+            className="font-display text-title text-ink"
           >
             Lo que suelen preguntar antes de empezar.
           </h2>
 
           <details
             data-faq-plegable="true"
-            className="mt-4 rounded-lg border border-line bg-surface/50"
+            className="mt-4 border-y border-line"
           >
-            <summary className="focus-ring flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 rounded-lg px-4 py-3 text-sm font-semibold text-ink">
+            <summary className="focus-ring flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-semibold text-ink">
               <span>Ver las {preguntas.length} preguntas frecuentes</span>
               <ChevronDown
                 aria-hidden="true"
@@ -1396,7 +1334,7 @@ export default async function InicioPage({
                 strokeWidth={1.9}
               />
             </summary>
-            <div className="border-t border-line px-4 pb-1">
+            <div className="border-t border-line pb-1">
               {preguntas.map((item) => (
                 <details
                   key={item.pregunta}
@@ -1427,9 +1365,9 @@ export default async function InicioPage({
         >
           <details
             data-carga-plegable="true"
-            className="rounded-lg border border-line bg-surface/50"
+            className="border-y border-line"
           >
-            <summary className="focus-ring flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 rounded-lg px-4 py-3 sm:px-5">
+            <summary className="focus-ring flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 py-3">
               <span className="min-w-0">
                 <span
                   id="carga-catalogo-titulo"
@@ -1437,7 +1375,7 @@ export default async function InicioPage({
                 >
                   ¿Preferís que lo carguemos nosotros?
                 </span>
-                <span className="block text-xs font-normal text-ink-2">
+                <span className="block text-sm font-normal text-ink-2">
                   Servicio de carga a cotizar · remoto o con visita
                 </span>
               </span>
@@ -1447,7 +1385,7 @@ export default async function InicioPage({
                 strokeWidth={1.9}
               />
             </summary>
-            <div className="border-t border-line px-4 py-4 sm:px-5">
+            <div className="border-t border-line py-4">
               <p className="max-w-3xl text-sm text-ink-2">
                 La carga y el armado de catálogo se cotizan aparte: se hacen de
                 forma remota o con visita al local, según el volumen de
@@ -1474,7 +1412,7 @@ export default async function InicioPage({
               <div>
                 <h2
                   id="video-titulo"
-                  className="font-display text-title text-ink sm:text-[2.1rem]"
+                  className="font-display text-title text-ink"
                 >
                   Conocé la app en 2 minutos.
                 </h2>
@@ -1511,13 +1449,13 @@ export default async function InicioPage({
         <section
           id="demo"
           aria-labelledby="demo-titulo"
-          className="mt-8 overflow-hidden rounded-lg border border-accent/30 bg-accent p-5 text-surface sm:mt-10 sm:p-7 lg:mt-14"
+          className="mt-8 bg-accent px-5 py-6 text-surface sm:mt-10 sm:px-8 sm:py-7 lg:mt-14 lg:px-10"
         >
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
               <h2
                 id="demo-titulo"
-                className="font-display text-title text-surface sm:text-[2.1rem]"
+                className="font-display text-title text-surface"
               >
                 Probalo vos misma, sin crear cuenta.
               </h2>
@@ -1548,7 +1486,7 @@ export default async function InicioPage({
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2 text-ink-2">
               <LogoGadu alt="" className="h-7 w-auto" />
-              <span className="text-xs font-semibold">GADU Control</span>
+              <span className="text-sm font-semibold">GADU Control</span>
             </div>
 
             <nav
@@ -1597,7 +1535,7 @@ export default async function InicioPage({
               </Link>
             </nav>
           </div>
-          <p className="mt-4 flex flex-wrap items-center gap-x-2 text-xs text-ink-2">
+          <p className="mt-4 flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
             <ReceiptText aria-hidden="true" className="h-3.5 w-3.5" />
             © {new Date().getFullYear()} GADU Control. Hecho para negocios
             de verdad.

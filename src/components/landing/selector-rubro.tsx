@@ -82,10 +82,9 @@ export function SelectorRubro({
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">Casos de uso</p>
           <h2
             id="rubros-titulo"
-            className="mt-1 max-w-2xl font-display text-title text-ink sm:text-[2.1rem]"
+            className="max-w-2xl font-display text-title text-ink"
           >
             Un sistema, distintos negocios.
           </h2>

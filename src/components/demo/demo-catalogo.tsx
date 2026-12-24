@@ -60,7 +60,7 @@ import { DemoConsulta, type DestinatarioDemo } from "./demo-consulta";
 
 function FotoDemo() {
   return (
-    <span className="pointer-events-none absolute right-2 top-2 rounded-full border border-line bg-surface/95 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-2">
+    <span className="pointer-events-none absolute right-2 top-2 rounded-sm border border-line bg-surface/95 px-2 py-0.5 text-sm font-semibold uppercase tracking-wide text-ink-2">
       Foto demo
     </span>
   );
@@ -84,7 +84,7 @@ function TarjetaDemo({
   const stock = Math.max(0, Math.trunc(Number(producto.stock_actual) || 0));
 
   return (
-    <article className="neu-raised group flex flex-col overflow-hidden rounded-lg border border-line bg-surface">
+    <article className="group flex flex-col overflow-hidden border-t border-line pt-2">
       <div className="relative aspect-[4/5] overflow-hidden bg-surface-2">
         <button
           type="button"
@@ -112,7 +112,7 @@ function TarjetaDemo({
       </div>
 
       <div className="flex flex-1 flex-col gap-1 p-2.5">
-        <p className="text-[10px] uppercase tracking-[0.12em] text-ink-2">
+        <p className="text-sm uppercase tracking-[0.12em] text-ink-2">
           {producto.categoria}
         </p>
         <button
@@ -124,7 +124,7 @@ function TarjetaDemo({
         </button>
         <p className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
           {precios.oferta ? (
-            <span className="text-xs text-ink-2 line-through">
+            <span className="text-sm text-ink-2 line-through">
               {formatMoney(precios.contado)}
             </span>
           ) : null}
@@ -133,7 +133,7 @@ function TarjetaDemo({
           </span>
         </p>
         {precios.resumenCuotas ? (
-          <p className="text-xs text-ink-2">{precios.resumenCuotas}</p>
+          <p className="text-sm text-ink-2">{precios.resumenCuotas}</p>
         ) : null}
         {etiquetas.length > 0 ? (
           <div className="mt-1 flex flex-wrap gap-1">
@@ -262,7 +262,7 @@ function DetalleDemo({
           )}
         </Button>
 
-        <p className="text-xs text-ink-2">
+        <p className="text-sm text-ink-2">
           Vista de ejemplo: no se cobra ni se reserva stock.
         </p>
       </div>
@@ -464,15 +464,15 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
   }
 
   return (
-    <section aria-label="Catálogo vivo de la demo" className="space-y-4">
+    <section aria-label="Catálogo vivo de la demo" className={cn("space-y-4", items.length > 0 && "pb-24")}>
       {/* Escenario --------------------------------------------------------- */}
-      <div className="neu-flat rounded-lg border border-line bg-surface p-3">
+      <div className="border-y border-line py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-2">
+          <p className="inline-flex items-center gap-1.5 text-sm font-semibold uppercase tracking-[0.14em] text-ink-2">
             <CalendarDays aria-hidden="true" className="h-3.5 w-3.5" />
             Fecha simulada
           </p>
-          <p className="text-xs text-ink-2">
+          <p className="text-sm text-ink-2">
             {formatearFechaDemo(escenario.fechaISO)} · {escenario.nota}
           </p>
         </div>
@@ -491,7 +491,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                 aria-pressed={activo}
                 onClick={() => cambiarEscenario(opcion.id)}
                 className={cn(
-                  "focus-ring min-h-[40px] shrink-0 rounded-full border px-3 text-xs font-medium transition",
+                  "focus-ring min-h-[44px] shrink-0 rounded-full border px-3 text-sm font-medium transition",
                   activo
                     ? "border-ink bg-ink text-paper"
                     : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink",
@@ -502,17 +502,17 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
             );
           })}
         </div>
-        <p className="mt-2 text-[11px] leading-snug text-ink-2">
+        <p className="mt-2 text-sm leading-snug text-ink-2">
           Datos e imágenes de ejemplo: no se guarda nada y el calendario es
           simulado para mostrar cómo se ordena el catálogo en cada campaña.
         </p>
       </div>
 
       {/* Ocasión ----------------------------------------------------------- */}
-      <div className="rounded-xl border border-accent/20 bg-accent-soft/35 p-4">
+      <div className="border-t border-line pt-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-accent">
+            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-accent">
               Catálogo vivo
             </p>
             <h3 className="mt-1 font-display text-xl leading-tight text-ink">
@@ -540,7 +540,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
 
       {/* Promo relámpago --------------------------------------------------- */}
       {promoProducto && promoAplicada && promoDescuento && promoCuenta && !promoCuenta.vencida ? (
-        <div className="overflow-hidden rounded-xl border border-amber/40 bg-surface">
+        <div className="border-y border-amber/40 py-3">
           <div className="grid gap-3 p-3 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:p-4">
             <div className="relative aspect-[16/10] overflow-hidden rounded-lg border border-line bg-surface-2 sm:aspect-[4/5]">
               <ImagenConRespaldo
@@ -570,7 +570,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                 </span>
                 <Badge tone="accent">-{promoDescuento.porcentaje}%</Badge>
               </p>
-              <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-ink-2">
+              <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-ink-2">
                 <Clock3 aria-hidden="true" className="h-3.5 w-3.5" />
                 Termina en {promoCuenta.texto} · contador de ejemplo
               </p>
@@ -614,7 +614,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
             value={texto}
             onChange={(evento) => setTexto(evento.target.value)}
             placeholder="¿Qué buscás? Ej. regalo para mamá, algo para la casa…"
-            className="focus-ring neu-inset min-h-[44px] w-full rounded-full border border-line bg-surface py-2.5 pl-10 pr-10 text-sm text-ink placeholder:text-ink-3"
+            className="focus-ring min-h-[44px] w-full rounded-full border border-line bg-surface py-2.5 pl-10 pr-10 text-sm text-ink placeholder:text-ink-2"
           />
           {texto ? (
             <button
@@ -632,18 +632,18 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
           {resultado.etiquetaIntencion ? (
             <p
               aria-live="polite"
-              className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-3 py-1 text-xs text-accent"
+              className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-3 py-1 text-sm text-accent"
             >
               <Tag aria-hidden="true" className="h-3.5 w-3.5" />
               Detectamos: <strong>{resultado.etiquetaIntencion}</strong> ·{" "}
               {resultado.visibles.length} productos
             </p>
           ) : filtrando ? (
-            <p className="text-xs text-ink-2" aria-live="polite">
+            <p className="text-sm text-ink-2" aria-live="polite">
               {resultado.visibles.length} de {resultado.total} productos
             </p>
           ) : (
-            <p className="text-xs text-ink-2">
+            <p className="text-sm text-ink-2">
               Probá escribir una ocasión o un regalo: el catálogo se ordena
               solo.
             </p>
@@ -659,7 +659,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                 setTexto(ocasion.texto);
                 setCategoria(null);
               }}
-              className="focus-ring neu-flat min-h-[36px] shrink-0 rounded-full border border-line bg-surface px-3 text-xs text-ink-2 hover:border-line-strong hover:text-ink"
+              className="focus-ring min-h-[44px] shrink-0 rounded-full border border-line bg-surface px-3 text-sm text-ink-2 hover:border-line-strong hover:text-ink"
             >
               {ocasion.etiqueta}
             </button>
@@ -670,7 +670,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
       {/* Preferencias + filtros ------------------------------------------- */}
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-2">
+          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-ink-2">
             Preferencias
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -683,7 +683,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                   aria-pressed={activa}
                   onClick={() => alternarPreferencia(preferencia.id)}
                   className={cn(
-                    "focus-ring neu-flat inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs",
+                    "focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-sm",
                     activa
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-surface text-ink-2 hover:border-line-strong",
@@ -698,7 +698,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
         </div>
 
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-2">
+          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-ink-2">
             Filtros rápidos
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -715,7 +715,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                     setFiltro(activo ? null : (opcionFiltro.valor as FiltroPromocion))
                   }
                   className={cn(
-                    "focus-ring neu-flat min-h-[36px] rounded-full border px-3 text-xs",
+                    "focus-ring min-h-[44px] rounded-full border px-3 text-sm",
                     activo
                       ? "border-ink bg-ink text-paper"
                       : "border-line bg-surface text-ink-2 hover:border-line-strong",
@@ -730,7 +730,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
           {filtro ? (
             <p
               aria-live="polite"
-              className="mt-2 text-xs text-ink-2"
+              className="mt-2 text-sm text-ink-2"
             >
               Filtro activo:{" "}
               <strong className="font-semibold text-ink">
@@ -751,7 +751,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
           onClick={() => setCategoria(null)}
           aria-pressed={categoria === null}
           className={cn(
-            "focus-ring neu-flat min-h-[36px] shrink-0 rounded-full border px-3 text-xs",
+            "focus-ring min-h-[44px] shrink-0 rounded-full border px-3 text-sm",
             categoria === null
               ? "border-ink bg-ink text-paper"
               : "border-line bg-surface text-ink-2 hover:border-line-strong",
@@ -766,7 +766,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
             onClick={() => setCategoria(nombre)}
             aria-pressed={categoria === nombre}
             className={cn(
-              "focus-ring neu-flat min-h-[36px] shrink-0 rounded-full border px-3 text-xs",
+              "focus-ring min-h-[44px] shrink-0 rounded-full border px-3 text-sm",
               categoria === nombre
                 ? "border-ink bg-ink text-paper"
                 : "border-line bg-surface text-ink-2 hover:border-line-strong",
@@ -784,7 +784,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
             <h3 className="font-display text-lg text-ink">
               Destacados para {resultado.ocasion?.etiqueta ?? "la temporada"}
             </h3>
-            <p className="text-xs text-ink-2">Se ordenan solos</p>
+            <p className="text-sm text-ink-2">Se ordenan solos</p>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
             {resultado.destacados.map((producto) => (
@@ -806,7 +806,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
           <h3 className="font-display text-lg text-ink">
             {filtrando ? "Resultados" : "Todo el catálogo"}
           </h3>
-          <p className="text-xs text-ink-2">
+          <p className="text-sm text-ink-2">
             {resultado.visibles.length} de {resultado.total}
           </p>
         </div>
@@ -854,7 +854,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                 Tu consulta · {resumen.items}{" "}
                 {resumen.items === 1 ? "producto" : "productos"}
               </p>
-              <p className="text-xs text-paper/70">
+              <p className="text-sm text-paper/70">
                 {resumen.unidades}{" "}
                 {resumen.unidades === 1 ? "unidad" : "unidades"} ·{" "}
                 {formatMoney(resumen.total)}

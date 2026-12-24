@@ -33,4 +33,6 @@ test("hero sin brillos IA, con límite de ancho y sin tiras extra debajo de la f
   assert.doesNotMatch(hero, /PilaDelMostrador/);
   assert.doesNotMatch(hero, /aria-label="Prueba real verificable"/);
   assert.match(hero, /30 productos gratis \+ vista previa de tu web sin tarjeta/);
+  assert.match(hero, /lg:grid-cols-\[minmax\(0,55fr\)_minmax\(0,45fr\)\]/);
+  assert.match(hero, /text-display/);
 });

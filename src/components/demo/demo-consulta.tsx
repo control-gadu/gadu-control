@@ -161,7 +161,7 @@ export function DemoConsulta({
       size="lg"
       footer={
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-ink-2">
+          <p className="text-sm text-ink-2">
             En la app real, este mensaje se envía por WhatsApp a{" "}
             <strong className="font-semibold text-ink">
               {vendedor.nombre}
@@ -192,7 +192,7 @@ export function DemoConsulta({
         ) : null}
 
         <div className="rounded-md border border-line bg-surface-2/40 p-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-2">
+          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-ink-2">
             ¿Quién recibe la consulta?
           </p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -210,7 +210,7 @@ export function DemoConsulta({
               <UserRound aria-hidden="true" className="h-4 w-4" />
               <span>
                 Dueña · {DEMO_DUENA.nombre}
-                <span className="block text-xs font-normal">
+                <span className="block text-sm font-normal">
                   La venta queda a su nombre.
                 </span>
               </span>
@@ -229,7 +229,7 @@ export function DemoConsulta({
               <Gift aria-hidden="true" className="h-4 w-4" />
               <span>
                 Revendedora · {DEMO_VENDEDORA.nombre}
-                <span className="block text-xs font-normal">
+                <span className="block text-sm font-normal">
                   El link viaja con su ref.
                 </span>
               </span>
@@ -265,7 +265,7 @@ export function DemoConsulta({
                     <p className="truncate text-sm font-medium text-ink">
                       {item.producto.nombre}
                     </p>
-                    <p className="text-xs text-ink-2">
+                    <p className="text-sm text-ink-2">
                       {formatMoney(unitario)} · {item.producto.codigo}
                     </p>
                     <div className="mt-2 flex items-center gap-1.5">
@@ -326,7 +326,7 @@ export function DemoConsulta({
                 aria-pressed={modalidad === "contado"}
                 onClick={() => onModalidad("contado")}
                 className={cn(
-                  "focus-ring min-h-[36px] rounded-full border px-3 text-xs",
+                  "focus-ring min-h-[44px] rounded-full border px-3 text-sm",
                   modalidad === "contado"
                     ? "border-ink bg-ink text-paper"
                     : "border-line text-ink-2",
@@ -339,7 +339,7 @@ export function DemoConsulta({
                 aria-pressed={modalidad === "cuotas"}
                 onClick={() => onModalidad("cuotas")}
                 className={cn(
-                  "focus-ring min-h-[36px] rounded-full border px-3 text-xs",
+                  "focus-ring min-h-[44px] rounded-full border px-3 text-sm",
                   modalidad === "cuotas"
                     ? "border-ink bg-ink text-paper"
                     : "border-line text-ink-2",
@@ -380,17 +380,17 @@ export function DemoConsulta({
             maxLength={MAX_CONSULTA}
             rows={3}
             placeholder="Ej. ¿Me lo reservás para el sábado? ¿Tenés talle M?"
-            className="focus-ring mt-1.5 w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-3"
+            className="focus-ring mt-1.5 w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-2"
           />
           <div className="mt-1 flex items-center justify-between gap-2">
             {validacion.ok ? (
-              <p className="text-xs text-accent">Consulta lista para enviar.</p>
+              <p className="text-sm text-accent">Consulta lista para enviar.</p>
             ) : (
-              <p role="alert" className="text-xs text-danger">
+              <p role="alert" className="text-sm text-danger">
                 {validacion.error}
               </p>
             )}
-            <span className="text-xs text-ink-2">
+            <span className="text-sm text-ink-2">
               {consulta.length}/{MAX_CONSULTA}
             </span>
           </div>
@@ -401,19 +401,19 @@ export function DemoConsulta({
             <p className="text-sm font-medium text-ink-2">
               Vista previa del mensaje
             </p>
-            <span className="rounded-full border border-line px-2 py-0.5 text-[10px] uppercase tracking-wide text-ink-2">
+            <span className="rounded-full border border-line px-2 py-0.5 text-sm uppercase tracking-wide text-ink-2">
               Ejemplo
             </span>
           </div>
-          <pre className="mt-1.5 max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-line bg-surface p-3 font-sans text-xs leading-relaxed text-ink">
+          <pre className="mt-1.5 max-h-64 overflow-auto whitespace-pre-wrap rounded-md border border-line bg-surface p-3 font-sans text-sm leading-relaxed text-ink">
             {mensaje}
           </pre>
           {urlVentaDemo ? (
             <div className="mt-2 rounded-md border border-accent/25 bg-accent-soft/30 p-3">
-              <p className="text-xs font-semibold text-accent">
+              <p className="text-sm font-semibold text-accent">
                 Link de venta para cargarla en el sistema
               </p>
-              <p className="mt-1 break-all text-[11px] text-ink-2">
+              <p className="mt-1 break-all text-sm text-ink-2">
                 {urlVentaDemo}
               </p>
               <Button
@@ -442,7 +442,7 @@ export function DemoConsulta({
             <Trash2 aria-hidden="true" className="h-4 w-4" />
             Vaciar consulta
           </Button>
-          <span className="inline-flex items-center gap-1.5 text-xs text-ink-2">
+          <span className="inline-flex items-center gap-1.5 text-sm text-ink-2">
             <ShoppingBag aria-hidden="true" className="h-3.5 w-3.5" />
             Solo en esta sesión · {formatearFechaDemo(escenario.fechaISO)}
           </span>

@@ -63,14 +63,14 @@ export default async function DemoPage({
   const precioPro = planPro ? precioMensualPro(contador, planPro) : null;
 
   return (
-    <div className="min-h-dvh bg-paper text-ink" data-neu="on">
+    <div className="min-h-dvh bg-paper text-ink">
       <header className="border-b border-line/70 bg-paper/90 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link href={inicioHref} className="focus-ring inline-flex items-center gap-2 rounded-md">
             <span className="flex h-8 w-8 items-center justify-center rounded-md bg-ink font-display text-sm text-paper">
               P
             </span>
-            <span className="font-display text-lg">GADU Control</span>
+            <span className="font-display text-h2">GADU Control</span>
           </Link>
           <div className="flex items-center gap-2">
             <Link
@@ -101,21 +101,21 @@ export default async function DemoPage({
         ) : null}
 
         <div className="mb-6 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-3 py-1 text-xs font-medium text-accent">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-3 py-1 text-sm font-medium text-accent">
             <Store aria-hidden="true" className="h-3.5 w-3.5" />
             Demo para comercios
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs text-ink-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-sm text-ink-2">
             <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
             Solo lectura · fotos y datos de ejemplo
           </span>
         </div>
 
         <div className="mb-7 max-w-2xl">
-          <h1 className="font-display text-3xl leading-tight sm:text-4xl">
+          <h1 className="font-display text-title">
             Así vende un comercio con catálogo vivo.
           </h1>
-          <p className="mt-3 text-base text-ink-2">
+          <p className="mt-3 text-body text-ink-2">
             Probá el catálogo como cliente: elegí una fecha simulada, buscá por
             ocasión, sumá productos a tu consulta y mirá el mensaje que recibe
             el comercio por WhatsApp. Todo es de ejemplo y no se guarda nada.
@@ -124,9 +124,9 @@ export default async function DemoPage({
 
         <DemoPanel demoPublicado={demoPublicado} registroHref={registroHref} />
 
-        <div className="mt-8 flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-8 flex flex-col gap-4 border-y border-line py-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-2xl">
-            <p className="font-display text-xl">¿Querés tu propio negocio?</p>
+            <p className="font-display text-h2">¿Querés tu propio negocio?</p>
             <p className="mt-1 text-sm text-ink-2">
               {planFreemium && planPro ? (
                 <>
@@ -141,14 +141,14 @@ export default async function DemoPage({
               )}
             </p>
             {contador && planPro ? (
-              <p className="mt-1 text-xs text-ink-3">
+              <p className="mt-1 text-sm text-ink-2">
                 Cupo {contador.siguienteCupo} · {contador.tramoEtiqueta}
                 {precioPro !== null && precioPro < planPro.precioArs
                   ? ` · Tarifa estándar ${formatMoney(planPro.precioArs)}/mes`
                   : ""}
               </p>
             ) : null}
-            <p className="mt-1 text-xs text-ink-2">
+            <p className="mt-1 text-sm text-ink-2">
               <Link href={preciosHref} className="font-semibold text-accent underline underline-offset-4">
                 Ver los planes
               </Link>
@@ -173,7 +173,7 @@ export default async function DemoPage({
         </div>
       </div>
 
-      <footer className="border-t border-line/70 py-6 text-center text-xs text-ink-3">
+      <footer className="border-t border-line/70 py-6 text-center text-sm text-ink-2">
         <p>GADU Control · demo de solo lectura · datos ficticios</p>
         <nav aria-label="Legales" className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1">
           <Link href={hrefConOrigen("/terminos")} className="hover:text-ink hover:underline">Términos</Link>

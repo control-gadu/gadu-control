@@ -80,13 +80,10 @@ export function DemoPanel({
     demoPublicado?.negocio?.nombre_negocio || DEMO_NEGOCIO.nombre_negocio;
 
   return (
-    <div
-      data-neu="on"
-      className="neu-raised rounded-xl border border-line bg-paper/80"
-    >
-      <div className="flex flex-col gap-4 border-b border-line px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <div className="border-y border-line bg-paper">
+      <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-ink-3">
+          <p className="text-sm font-semibold text-ink-2">
             {nombreDemo} · demo
           </p>
           <p className="mt-1 text-sm text-ink-2">
@@ -104,7 +101,7 @@ export function DemoPanel({
       </div>
 
       <div
-        className="flex gap-1 overflow-x-auto border-b border-line px-3 py-2 sm:px-4"
+        className="no-scrollbar flex gap-5 overflow-x-auto border-b border-line"
         role="tablist"
         aria-label="Secciones de la demo"
       >
@@ -117,10 +114,10 @@ export function DemoPanel({
             aria-controls={`demo-${id}`}
             onClick={() => setPestana(id)}
             className={cn(
-              "focus-ring neu-flat inline-flex min-h-[40px] items-center gap-2 rounded-full px-3 text-sm transition",
+              "focus-ring -mb-px inline-flex min-h-[44px] shrink-0 items-center gap-2 border-b-2 px-0.5 text-sm font-medium transition",
               pestana === id
-                ? "bg-ink text-paper"
-                : "text-ink-2 hover:bg-surface-2 hover:text-ink",
+                ? "border-ink text-ink"
+                : "border-transparent text-ink-2 hover:text-ink",
             )}
           >
             <Icono aria-hidden="true" className="h-4 w-4" />
@@ -129,7 +126,7 @@ export function DemoPanel({
         ))}
       </div>
 
-      <div className="p-4 sm:p-6">
+      <div className="py-5">
         <section
           id="demo-catalogo"
           role="tabpanel"
@@ -141,49 +138,73 @@ export function DemoPanel({
 
         {pestana === "ventas" ? (
           <section id="demo-ventas" role="tabpanel" aria-label="Ventas de la demo">
-            <div className="mb-5 grid grid-cols-3 gap-3">
-              <div className="rounded-lg border border-line bg-surface p-3">
-                <p className="text-[11px] uppercase tracking-wide text-ink-3">Ventas de hoy</p>
-                <p className="mt-1 font-display text-xl text-ink">{formatMoney(DEMO_CAJA.ventasDelDia)}</p>
+            <div className="mb-5 grid grid-cols-3 divide-x divide-line border-y border-line">
+              <div className="px-3 py-2">
+                <p className="text-sm font-semibold uppercase tracking-wide text-ink-2">
+                  Ventas de hoy
+                </p>
+                <p className="tabular mt-1 font-display text-h2 text-ink">
+                  {formatMoney(DEMO_CAJA.ventasDelDia)}
+                </p>
               </div>
-              <div className="rounded-lg border border-line bg-surface p-3">
-                <p className="text-[11px] uppercase tracking-wide text-ink-3">Operaciones</p>
-                <p className="mt-1 font-display text-xl text-ink">{DEMO_VENTAS.length}</p>
+              <div className="px-3 py-2">
+                <p className="text-sm font-semibold uppercase tracking-wide text-ink-2">
+                  Operaciones
+                </p>
+                <p className="tabular mt-1 font-display text-h2 text-ink">
+                  {DEMO_VENTAS.length}
+                </p>
               </div>
-              <div className="rounded-lg border border-line bg-surface p-3">
-                <p className="text-[11px] uppercase tracking-wide text-ink-3">Ticket promedio</p>
-                <p className="mt-1 font-display text-xl text-ink">
+              <div className="px-3 py-2">
+                <p className="text-sm font-semibold uppercase tracking-wide text-ink-2">
+                  Ticket promedio
+                </p>
+                <p className="tabular mt-1 font-display text-h2 text-ink">
                   {formatMoney(Math.round(DEMO_CAJA.ventasDelDia / 2))}
                 </p>
               </div>
             </div>
 
-            <div className="overflow-x-auto rounded-lg border border-line">
-              <table className="w-full min-w-[620px] text-left text-sm">
-                <thead className="bg-surface-2 text-xs uppercase tracking-wide text-ink-3">
+            <div className="overflow-x-auto border-y border-line">
+              <table className="w-full text-left text-sm">
+                <thead className="text-sm uppercase tracking-wide text-ink-2">
                   <tr>
-                    <th className="px-3 py-2.5 font-medium">Venta</th>
-                    <th className="px-3 py-2.5 font-medium">Cliente</th>
-                    <th className="px-3 py-2.5 font-medium">Detalle</th>
-                    <th className="px-3 py-2.5 font-medium">Medio</th>
-                    <th className="px-3 py-2.5 text-right font-medium">Total</th>
-                    <th className="px-3 py-2.5 font-medium">Estado</th>
+                    <th className="px-2 py-2.5 font-semibold sm:px-3">Venta</th>
+                    <th className="hidden px-3 py-2.5 font-semibold sm:table-cell">
+                      Cliente
+                    </th>
+                    <th className="hidden px-3 py-2.5 font-semibold lg:table-cell">
+                      Detalle
+                    </th>
+                    <th className="hidden px-3 py-2.5 font-semibold lg:table-cell">
+                      Medio
+                    </th>
+                    <th className="px-2 py-2.5 text-right font-semibold sm:px-3">
+                      Total
+                    </th>
+                    <th className="px-2 py-2.5 font-semibold sm:px-3">Estado</th>
                   </tr>
                 </thead>
                 <tbody>
                   {DEMO_VENTAS.map((venta) => (
-                    <tr key={venta.id} className="border-t border-line/70">
-                      <td className="px-3 py-3">
+                    <tr key={venta.id} className="border-t border-line">
+                      <td className="px-2 py-3 sm:px-3">
                         <p className="font-medium text-ink">{venta.id}</p>
-                        <p className="text-[11px] text-ink-3">{venta.fecha}</p>
+                        <p className="text-sm text-ink-2">{venta.fecha}</p>
                       </td>
-                      <td className="px-3 py-3 text-ink-2">{venta.cliente}</td>
-                      <td className="px-3 py-3 text-ink-2">{venta.detalle}</td>
-                      <td className="px-3 py-3 text-ink-2">{venta.medio}</td>
-                      <td className="px-3 py-3 text-right font-medium text-ink">
+                      <td className="hidden px-3 py-3 text-ink-2 sm:table-cell">
+                        {venta.cliente}
+                      </td>
+                      <td className="hidden px-3 py-3 text-ink-2 lg:table-cell">
+                        {venta.detalle}
+                      </td>
+                      <td className="hidden px-3 py-3 text-ink-2 lg:table-cell">
+                        {venta.medio}
+                      </td>
+                      <td className="tabular whitespace-nowrap px-2 py-3 text-right font-medium text-ink sm:px-3">
                         {formatMoney(venta.total)}
                       </td>
-                      <td className="px-3 py-3">
+                      <td className="px-2 py-3 sm:px-3">
                         <Badge tone={venta.estado === "Pagada" ? "accent" : "amber"}>
                           {venta.estado}
                         </Badge>
@@ -192,8 +213,7 @@ export function DemoPanel({
                   ))}
                 </tbody>
               </table>
-            </div>
-            <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-3">
+            </div>            <p className="mt-3 flex items-center gap-1.5 text-sm text-ink-2">
               <ShoppingBag aria-hidden="true" className="h-3.5 w-3.5" />
               Ventas de ejemplo; acá no se puede cobrar ni editar.
             </p>
@@ -202,65 +222,70 @@ export function DemoPanel({
 
         {pestana === "caja" ? (
           <section id="demo-caja" role="tabpanel" aria-label="Caja de la demo">
-            <div className="grid gap-4 md:grid-cols-[1.1fr_0.9fr]">
-              <div className="rounded-xl bg-ink p-5 text-paper">
+            <div className="grid gap-5 md:grid-cols-[1.1fr_0.9fr]">
+              <div className="bg-ink p-5 text-paper">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs uppercase tracking-[0.16em] text-paper/60">
+                  <p className="text-sm font-semibold uppercase tracking-[0.12em] text-paper/70">
                     Cierre de caja
                   </p>
                   <Badge tone="accent">Abierta</Badge>
                 </div>
-                <p className="mt-2 font-display text-4xl">{formatMoney(DEMO_CAJA.saldo)}</p>
-                <p className="mt-1 text-sm text-paper/70">
+                <p className="tabular mt-2 font-display text-title">
+                  {formatMoney(DEMO_CAJA.saldo)}
+                </p>
+                <p className="mt-1 text-sm text-paper/75">
                   Saldo esperado · {DEMO_CAJA.cierre}
                 </p>
-                <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
-                  <div className="rounded-lg bg-paper/10 p-3">
-                    <p className="flex items-center gap-1.5 text-xs text-paper/60">
+                <div className="mt-5 grid grid-cols-2 gap-4 border-t border-paper/25 pt-4 text-sm">
+                  <div>
+                    <p className="flex items-center gap-1.5 text-sm text-paper/75">
                       <Banknote className="h-3.5 w-3.5" /> Efectivo
                     </p>
-                    <p className="mt-1 font-medium">{formatMoney(DEMO_CAJA.efectivo)}</p>
+                    <p className="tabular mt-1 font-medium">
+                      {formatMoney(DEMO_CAJA.efectivo)}
+                    </p>
                   </div>
-                  <div className="rounded-lg bg-paper/10 p-3">
-                    <p className="flex items-center gap-1.5 text-xs text-paper/60">
+                  <div>
+                    <p className="flex items-center gap-1.5 text-sm text-paper/75">
                       <CreditCard className="h-3.5 w-3.5" /> Transferencias
                     </p>
-                    <p className="mt-1 font-medium">
+                    <p className="tabular mt-1 font-medium">
                       {formatMoney(DEMO_CAJA.transferencias)}
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-3">
-                <div className="rounded-lg border border-line bg-surface p-4">
-                  <p className="text-xs uppercase tracking-wide text-ink-3">
+              <dl className="border-y border-line">
+                <div className="flex items-baseline justify-between gap-3 border-b border-line py-3">
+                  <dt className="text-sm font-semibold uppercase tracking-wide text-ink-2">
                     Ventas del día
-                  </p>
-                  <p className="mt-1 font-display text-2xl text-ink">
+                  </dt>
+                  <dd className="tabular font-display text-title text-ink">
                     {formatMoney(DEMO_CAJA.ventasDelDia)}
-                  </p>
+                  </dd>
                 </div>
-                <div className="rounded-lg border border-line bg-surface p-4">
-                  <p className="text-xs uppercase tracking-wide text-ink-3">Gastos</p>
-                  <p className="mt-1 font-display text-2xl text-ink">
+                <div className="flex items-baseline justify-between gap-3 border-b border-line py-3">
+                  <dt className="text-sm font-semibold uppercase tracking-wide text-ink-2">
+                    Gastos
+                  </dt>
+                  <dd className="tabular font-display text-title text-ink">
                     −{formatMoney(DEMO_CAJA.gastos)}
-                  </p>
+                  </dd>
                 </div>
-                <div className="rounded-lg border border-line bg-surface p-4">
-                  <p className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-ink-3">
+                <div className="flex items-baseline justify-between gap-3 py-3">
+                  <dt className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-ink-2">
                     <BarChart3 className="h-3.5 w-3.5" /> Diferencia
-                  </p>
-                  <p className="mt-1 font-display text-2xl text-ink">
+                  </dt>
+                  <dd className="tabular font-display text-title text-ink">
                     {formatMoney(
                       DEMO_CAJA.saldo -
                         (DEMO_CAJA.efectivo + DEMO_CAJA.transferencias),
                     )}
-                  </p>
+                  </dd>
                 </div>
-              </div>
-            </div>
-            <p className="mt-4 text-xs text-ink-3">
+              </dl>
+            </div>            <p className="mt-4 text-sm text-ink-2">
               Cifras de ejemplo para mostrar el cierre; en la app real se
               calculan con las ventas y pagos del día.
             </p>
