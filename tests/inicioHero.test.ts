@@ -24,12 +24,13 @@ test("el hero usa la foto local sin marca ropa-1.jpg como protagonista", () => {
   assert.deepEqual(imagenes, ["/catalogo/ropa-1.jpg"]);
 });
 
-test("hero sin brillos IA y con límite de ancho para 360-390 px", () => {
+test("hero sin brillos IA, con límite de ancho y sin tiras extra debajo de la foto", () => {
   const inicioHero = inicio.indexOf("{/* HERO");
-  const finHero = inicio.indexOf("{/* PRUEBA REAL VERIFICABLE");
+  const finHero = inicio.indexOf("<SelectorRubro");
   assert.ok(inicioHero >= 0 && finHero > inicioHero);
   const hero = inicio.slice(inicioHero, finHero);
   assert.doesNotMatch(hero, /blur|gradient|glow|backdrop/i);
   assert.doesNotMatch(hero, /PilaDelMostrador/);
-  assert.match(inicio, /PRUEBA REAL VERIFICABLE/);
+  assert.doesNotMatch(hero, /aria-label="Prueba real verificable"/);
+  assert.match(hero, /30 productos gratis \+ vista previa de tu web sin tarjeta/);
 });

@@ -55,3 +55,13 @@ test("la app tiene acceso directo a /inicio desde el riel", () => {
   assert.match(railNav, /href="\/inicio"/);
   assert.match(railNav, /Ver landing y videos/);
 });
+
+test("/inicio muestra las FAQ en un bloque plegable cerrado por defecto", () => {
+  const etiqueta =
+    inicio.match(/<details\s+data-faq-plegable="true"[^>]*>/)?.[0] ?? "";
+  assert.ok(etiqueta.length > 0);
+  assert.doesNotMatch(etiqueta, /\sopen[\s=>]/);
+  assert.match(inicio, /Ver las \{preguntas\.length\} preguntas frecuentes/);
+  assert.match(inicio, /\{preguntas\.map\(\(item\) => \(/);
+  assert.match(inicio, /className="group border-b border-line py-3 last:border-b-0"/);
+});

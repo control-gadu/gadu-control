@@ -78,7 +78,7 @@ export function SelectorRubro({
   return (
     <section
       aria-labelledby="rubros-titulo"
-      className="mt-10 border-t border-line pt-7 sm:mt-14 lg:mt-20"
+      className="mt-8 border-t border-line pt-5 sm:mt-10 lg:mt-14"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -98,7 +98,7 @@ export function SelectorRubro({
       <div
         role="group"
         aria-label="Elegir tipo de negocio"
-        className="no-scrollbar mt-5 flex gap-2 overflow-x-auto pb-1"
+        className="no-scrollbar mt-4 flex gap-2 overflow-x-auto pb-1"
       >
         {RUBROS.map((item) => {
           const activoBoton = item.id === rubro;
@@ -126,7 +126,7 @@ export function SelectorRubro({
         id="rubro-panel"
         role="region"
         aria-live="polite"
-        className="mt-6 grid gap-5 border-y border-line py-6 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:gap-8"
+        className="mt-4 grid gap-4 border-y border-line py-4 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:gap-6"
       >
         <div>
           <h3 className="font-display text-h2 text-ink">{activo.titulo}</h3>

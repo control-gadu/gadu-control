@@ -389,7 +389,7 @@ function HeroCatalogoImagen() {
           className="aspect-[4/5] h-auto w-full object-cover"
         />
       </div>
-      <figcaption className="mt-3 flex items-end justify-between gap-3 border-t border-line pt-3">
+      <figcaption className="mt-2 flex items-end justify-between gap-3 border-t border-line pt-2">
         <div className="min-w-0">
           <p className="eyebrow">Catálogo público · ejemplo</p>
           <p className="mt-1 truncate font-display text-h2 text-ink">
@@ -403,7 +403,7 @@ function HeroCatalogoImagen() {
           <span className="text-[11px] text-ink-2">Oferta · 3 cuotas</span>
         </p>
       </figcaption>
-      <p className="mt-2 text-[11px] text-ink-2">
+      <p className="mt-1 text-[11px] text-ink-2">
         Imagen de ejemplo con datos ficticios.
       </p>
     </figure>
@@ -515,7 +515,7 @@ export default async function InicioPage({
         {/* HERO ------------------------------------------------------------ */}
         <section
           aria-labelledby="hero-titulo"
-          className="grid gap-10 pt-8 sm:gap-12 sm:pt-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-14 lg:pt-20"
+          className="grid gap-7 pt-6 sm:gap-8 sm:pt-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-12 lg:pt-12"
         >
           <div className="motion-safe:animate-rise">
             <h1
@@ -524,14 +524,13 @@ export default async function InicioPage({
             >
               Tu negocio, del catálogo al cierre de caja.
             </h1>
-            <p className="mt-5 max-w-prose text-body text-ink-2">
+            <p className="mt-3 max-w-prose text-body text-ink-2">
               Publicá tu catálogo, compartí un link de venta por WhatsApp y cobrá
               tus cuotas. 0% comisión por venta: el cobro va directo entre vos y
-              tu cliente. No reemplaza WhatsApp: lo ordena. Si se corta la señal,
-              seguís.
+              tu cliente. No reemplaza WhatsApp: lo ordena.
             </p>
 
-            <div className="mt-7 flex flex-col gap-2 sm:flex-row">
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
               <BotonPrincipal href={registroHref}>
                 Empezar gratis
               </BotonPrincipal>
@@ -546,10 +545,9 @@ export default async function InicioPage({
               </Link>
             </div>
 
-            <p className="mt-3 max-w-prose text-xs text-ink-2">
+            <p className="mt-2 max-w-prose text-xs text-ink-2">
               30 productos gratis + vista previa de tu web sin tarjeta · 0%
-              comisión por venta · Cobro directo entre vos y tu cliente · Hecho
-              en Argentina.
+              comisión por venta · Cobro directo entre vos y tu cliente.
             </p>
           </div>
 
@@ -558,30 +556,13 @@ export default async function InicioPage({
           </div>
         </section>
 
-        {/* PRUEBA REAL VERIFICABLE --------------------------------------- */}
-        <ul
-          aria-label="Prueba real verificable"
-          className="mt-8 grid gap-2 border-y border-ink bg-ink px-4 py-4 text-sm text-paper sm:grid-cols-3 sm:px-6"
-        >
-          {PRUEBAS_HERO.map((prueba) => (
-            <li key={prueba} className="flex items-center gap-2">
-              <Check
-                aria-hidden="true"
-                className="h-4 w-4 shrink-0"
-                strokeWidth={2}
-              />
-              {prueba}
-            </li>
-          ))}
-        </ul>
-
         <SelectorRubro origen={origen} />
 
         {/* ECOSISTEMA GADU ------------------------------------------------ */}
         {MARCA.turnosUrl ? (
           <section
             aria-labelledby="ecosistema-titulo"
-            className="mt-10 border-t border-line pt-7 sm:mt-14 lg:mt-20"
+            className="mt-8 border-t border-line pt-5 sm:mt-10 lg:mt-14"
           >
             <div className="rounded-lg border border-line bg-surface/70 px-4 py-4 sm:px-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -634,9 +615,9 @@ export default async function InicioPage({
         {/* EL PROBLEMA ---------------------------------------------------- */}
         <section
           aria-labelledby="problema-titulo"
-          className="mt-12 border-t border-line pt-8 sm:mt-16 lg:mt-24 lg:pt-14"
+          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-10">
             <div>
               <h2
                 id="problema-titulo"
@@ -684,7 +665,7 @@ export default async function InicioPage({
         <section
           id="como-funciona"
           aria-labelledby="circuito-titulo"
-          className="mt-12 border-t border-line pt-8 sm:mt-16 lg:mt-24 lg:pt-14"
+          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2
@@ -698,7 +679,7 @@ export default async function InicioPage({
             </p>
           </div>
 
-          <div className="mt-8 overflow-hidden rounded-lg border border-line bg-line shadow-paper">
+          <div className="mt-5 overflow-hidden rounded-lg border border-line bg-line shadow-paper">
             <ol className="grid gap-px sm:grid-cols-2 lg:grid-cols-5">
               {PASOS.map((paso, indice) => (
                 <li
@@ -723,7 +704,7 @@ export default async function InicioPage({
         {/* TRES PROFUNDIDADES -------------------------------------------- */}
         <section
           aria-labelledby="profundidades-titulo"
-          className="mt-12 border-t border-line pt-8 sm:mt-16 lg:mt-24 lg:pt-14"
+          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
           <h2
             id="profundidades-titulo"
@@ -732,7 +713,7 @@ export default async function InicioPage({
             Tres cosas que un anotador no puede hacer.
           </h2>
 
-          <div className="mt-7 grid gap-3 lg:grid-cols-12">
+          <div className="mt-5 grid gap-3 lg:grid-cols-12">
             {/* A. Catálogo vivo */}
             <article className="rounded-lg border border-line bg-surface p-5 shadow-paper sm:p-6 lg:col-span-7">
               <span className="flex h-10 w-10 items-center justify-center rounded-md border border-line bg-accent-soft/60 text-accent">
@@ -860,7 +841,7 @@ export default async function InicioPage({
         <section
           id="seguridad"
           aria-labelledby="seguridad-titulo"
-          className="mt-12 border-t border-line pt-8 sm:mt-16 lg:mt-24 lg:pt-14"
+          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2
@@ -874,7 +855,23 @@ export default async function InicioPage({
             </p>
           </div>
 
-          <div className="mt-7 grid gap-3 md:grid-cols-3">
+          <ul
+            aria-label="Prueba real verificable"
+            className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-ink-2 sm:text-sm"
+          >
+            {PRUEBAS_HERO.map((prueba) => (
+              <li key={prueba} className="flex items-center gap-1.5">
+                <Check
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-accent"
+                  strokeWidth={2}
+                />
+                {prueba}
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-5 grid gap-3 md:grid-cols-3">
             <article className="rounded-lg border border-line bg-surface p-5 shadow-paper">
               <ShieldCheck
                 aria-hidden="true"
@@ -936,7 +933,7 @@ export default async function InicioPage({
         <section
           id="mercaderia"
           aria-labelledby="mercaderia-titulo"
-          className="mt-12 border-t border-line pt-8 sm:mt-16 lg:mt-24 lg:pt-14"
+          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2
@@ -951,7 +948,7 @@ export default async function InicioPage({
             </p>
           </div>
 
-          <div className="mt-7 grid gap-3 lg:grid-cols-12">
+          <div className="mt-5 grid gap-3 lg:grid-cols-12">
             {/* Tenencia / consignación */}
             <article className="flex flex-col rounded-lg border border-line bg-surface p-5 shadow-paper sm:p-6 lg:col-span-7">
               <span className="flex h-10 w-10 items-center justify-center rounded-md border border-line bg-accent-soft/60 text-accent">
@@ -1062,7 +1059,7 @@ export default async function InicioPage({
         <section
           id="roles"
           aria-labelledby="roles-titulo"
-          className="mt-12 border-t border-line pt-8 sm:mt-16 lg:mt-24 lg:pt-14"
+          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2
@@ -1079,7 +1076,7 @@ export default async function InicioPage({
           </div>
 
           {/* Desktop: matriz */}
-          <div className="mt-7 hidden overflow-hidden rounded-lg border border-line bg-surface shadow-paper md:block">
+          <div className="mt-5 hidden overflow-hidden rounded-lg border border-line bg-surface shadow-paper md:block">
             <table className="w-full text-left text-sm">
               <caption className="sr-only">
                 Capacidades por rol: dueña/o, empleada/o y revendedora/or
@@ -1131,7 +1128,7 @@ export default async function InicioPage({
           </div>
 
           {/* Mobile: un bloque por rol */}
-          <div className="mt-7 grid gap-3 md:hidden">
+          <div className="mt-5 grid gap-3 md:hidden">
             {(
               [
                 ["Dueña/o", "duena"],
@@ -1165,7 +1162,7 @@ export default async function InicioPage({
         {/* OFFLINE / PWA / DATOS ----------------------------------------- */}
         <section
           aria-labelledby="offline-titulo"
-          className="mt-12 border-t border-line pt-8 sm:mt-16 lg:mt-24 lg:pt-14"
+          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
           <h2
             id="offline-titulo"
@@ -1174,7 +1171,7 @@ export default async function InicioPage({
             La libreta vive en el celular, no en una pestaña.
           </h2>
 
-          <ul className="mt-7 grid gap-px overflow-hidden rounded-lg border border-line bg-line shadow-paper sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-5 grid gap-px overflow-hidden rounded-lg border border-line bg-line shadow-paper sm:grid-cols-2 lg:grid-cols-4">
             {OFFLINE.map(({ icon: Icono, titulo, texto }) => (
               <li key={titulo} className="bg-surface p-5">
                 <Icono
@@ -1193,10 +1190,10 @@ export default async function InicioPage({
         <section
           id="freemium"
           aria-labelledby="freemium-titulo"
-          className="mt-12 border-t border-line pt-8 sm:mt-16 lg:mt-24 lg:pt-14"
+          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
           <div className="overflow-hidden rounded-lg border border-accent/30 bg-accent-soft/40 shadow-paper">
-            <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-10">
+            <div className="grid gap-4 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-8">
               <div>
                 <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-accent">
                   <CalendarCheck
@@ -1274,7 +1271,7 @@ export default async function InicioPage({
           id="precios"
           aria-labelledby="precios-titulo"
           data-neu="on"
-          className="mt-12 border-t border-line pt-8 sm:mt-16 lg:mt-24 lg:pt-14"
+          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2
@@ -1342,53 +1339,68 @@ export default async function InicioPage({
             : online o presencial en zona con movilidad cubierta.
           </p>
 
-          <p className="mt-8 text-xs text-ink-2">
+          <p className="mt-5 text-xs text-ink-2">
             Precio por negocio (una dueña), no por persona. Los límites cuentan
             personas activas del equipo. Facturado en pesos; la referencia en
             dólares es al tipo de cambio del día. La duración indicada en cada
             plan corresponde a un período mensual.
           </p>
 
-          <aside
-            aria-labelledby="web-base-titulo"
-            className="mt-8 border-l-2 border-ink pl-4 sm:pl-5"
+          <details
+            data-web-base="true"
+            className="mt-6 rounded-lg border border-line bg-surface/50"
           >
-            <h3
-              id="web-base-titulo"
-              className="max-w-2xl font-display text-h2 text-ink"
-            >
-              Tu web oficial es una base configurable. La web a medida se cotiza
-              aparte.
-            </h3>
-            <p className="mt-2 max-w-3xl text-sm text-ink-2">
+            <summary className="focus-ring flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-4 rounded-lg px-4 py-2.5 text-sm font-semibold text-ink">
+              <span id="web-base-titulo">
+                Tu web oficial es una base configurable. La web a medida se
+                cotiza aparte.
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-ink-2"
+                strokeWidth={1.9}
+              />
+            </summary>
+            <p className="border-t border-line px-4 py-3 text-sm text-ink-2">
               Con GADU Control publicás una landing base con tus textos, fotos,
               colores y productos, con tu URL pública y tu QR según el plan. No
               es una web diseñada desde cero. Si querés una web a medida —diseño
               propio, integraciones o funciones especiales—, se cotiza aparte
               con la agencia y no está incluida en el plan.
             </p>
-          </aside>
+          </details>
         </section>
 
         {/* FAQ ------------------------------------------------------------ */}
         <section
           id="preguntas"
           aria-labelledby="faq-titulo"
-          className="mt-12 border-t border-line pt-8 sm:mt-16 lg:mt-24 lg:pt-14"
+          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-14">
-            <h2
-              id="faq-titulo"
-              className="font-display text-title text-ink sm:text-[2.1rem]"
-            >
-              Lo que suelen preguntar antes de empezar.
-            </h2>
+          <h2
+            id="faq-titulo"
+            className="font-display text-title text-ink sm:text-[2.1rem]"
+          >
+            Lo que suelen preguntar antes de empezar.
+          </h2>
 
-            <div>
+          <details
+            data-faq-plegable="true"
+            className="mt-4 rounded-lg border border-line bg-surface/50"
+          >
+            <summary className="focus-ring flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 rounded-lg px-4 py-3 text-sm font-semibold text-ink">
+              <span>Ver las {preguntas.length} preguntas frecuentes</span>
+              <ChevronDown
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-ink-2"
+                strokeWidth={1.9}
+              />
+            </summary>
+            <div className="border-t border-line px-4 pb-1">
               {preguntas.map((item) => (
                 <details
                   key={item.pregunta}
-                  className="group border-b border-line py-4 first:border-t"
+                  className="group border-b border-line py-3 last:border-b-0"
                 >
                   <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm text-body font-semibold text-ink">
                     {item.pregunta}
@@ -1404,25 +1416,39 @@ export default async function InicioPage({
                 </details>
               ))}
             </div>
-          </div>
+          </details>
         </section>
 
         {/* CARGA DE CATÁLOGO --------------------------------------------- */}
         <section
           id="carga-catalogo"
           aria-labelledby="carga-catalogo-titulo"
-          className="mt-12 border-t border-line pt-8 sm:mt-16 lg:mt-24 lg:pt-14"
+          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
-          <div className="flex flex-col gap-5 rounded-lg border border-accent/25 bg-accent-soft/25 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div className="max-w-xl">
-              <p className="eyebrow">Servicio de carga a cotizar</p>
-              <h2
-                id="carga-catalogo-titulo"
-                className="mt-2 font-display text-title text-ink"
-              >
-                ¿Preferís que lo carguemos nosotros?
-              </h2>
-              <p className="mt-2 text-sm text-ink-2">
+          <details
+            data-carga-plegable="true"
+            className="rounded-lg border border-line bg-surface/50"
+          >
+            <summary className="focus-ring flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 rounded-lg px-4 py-3 sm:px-5">
+              <span className="min-w-0">
+                <span
+                  id="carga-catalogo-titulo"
+                  className="block text-sm font-semibold text-ink"
+                >
+                  ¿Preferís que lo carguemos nosotros?
+                </span>
+                <span className="block text-xs font-normal text-ink-2">
+                  Servicio de carga a cotizar · remoto o con visita
+                </span>
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-ink-2"
+                strokeWidth={1.9}
+              />
+            </summary>
+            <div className="border-t border-line px-4 py-4 sm:px-5">
+              <p className="max-w-3xl text-sm text-ink-2">
                 La carga y el armado de catálogo se cotizan aparte: se hacen de
                 forma remota o con visita al local, según el volumen de
                 productos y la ubicación. Podés enviar fotos, Excel o CSV; el
@@ -1430,11 +1456,11 @@ export default async function InicioPage({
                 empezar. No está incluido en el plan ni tiene un precio fijo en
                 la app.
               </p>
+              <div className="mt-3">
+                <SolicitudCatalogoModal />
+              </div>
             </div>
-            <div className="shrink-0">
-              <SolicitudCatalogoModal />
-            </div>
-          </div>
+          </details>
         </section>
 
         {/* VIDEO ---------------------------------------------------------- */}
@@ -1442,7 +1468,7 @@ export default async function InicioPage({
           <section
             id="video"
             aria-labelledby="video-titulo"
-            className="mt-12 border-t border-line pt-8 sm:mt-16 lg:mt-24 lg:pt-14"
+            className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
           >
             <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-12">
               <div>
@@ -1485,7 +1511,7 @@ export default async function InicioPage({
         <section
           id="demo"
           aria-labelledby="demo-titulo"
-          className="mt-12 overflow-hidden rounded-lg border border-accent/30 bg-accent p-6 text-surface sm:mt-16 sm:p-10 lg:mt-24"
+          className="mt-8 overflow-hidden rounded-lg border border-accent/30 bg-accent p-5 text-surface sm:mt-10 sm:p-7 lg:mt-14"
         >
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
@@ -1518,7 +1544,7 @@ export default async function InicioPage({
         </section>
 
         {/* FOOTER --------------------------------------------------------- */}
-        <footer className="mt-12 border-t border-line pt-6 sm:mt-16">
+        <footer className="mt-8 border-t border-line pt-5 sm:mt-10">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2 text-ink-2">
               <LogoGadu alt="" className="h-7 w-auto" />
