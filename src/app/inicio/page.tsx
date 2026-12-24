@@ -24,6 +24,7 @@ import {
 import { LogoGadu } from "@/components/layout/logo-gadu";
 import { InicioAcceso } from "@/components/landing/inicio-acceso";
 import { PlanesLanding } from "@/components/landing/planes-landing";
+import { SelectorRubro } from "@/components/landing/selector-rubro";
 import { SolicitudCatalogoModal } from "@/components/landing/solicitud-catalogo-modal";
 import { VideoYouTubeTabs } from "@/components/contenido/video-youtube-tabs";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +35,7 @@ import { cargarContadorPro } from "@/lib/contadorProServidor";
 import { cargarPruebaProHabilitada } from "@/lib/pruebaProGlobalServidor";
 import { MARCA, urlPublica } from "@/lib/marca";
 import { combinarPlanes, type PlanComercial } from "@/lib/planesComerciales";
+import { precioMensualPro } from "@/lib/planProLanding";
 import {
   etiquetaOrigen,
   normalizarOrigenGadu,
@@ -45,7 +47,7 @@ import { cn } from "@/lib/utils";
 /**
  * Landing pública de GADU Control.
  *
- * Tesis: no es un anotador, es el mostrador completo de la boutique en una PWA
+ * Tesis: no es un anotador, es el mostrador completo del comercio en una PWA
  * que publica, comparte, cobra y cierra caja. La página recorre ese circuito en
  * orden (catálogo → link de venta → cobro → comisión → cierre) en vez de listar
  * features sueltas.
@@ -56,12 +58,12 @@ import { cn } from "@/lib/utils";
  */
 
 export const metadata: Metadata = {
-  title: "GADU Control — PWA de ventas y cobros para boutiques",
+  title: "GADU Control — PWA de ventas y cobros para comercios",
   description:
     "Catálogo vivo con ofertas relámpago, link de venta por WhatsApp, cuotas, comisiones, stock en consignación, devoluciones con reposición y cierre de caja con Bóveda. Aislamiento por negocio, superadmin con segundo factor y soporte auditado. Empezá gratis con el Plan Freemium.",
   alternates: { canonical: "/inicio" },
   openGraph: {
-    title: "GADU Control — PWA de ventas y cobros para boutiques",
+    title: "GADU Control — PWA de ventas y cobros para comercios",
     description:
       "Publicá, compartí, cobrá y cerrá caja desde el celular. Catálogo vivo, stock en consignación, devoluciones con reposición, Bóveda y soporte auditado. Empezá gratis con el Plan Freemium.",
     type: "website",
@@ -73,13 +75,13 @@ export const metadata: Metadata = {
         type: "image/jpeg",
         width: 1200,
         height: 630,
-        alt: "GADU Control — PWA de ventas y cobros para boutiques",
+        alt: "GADU Control — PWA de ventas y cobros para comercios",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "GADU Control — PWA de ventas y cobros para boutiques",
+    title: "GADU Control — PWA de ventas y cobros para comercios",
     description:
       "Catálogo vivo, link de venta por WhatsApp, cuotas, comisiones, stock en consignación, devoluciones y soporte auditado. Empezá gratis con el Plan Freemium.",
     images: [urlPublica(MARCA.logoCompartir)],
@@ -98,11 +100,9 @@ export const fetchCache = "force-no-store";
 /* -------------------------------------------------------------------------- */
 
 const PRUEBAS_HERO = [
-  "Funciona sin señal",
-  "Se instala como app",
-  "Cada negocio aislado",
-  "Soporte auditado",
-  "Sin comisión por venta",
+  "Bóveda con PIN",
+  "Roles por negocio",
+  "Soporte auditado de 15 min",
 ] as const;
 
 const PASOS: ReadonlyArray<{
@@ -132,7 +132,7 @@ const PASOS: ReadonlyArray<{
     numero: "04",
     titulo: "Se cobra",
     texto:
-      "Cuotas del día y vencidas, pago parcial y recibo listo para mandar por WhatsApp. Si una clienta devuelve, queda el motivo y vuelve el stock.",
+      "Cuotas del día y vencidas, pago parcial y recibo listo para mandar por WhatsApp. Si un cliente devuelve, queda el motivo y vuelve el stock.",
   },
   {
     numero: "05",
@@ -236,7 +236,7 @@ const OFFLINE: ReadonlyArray<{
     icon: ShieldCheck,
     titulo: "Cada negocio aislado",
     texto:
-      "RLS por negocio: tus clientas, tus ventas y tus números no se mezclan con los de otro local.",
+      "RLS por negocio: tus clientes, tus ventas y tus números no se mezclan con los de otro local.",
   },
   {
     icon: FileSpreadsheet,
@@ -294,9 +294,9 @@ function preguntasComerciales(
     },
     {
       pregunta:
-        "¿Qué pasa con el stock si una revendedora no vende o una clienta devuelve?",
+        "¿Qué pasa con el stock si una revendedora no vende o un cliente devuelve?",
       respuesta:
-        "Podés asignar unidades a cada revendedora y ver cuánto tiene en mano. Si vende, se descuenta del stock total y de su tenencia. Si devuelve lo que no vendió, vuelve al disponible. Si devuelve una clienta, registrás total o parcialmente con motivo y autor: el stock vuelve al catálogo y la venta, sus cuotas y sus pagos quedan como historial.",
+        "Podés asignar unidades a cada revendedora y ver cuánto tiene en mano. Si vende, se descuenta del stock total y de su tenencia. Si devuelve lo que no vendió, vuelve al disponible. Si devuelve un cliente, registrás total o parcialmente con motivo y autor: el stock vuelve al catálogo y la venta, sus cuotas y sus pagos quedan como historial.",
     },
     {
       pregunta: "¿Quién ve mis números?",
@@ -306,7 +306,7 @@ function preguntasComerciales(
     {
       pregunta: "¿Pueden cargarme el catálogo?",
       respuesta:
-        "Sí. Podés enviar fotos, Excel o CSV, o pedir una visita al local. Nos contás cuántos productos estimás y qué modalidad preferís; el equipo revisa el material y te cotiza a mano según cantidad y alcance. No hay un precio fijo en la app.",
+        "Sí. La carga y el armado de catálogo se cotizan aparte: se hacen de forma remota o con visita al local, según el volumen de productos y la ubicación. Podés enviar fotos, Excel o CSV; el equipo revisa el material y te cotiza a mano antes de empezar. No está incluido en el plan ni tiene un precio fijo en la app.",
     },
     {
       pregunta: "¿Cómo pido soporte o reporto una falla?",
@@ -371,104 +371,42 @@ function BotonPrincipal({
 }
 
 /**
- * La pila del mostrador: tres artefactos reales del producto (ficha de
- * catálogo, mensaje de WhatsApp con link de venta y cierre de caja) apoyados
- * uno sobre otro. Es la firma visual de la landing y reemplaza al dashboard
- * genérico. Los datos son de ejemplo y están rotulados.
+ * Imagen protagonista del hero: foto de producto del catálogo de ejemplo
+ * (sin marcas visibles ni recursos externos), acompañada por su ficha.
+ * Los datos son ficticios y están rotulados.
  */
-function PilaDelMostrador() {
+function HeroCatalogoImagen() {
   return (
-    <div className="relative mx-auto w-full max-w-full pr-3 pb-3 sm:max-w-sm">
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 translate-x-3 translate-y-3 rounded-lg border border-line bg-accent-soft/40"
-      />
-
-      <div className="relative space-y-3">
-        {/* 1. Ficha del catálogo público */}
-        <article className="surface -rotate-[1.2deg] p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="eyebrow">Catálogo público</p>
-              <p className="mt-1 truncate font-display text-h2 text-ink">
-                Conjunto de lino
-              </p>
-              <p className="text-sm text-ink-2">Ropa · CON-014</p>
-            </div>
-            <Badge stamp tone="amber" tilt className="shrink-0">
-              Oferta
-            </Badge>
-          </div>
-
-          <div className="mt-3 flex items-end justify-between gap-3 border-t border-line pt-3">
-            <div>
-              <p className="amount text-[1.6rem] text-ink">
-                {formatMoney(48_900)}
-              </p>
-              <p className="text-xs text-ink-2">
-                3 cuotas de {formatMoney(17_900)}
-              </p>
-            </div>
-            <p className="text-right text-[11px] font-semibold uppercase tracking-[0.1em] text-amber">
-              Quedan 2 días
-            </p>
-          </div>
-        </article>
-
-        {/* 2. Mensaje de WhatsApp con el link de venta */}
-        <article className="ml-5 rotate-[0.8deg] rounded-lg border border-line bg-surface-2/80 p-4 shadow-paper">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-2">
-            WhatsApp · Sofía, revendedora
-          </p>
-          <p className="mt-2 text-sm text-ink">
-            “Hola, ¿me guardás el conjunto en 3 cuotas?”
-          </p>
-          <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-accent">
-            <MessageCircle
-              aria-hidden="true"
-              className="h-3.5 w-3.5"
-              strokeWidth={1.9}
-            />
-            Link de venta con su ref, listo para cargar
-          </p>
-        </article>
-
-        {/* 3. Cierre de caja */}
-        <article className="surface rotate-[0.6deg] p-4">
-          <div className="flex items-center justify-between gap-3">
-            <p className="eyebrow">Cierre del día</p>
-            <Badge stamp tone="accent" tilt>
-              Cerrado
-            </Badge>
-          </div>
-
-          <dl className="mt-3 space-y-1.5 text-sm">
-            <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-ink-2">Cobrado</dt>
-              <dd className="tabular font-semibold text-ink">
-                {formatMoney(184_500)}
-              </dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-ink-2">Efectivo en caja</dt>
-              <dd className="tabular font-semibold text-ink">
-                {formatMoney(184_500)}
-              </dd>
-            </div>
-            <div className="flex items-baseline justify-between gap-3 border-t border-line pt-1.5">
-              <dt className="text-ink-2">Diferencia</dt>
-              <dd className="tabular font-semibold text-accent">
-                {formatMoney(0)}
-              </dd>
-            </div>
-          </dl>
-        </article>
+    <figure className="mx-auto w-full max-w-[23rem]">
+      <div className="overflow-hidden rounded-lg border border-line bg-surface">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/catalogo/ropa-1.jpg"
+          alt="Remera de algodón blanca en el catálogo de ejemplo de GADU Control"
+          width={800}
+          height={1000}
+          decoding="async"
+          className="aspect-[4/5] h-auto w-full object-cover"
+        />
       </div>
-
-      <p className="mt-4 text-center text-[11px] text-ink-2">
-        Ejemplo con datos ficticios.
+      <figcaption className="mt-3 flex items-end justify-between gap-3 border-t border-line pt-3">
+        <div className="min-w-0">
+          <p className="eyebrow">Catálogo público · ejemplo</p>
+          <p className="mt-1 truncate font-display text-h2 text-ink">
+            Remera de algodón blanca
+          </p>
+        </div>
+        <p className="shrink-0 text-right">
+          <span className="amount block text-h2 text-ink">
+            {formatMoney(24_900)}
+          </span>
+          <span className="text-[11px] text-ink-2">Oferta · 3 cuotas</span>
+        </p>
+      </figcaption>
+      <p className="mt-2 text-[11px] text-ink-2">
+        Imagen de ejemplo con datos ficticios.
       </p>
-    </div>
+    </figure>
   );
 }
 
@@ -501,6 +439,7 @@ export default async function InicioPage({
   const planes = combinarPlanes(planesNube);
   const planPro = planes.find((plan) => plan.id === "pro");
   const planPremium = planes.find((plan) => plan.id === "premium");
+  const precioPro = planPro ? precioMensualPro(contador, planPro) : null;
   const preguntas = preguntasComerciales(planes, pruebaProHabilitada);
 
   return (
@@ -576,19 +515,20 @@ export default async function InicioPage({
         {/* HERO ------------------------------------------------------------ */}
         <section
           aria-labelledby="hero-titulo"
-          className="grid gap-12 pt-8 sm:pt-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-14 lg:pt-20"
+          className="grid gap-10 pt-8 sm:gap-12 sm:pt-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-14 lg:pt-20"
         >
           <div className="motion-safe:animate-rise">
             <h1
               id="hero-titulo"
               className="max-w-3xl font-display text-display-sm text-ink text-balance sm:text-display"
             >
-              Tu boutique, de la vidriera al cierre de caja.
+              Tu negocio, del catálogo al cierre de caja.
             </h1>
             <p className="mt-5 max-w-prose text-body text-ink-2">
-              Publicá el catálogo, compartí un link de venta por WhatsApp, cobrá
-              las cuotas y cerrá la caja con tu equipo y sus comisiones. Si se
-              corta la señal, seguís.
+              Publicá tu catálogo, compartí un link de venta por WhatsApp y cobrá
+              tus cuotas. 0% comisión por venta: el cobro va directo entre vos y
+              tu cliente. No reemplaza WhatsApp: lo ordena. Si se corta la señal,
+              seguís.
             </p>
 
             <div className="mt-7 flex flex-col gap-2 sm:flex-row">
@@ -606,28 +546,36 @@ export default async function InicioPage({
               </Link>
             </div>
 
-            <p className="mt-3 text-xs text-ink-2">
-              Sin tarjeta · Sin comisión por venta · Hecho en Argentina
+            <p className="mt-3 max-w-prose text-xs text-ink-2">
+              30 productos gratis + vista previa de tu web sin tarjeta · 0%
+              comisión por venta · Cobro directo entre vos y tu cliente · Hecho
+              en Argentina.
             </p>
-
-            <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink-2">
-              {PRUEBAS_HERO.map((prueba) => (
-                <li key={prueba} className="inline-flex items-center gap-1.5">
-                  <Check
-                    aria-hidden="true"
-                    className="h-3.5 w-3.5 text-accent"
-                    strokeWidth={2}
-                  />
-                  {prueba}
-                </li>
-              ))}
-            </ul>
           </div>
 
           <div className="motion-safe:animate-rise motion-safe:[animation-delay:120ms]">
-            <PilaDelMostrador />
+            <HeroCatalogoImagen />
           </div>
         </section>
+
+        {/* PRUEBA REAL VERIFICABLE --------------------------------------- */}
+        <ul
+          aria-label="Prueba real verificable"
+          className="mt-8 grid gap-2 border-y border-ink bg-ink px-4 py-4 text-sm text-paper sm:grid-cols-3 sm:px-6"
+        >
+          {PRUEBAS_HERO.map((prueba) => (
+            <li key={prueba} className="flex items-center gap-2">
+              <Check
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0"
+                strokeWidth={2}
+              />
+              {prueba}
+            </li>
+          ))}
+        </ul>
+
+        <SelectorRubro origen={origen} />
 
         {/* ECOSISTEMA GADU ------------------------------------------------ */}
         {MARCA.turnosUrl ? (
@@ -696,6 +644,10 @@ export default async function InicioPage({
               >
                 Lo que hoy vive en tres lugares.
               </h2>
+              <p className="mt-3 max-w-md text-sm text-ink-2">
+                El costo diario de no ordenar: consultas que quedan en el chat,
+                cuotas que nadie sigue y una caja que no cuadra.
+              </p>
             </div>
 
             <div>
@@ -792,7 +744,7 @@ export default async function InicioPage({
               <p className="mt-2 max-w-prose text-sm text-ink-2">
                 Día de la Madre, Navidad, Reyes: el catálogo se arma para la
                 ocasión. Sumá ofertas relámpago de 1 a 7 días con cuenta
-                regresiva, combos y lo que tus clientas guardaron en favoritos.
+                regresiva, combos y lo que tus clientes guardaron en favoritos.
               </p>
 
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
@@ -1305,7 +1257,7 @@ export default async function InicioPage({
                 <p className="text-center text-xs text-ink-2">
                   {planPro && planPremium ? (
                     <>
-                      Pro {formatMoney(planPro.precioArs)}/mes · Premium{" "}
+                      Pro {formatMoney(precioPro ?? planPro.precioArs)}/mes · Premium{" "}
                       {formatMoney(planPremium.precioArs)}/mes
                     </>
                   ) : (
@@ -1396,6 +1348,26 @@ export default async function InicioPage({
             dólares es al tipo de cambio del día. La duración indicada en cada
             plan corresponde a un período mensual.
           </p>
+
+          <aside
+            aria-labelledby="web-base-titulo"
+            className="mt-8 border-l-2 border-ink pl-4 sm:pl-5"
+          >
+            <h3
+              id="web-base-titulo"
+              className="max-w-2xl font-display text-h2 text-ink"
+            >
+              Tu web oficial es una base configurable. La web a medida se cotiza
+              aparte.
+            </h3>
+            <p className="mt-2 max-w-3xl text-sm text-ink-2">
+              Con GADU Control publicás una landing base con tus textos, fotos,
+              colores y productos, con tu URL pública y tu QR según el plan. No
+              es una web diseñada desde cero. Si querés una web a medida —diseño
+              propio, integraciones o funciones especiales—, se cotiza aparte
+              con la agencia y no está incluida en el plan.
+            </p>
+          </aside>
         </section>
 
         {/* FAQ ------------------------------------------------------------ */}
@@ -1443,7 +1415,7 @@ export default async function InicioPage({
         >
           <div className="flex flex-col gap-5 rounded-lg border border-accent/25 bg-accent-soft/25 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div className="max-w-xl">
-              <p className="eyebrow">Servicio de carga</p>
+              <p className="eyebrow">Servicio de carga a cotizar</p>
               <h2
                 id="carga-catalogo-titulo"
                 className="mt-2 font-display text-title text-ink"
@@ -1451,9 +1423,12 @@ export default async function InicioPage({
                 ¿Preferís que lo carguemos nosotros?
               </h2>
               <p className="mt-2 text-sm text-ink-2">
-                Enviá tus fotos o tu planilla, o pedí una visita al local.
-                Revisamos cantidad y modalidad, y te pasamos una cotización
-                manual. Sin precio fijo en la app.
+                La carga y el armado de catálogo se cotizan aparte: se hacen de
+                forma remota o con visita al local, según el volumen de
+                productos y la ubicación. Podés enviar fotos, Excel o CSV; el
+                equipo revisa el material y te pasa un presupuesto antes de
+                empezar. No está incluido en el plan ni tiene un precio fijo en
+                la app.
               </p>
             </div>
             <div className="shrink-0">
@@ -1521,7 +1496,7 @@ export default async function InicioPage({
                 Probalo vos misma, sin crear cuenta.
               </h2>
               <p className="mt-2 max-w-prose text-sm text-accent-soft/90">
-                Un recorrido corto por la libreta de una boutique: cobros del
+                Un recorrido corto por la libreta de un comercio: cobros del
                 día, catálogo, equipo y cierre de caja.
               </p>
             </div>
@@ -1598,7 +1573,7 @@ export default async function InicioPage({
           </div>
           <p className="mt-4 flex flex-wrap items-center gap-x-2 text-xs text-ink-2">
             <ReceiptText aria-hidden="true" className="h-3.5 w-3.5" />
-            © {new Date().getFullYear()} GADU Control. Hecho para boutiques
+            © {new Date().getFullYear()} GADU Control. Hecho para negocios
             de verdad.
           </p>
         </footer>

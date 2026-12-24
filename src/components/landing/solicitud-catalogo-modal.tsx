@@ -94,7 +94,7 @@ export function SolicitudCatalogoModal() {
         open={abierto}
         onClose={cerrar}
         title="Carga de catálogo"
-        description="Contanos qué tenés y cómo preferís avanzar. La cotización la hacemos a mano según cantidad y alcance."
+        description="Contanos qué tenés y cómo preferís avanzar. La cotización la hacemos a mano según cantidad, modalidad y ubicación."
         size="md"
         footer={
           enviado ? (
@@ -130,14 +130,16 @@ export function SolicitudCatalogoModal() {
             <p className="font-display text-title text-ink">Solicitud recibida</p>
             <p className="text-sm text-ink-2">
               Te vamos a contactar por el email o WhatsApp que dejaste para
-              revisar el material y cotizar. No hay un precio fijo en la app.
+              revisar el material y cotizar. La carga es remota o con visita al
+              local, según volumen y ubicación. No hay un precio fijo en la app.
             </p>
           </div>
         ) : (
           <form id={FORM_ID} onSubmit={enviar} className="space-y-4">
             <div className="rounded-md border border-accent/20 bg-accent-soft/30 px-3 py-2 text-sm text-ink-2">
-              No fijamos un precio en la app. Revisamos cantidad y modalidad y
-              te pasamos una cotización manual.
+              No fijamos un precio en la app. Revisamos cantidad, modalidad y
+              ubicación —remota o con visita al local— y te pasamos una
+              cotización manual.
             </div>
 
             <fieldset className="space-y-2">

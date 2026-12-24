@@ -264,8 +264,9 @@ export function etiquetaDuracion(dias: DuracionPlan): string {
 /**
  * Los tres planes, en orden de precio ascendente.
  *
- * Tarifario vigente: USD 50 / 100 / 150 (a la referencia de $1.000).
- * Todos superan el piso comercial de USD 25 por negocio/mes.
+ * Tarifario estándar: USD 0 / 35 / 70 (a la referencia de $1.000). El cupo
+ * vigente de Pro se rige por su tramo (`precioMensualPro` / `planConTramo`).
+ * Los planes pagos superan el piso comercial de USD 25 por negocio/mes.
  */
 const PLANES_BASE: ReadonlyArray<
   Omit<PlanComercial, "periodos" | "descuentos">
