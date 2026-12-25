@@ -10,6 +10,8 @@ export interface PageHeaderProps {
   backHref?: string;
   action?: React.ReactNode;
   className?: string;
+  /** `lg` es para las pantallas principales de cuenta y ayuda. */
+  size?: "md" | "lg";
 }
 
 /**
@@ -23,6 +25,7 @@ export function PageHeader({
   backHref,
   action,
   className,
+  size = "md",
 }: PageHeaderProps) {
   return (
     <header
@@ -42,7 +45,16 @@ export function PageHeader({
           </Link>
         ) : null}
         {eyebrow ? <p className="eyebrow mb-1.5">{eyebrow}</p> : null}
-        <h1 className="font-display text-title text-ink">{title}</h1>
+        <h1
+          className={cn(
+            "font-display text-ink",
+            size === "lg"
+              ? "text-[2.3rem] font-semibold leading-[1.03] tracking-[-0.035em] sm:text-[2.9rem]"
+              : "text-title",
+          )}
+        >
+          {title}
+        </h1>
         {subtitle ? (
           <p className="mt-1.5 max-w-prose text-sm text-ink-2">{subtitle}</p>
         ) : null}

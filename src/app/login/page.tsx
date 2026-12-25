@@ -71,6 +71,9 @@ const BENEFICIOS = [
   },
 ];
 
+const TARJETA_ACCESO =
+  "rounded-[26px] border border-line bg-surface shadow-[8px_8px_0_rgb(var(--accent)/0.18)]";
+
 function LogoGoogle({ className = "h-5 w-5" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
@@ -354,45 +357,62 @@ export default function LoginPage() {
   const sesionActiva = Boolean(emailSesion) && !salidaForzada;
 
   return (
-    <div className="relative isolate space-y-8 py-6 sm:py-10">
-      {/* Fondo ambiental: le da algo al vidrio para desenfocar. Decorativo,
-          estático y sin capturar eventos (no cuesta frames al scrollear). */}
-      <div aria-hidden="true" className="ambiente-vidrio" />
+    <div className="relative isolate mx-auto w-full max-w-[1180px] pb-4 pt-2 sm:pt-4">
+      {/* Fondo editorial: arco de marca, estático y sin capturar eventos. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-24 -top-10 -z-10 hidden h-[420px] w-[420px] rounded-full border-[44px] border-accent/10 lg:block"
+      />
 
-      <header className="space-y-4">
-        <div className="flex items-center gap-3">
-          <LogoGadu alt="GADU Control" className="h-10 w-auto" />
-          <span className="font-display text-lg font-semibold text-ink">
-            GADU Control
+      <header className="border-b border-line pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/inicio"
+            className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-md px-1"
+          >
+            <LogoGadu alt="" className="h-9 w-auto" />
+            <span className="font-display text-lg font-semibold tracking-tight text-ink">
+              GADU Control
+            </span>
+          </Link>
+          <span className="inline-flex items-center gap-1.5 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-ink-3">
+            <ShieldCheck aria-hidden="true" className="h-4 w-4 text-accent" />
+            Acceso seguro con Google
           </span>
         </div>
+      </header>
 
-        <div className="max-w-2xl space-y-3">
-          <p className="eyebrow">Tu libreta de cobros</p>
-          <h1 className="font-display text-title text-ink">
-            Tu libreta, siempre con vos.
-          </h1>
-          <p className="max-w-prose text-body text-ink-2">
+      <section className="mt-9 lg:mt-14">
+        <p className="flex items-center gap-2.5 text-[0.7rem] font-bold uppercase tracking-[0.18em] text-accent">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />
+          Tu libreta de cobros
+        </p>
+        <h1 className="mt-4 max-w-[820px] font-display text-[clamp(2.8rem,5.8vw,4.9rem)] font-semibold leading-[0.94] tracking-[-0.045em] text-ink">
+          Tu libreta,{" "}
+          <span className="block text-accent">siempre con vos.</span>
+        </h1>
+        <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-end lg:gap-12">
+          <p className="max-w-[620px] text-[1.03rem] leading-[1.65] text-ink-2 sm:text-[1.12rem]">
             Para usarla, entrá con tu cuenta de Google. Es la única forma de
             acceder: así tus clientes, ventas y cobros quedan guardados en tu
             cuenta y no en el navegador de turno.
           </p>
-          <p className="text-sm">
+          <p className="text-sm text-ink-2 lg:justify-self-end">
             ¿Es tu primera vez?{" "}
             <Link
               href={registroHref}
-              className="font-semibold text-accent underline underline-offset-4"
+              className="font-bold text-accent underline decoration-accent/35 underline-offset-4 transition-colors hover:decoration-accent"
             >
               Creá tu cuenta gratis
             </Link>
           </p>
         </div>
-      </header>
+      </section>
 
       {desdeTurnos ? (
         <p
           role="status"
-          className="max-w-prose rounded-md border border-accent/30 bg-accent-soft/40 px-3 py-2 text-sm text-accent"
+          className="mt-6 max-w-prose rounded-[14px] border border-accent/25 bg-accent-soft/60 px-4 py-3 text-sm leading-relaxed text-ink-2"
         >
           {prellenadoTurnos
             ? "Llegaste desde GADU Turnos. Vamos a prellenar los datos de tu comercio para que no tengas que escribirlos de nuevo."
@@ -414,22 +434,27 @@ export default function LoginPage() {
       {salidaForzada ? (
         <p
           role="status"
-          className="max-w-prose rounded-md border border-accent/30 bg-accent-soft/40 px-3 py-2 text-sm text-accent"
+          className="mt-6 max-w-prose rounded-[14px] border border-accent/25 bg-accent-soft/60 px-4 py-3 text-sm leading-relaxed text-ink-2"
         >
           Cerraste sesión en este dispositivo. Si querés, entrá con otra cuenta
           de Google.
         </p>
       ) : null}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-start">
-        <Card tone="glass" className="order-2 lg:order-1">
-          <div className="space-y-4 p-4 md:p-5">
-            <h2 className="text-h2 text-ink">Qué te da la cuenta</h2>
+      <div className="mt-9 grid gap-6 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)] lg:items-start lg:gap-12">
+        <Card className="order-2 rounded-[24px] border-line bg-surface/80 lg:order-1">
+          <div className="space-y-5 p-5 sm:p-7">
+            <div className="flex items-center gap-3">
+              <h2 className="font-display text-[1.9rem] font-semibold leading-none tracking-[-0.025em] text-ink">
+                Qué te da la cuenta
+              </h2>
+              <span aria-hidden="true" className="h-px flex-1 bg-line" />
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               {BENEFICIOS.map(({ icon: Icono, titulo, detalle }) => (
                 <div key={titulo} className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-line bg-surface-2 text-accent">
+                  <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-accent-soft text-accent">
                     <Icono
                       className="h-4 w-4"
                       strokeWidth={1.75}
@@ -446,7 +471,7 @@ export default function LoginPage() {
 
             <hr className="rule" />
 
-            <div className="flex items-start gap-3 rounded-md border border-accent/25 bg-accent-soft/40 p-3">
+            <div className="flex items-start gap-3 rounded-[16px] border border-accent/25 bg-accent-soft/60 p-4">
               <CheckCircle2
                 className="mt-0.5 h-4 w-4 shrink-0 text-accent"
                 strokeWidth={2}
@@ -464,17 +489,19 @@ export default function LoginPage() {
           </div>
         </Card>
 
-        <div className="order-1 space-y-4 lg:order-2">
+        <div className="order-1 space-y-4 lg:sticky lg:top-6 lg:order-2">
           {!configurado ? (
-            <Card tone="glass">
-              <div className="space-y-4 p-4 md:p-5">
+            <Card className={TARJETA_ACCESO}>
+              <div className="space-y-5 p-5 sm:p-7">
                 <div className="flex items-center gap-2">
                   <AlertTriangle
                     className="h-5 w-5 text-amber"
                     strokeWidth={2}
                     aria-hidden="true"
                   />
-                  <h2 className="text-h2 text-ink">Falta configurar Supabase</h2>
+                  <h2 className="font-display text-[1.75rem] font-semibold leading-tight tracking-[-0.025em] text-ink">
+                    Falta configurar Supabase
+                  </h2>
                 </div>
 
                 <p className="text-sm text-ink-2">
@@ -499,15 +526,17 @@ export default function LoginPage() {
               </div>
             </Card>
           ) : sesionActiva ? (
-            <Card tone="glass">
-              <div className="space-y-4 p-4 md:p-5">
+            <Card className={TARJETA_ACCESO}>
+              <div className="space-y-5 p-5 sm:p-7">
                 <div className="flex items-center gap-2">
                   <CheckCircle2
                     className="h-5 w-5 text-accent"
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <h2 className="text-h2 text-ink">Ya iniciaste sesión</h2>
+                  <h2 className="font-display text-[1.75rem] font-semibold leading-tight tracking-[-0.025em] text-ink">
+                    Ya iniciaste sesión
+                  </h2>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -561,10 +590,15 @@ export default function LoginPage() {
               </div>
             </Card>
           ) : (
-            <Card tone="glass">
-              <div className="space-y-4 p-4 md:p-5">
-                <div className="space-y-1.5">
-                  <h2 className="text-h2 text-ink">Entrá con Google</h2>
+            <Card className={TARJETA_ACCESO}>
+              <div className="space-y-5 p-5 sm:p-7">
+                <div className="space-y-2">
+                  <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-accent">
+                    Acceso a tu libreta
+                  </p>
+                  <h2 className="font-display text-[2.05rem] font-semibold leading-none tracking-[-0.03em] text-ink">
+                    Entrá con Google
+                  </h2>
                   <p className="text-sm text-ink-2">
                     Sin contraseñas. Tu cuenta de Google es la llave de tu
                     libreta.
@@ -578,7 +612,7 @@ export default function LoginPage() {
                   fullWidth
                   loading={procesando}
                   onClick={iniciarConGoogle}
-                  className="gap-3 border-line-strong bg-surface text-ink shadow-card hover:border-ink-3 hover:bg-surface-2"
+                  className="gap-3 border-line-strong bg-paper text-ink hover:border-accent hover:bg-accent-soft/45"
                   iconLeft={
                     procesando ? undefined : <LogoGoogle className="h-5 w-5" />
                   }
@@ -628,7 +662,7 @@ export default function LoginPage() {
                   </div>
                 ) : null}
 
-                <div className="space-y-2">
+                <div className="space-y-3 border-t border-line pt-4">
                   <p className="flex items-start gap-2 text-sm text-ink-3">
                     <ShieldCheck
                       className="mt-0.5 h-4 w-4 shrink-0 text-accent"

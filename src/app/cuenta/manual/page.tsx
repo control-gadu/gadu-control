@@ -22,13 +22,14 @@ export const metadata: Metadata = {
  */
 export default function ManualPage() {
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[1080px] space-y-7 pb-4">
       <div className="print:hidden">
         <PageHeader
           backHref="/cuenta"
           eyebrow="Ayuda"
           title="Cómo usar la libreta"
           subtitle="Recorrido paso a paso, por perfil: qué hacer en el día a día, qué evitar y qué mirar antes de cerrar el día."
+          size="lg"
         />
       </div>
 

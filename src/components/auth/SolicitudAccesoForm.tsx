@@ -38,6 +38,9 @@ import {
 } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
+const TARJETA_FORM =
+  "rounded-[26px] border border-line bg-surface shadow-[8px_8px_0_rgb(var(--accent)/0.16)]";
+
 /**
  * Formulario previo al registro con Google (filtro de interesados).
  *
@@ -226,8 +229,8 @@ export function SolicitudAccesoForm({
 
   if (!configurado) {
     return (
-      <Card>
-        <div className="space-y-3 p-5 sm:p-6">
+      <Card className={TARJETA_FORM}>
+        <div className="space-y-4 p-5 sm:p-8">
           <h2 className="font-display text-title text-ink">
             Falta configurar Supabase
           </h2>
@@ -244,8 +247,8 @@ export function SolicitudAccesoForm({
 
   if (sesionActiva) {
     return (
-      <Card>
-        <div className="space-y-3 p-5 sm:p-6">
+      <Card className={TARJETA_FORM}>
+        <div className="space-y-4 p-5 sm:p-8">
           <h2 className="font-display text-title text-ink">
             Ya iniciaste sesión
           </h2>
@@ -273,16 +276,21 @@ export function SolicitudAccesoForm({
   }
 
   return (
-    <Card>
+    <Card className={TARJETA_FORM}>
       <form
         ref={formRef}
         noValidate
         onSubmit={enviar}
         aria-busy={enviando || undefined}
-        className="space-y-5 p-5 sm:p-6"
+        className="space-y-6 p-5 sm:p-8"
       >
-        <header className="space-y-1.5">
-          <h2 className="font-display text-title text-ink">Tus datos</h2>
+        <header className="space-y-2">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-accent">
+            Contanos lo básico
+          </p>
+          <h2 className="font-display text-[2.15rem] font-semibold leading-none tracking-[-0.03em] text-ink">
+            Tus datos
+          </h2>
           <p className="text-sm text-ink-2">
             Cinco datos para preparar tu cuenta y entender tu negocio antes de
             entrar con Google.
@@ -478,7 +486,7 @@ export function SolicitudAccesoForm({
                   onClick={() => alternarTrabajo(trabajo.id)}
                   disabled={enviando}
                   className={cn(
-                    "focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-3 text-sm font-semibold transition-colors duration-[var(--dur)] ease-paper",
+                    "focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-sm font-semibold transition-colors duration-[var(--dur)] ease-paper",
                     activo
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink",
@@ -503,7 +511,7 @@ export function SolicitudAccesoForm({
           ) : null}
         </div>
 
-        <div className="rounded-md border border-line bg-surface-2/40 p-3.5">
+        <div className="rounded-[16px] border border-line bg-paper p-4">
           <label
             htmlFor="solicitud-acepta"
             className="flex cursor-pointer items-start gap-3 text-sm text-ink-2"

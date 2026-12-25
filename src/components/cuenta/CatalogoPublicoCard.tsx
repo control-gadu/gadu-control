@@ -130,24 +130,33 @@ export function CatalogoPublicoCard() {
   };
 
   return (
-    <Card>
-      <div className="space-y-4 p-4 md:p-5">
+    <Card className="rounded-[22px] border-line bg-surface">
+      <div className="space-y-5 p-5 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Store className="h-5 w-5 text-accent" aria-hidden="true" />
-            <h2 className="text-h2 text-ink">Catálogo público</h2>
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-accent-soft text-accent">
+              <Store className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-accent">
+                Vitrina online
+              </p>
+              <h2 className="mt-1 font-display text-[1.65rem] font-semibold leading-tight tracking-[-0.025em] text-ink">
+                Catálogo público
+              </h2>
+            </div>
           </div>
           <Badge tone={vista.habilitado ? "accent" : "neutral"}>
             {vista.habilitado ? "Activo" : "Sin link"}
           </Badge>
         </div>
 
-        <p className="text-sm text-ink-2">
+        <p className="text-sm leading-relaxed text-ink-2">
           Un link para mandar por WhatsApp; tus clientas lo ven sin cuenta.
         </p>
 
         {ruta ? (
-          <div className="flex items-center gap-2 rounded-md border border-line bg-surface-2/60 px-3 py-2">
+          <div className="flex items-center gap-2 rounded-[14px] border border-line bg-paper/70 px-3.5 py-2.5">
             <Link2
               className="h-4 w-4 shrink-0 text-accent"
               strokeWidth={1.75}

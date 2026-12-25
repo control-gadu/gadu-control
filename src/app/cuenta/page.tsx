@@ -183,47 +183,62 @@ export default function CuentaPage() {
   }, [toast]);
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-[1100px] space-y-6 pb-4">
       <PageHeader
         backHref="/"
         eyebrow="Cuenta"
         title="Tu cuenta de Google"
         subtitle="La libreta está vinculada a esta cuenta. Con ella se respaldan los datos y se abren en otros equipos."
+        size="lg"
       />
 
-      <Card>
-        <div className="space-y-4 p-4 md:p-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="accent">
-              <BadgeCheck className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-              Sesión de Google
-            </Badge>
-            {sync.online ? (
-              <Badge tone="accent">Con conexión</Badge>
-            ) : (
-              <Badge tone="neutral">Sin conexión</Badge>
-            )}
+      <Card className="relative overflow-hidden rounded-[24px] border-line bg-surface shadow-[0_18px_45px_-34px_rgb(var(--ink)/0.5)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full border-[28px] border-accent/10"
+        />
+        <div className="relative space-y-5 p-5 md:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex min-w-0 items-start gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] bg-accent-soft text-accent">
+                <Mail className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-accent">
+                  Cuenta vinculada
+                </p>
+                <p className="mt-1.5 break-words font-display text-[1.7rem] font-semibold leading-[1.05] tracking-[-0.025em] text-ink">
+                  {email ?? "Cargando tu cuenta…"}
+                </p>
+                {nombre ? (
+                  <p className="mt-1 text-sm text-ink-2">Hola, {nombre}.</p>
+                ) : null}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone="accent">
+                <BadgeCheck className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                Sesión de Google
+              </Badge>
+              {sync.online ? (
+                <Badge tone="accent">Con conexión</Badge>
+              ) : (
+                <Badge tone="neutral">Sin conexión</Badge>
+              )}
+            </div>
           </div>
 
-          <div className="space-y-2">
-            <p className="flex items-center gap-2 break-words text-body font-semibold text-ink">
-              <Mail className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-              {email ?? "Cargando tu cuenta…"}
+          <div className="rounded-[14px] border border-line bg-paper/70 px-3.5 py-3">
+            <p className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-2">
+              <ShieldCheck
+                className="mt-0.5 h-4 w-4 shrink-0 text-accent"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              Los datos de esta libreta son solo de esta cuenta. Si te equivocaste de
+              cuenta, cerrá sesión y volvé a entrar con la correcta.
             </p>
-            {nombre ? (
-              <p className="text-sm text-ink-2">Hola, {nombre}.</p>
-            ) : null}
           </div>
-
-          <p className="flex items-start gap-2 rounded-md border border-line bg-surface-2/60 px-3 py-2 text-sm text-ink-2">
-            <ShieldCheck
-              className="mt-0.5 h-4 w-4 shrink-0 text-accent"
-              strokeWidth={1.75}
-              aria-hidden="true"
-            />
-            Los datos de esta libreta son solo de esta cuenta. Si te equivocaste de
-            cuenta, cerrá sesión y volvé a entrar con la correcta.
-          </p>
 
           <div className="flex flex-wrap gap-2">
             <Button
@@ -254,15 +269,20 @@ export default function CuentaPage() {
 
       <Link
         href="/cuenta/manual"
-        className="focus-ring block rounded-lg border border-line bg-surface p-4 md:p-5 transition-colors hover:bg-surface-2/70 hover:border-accent/40"
+        className="focus-ring group block rounded-[22px] border border-line bg-surface p-5 transition-colors hover:border-accent/40 hover:bg-surface-2/70 md:p-6"
       >
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
+        <div className="flex items-start gap-4">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-accent-soft text-accent">
             <BookOpen className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 className="text-h2 text-ink">Manual operativo</h2>
-            <p className="mt-1 text-sm text-ink-2">
+            <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-accent">
+              Guía práctica
+            </p>
+            <h2 className="mt-1 font-display text-[1.65rem] font-semibold leading-tight tracking-[-0.025em] text-ink">
+              Manual operativo
+            </h2>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-2">
               Qué hacer, qué evitar y atajos para cada rol. Con filtros por tema, perfil y búsqueda.
             </p>
           </div>

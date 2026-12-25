@@ -119,11 +119,18 @@ export function ManualOperativo() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Controles: no se imprimen. */}
-      <div className="space-y-3 print:hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="eyebrow">Filtrar el manual</p>
+      <div className="space-y-4 rounded-[24px] border border-line bg-surface p-4 shadow-paper print:hidden sm:p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-accent">
+              Tu guía de bolsillo
+            </p>
+            <h2 className="mt-1 font-display text-[1.65rem] font-semibold leading-tight tracking-[-0.025em] text-ink">
+              Encontrá lo que necesitás
+            </h2>
+          </div>
           <button
             type="button"
             onClick={imprimir}
@@ -201,7 +208,7 @@ export function ManualOperativo() {
             onChange={(evento) => setBusqueda(evento.target.value)}
             placeholder="Buscar: sincronizar, candado, SKU, devolución…"
             aria-label="Buscar en el manual"
-            className="focus-ring w-full rounded-md border border-line bg-surface py-2.5 pl-10 pr-10 text-sm text-ink placeholder:text-ink-3"
+            className="focus-ring w-full appearance-none rounded-[14px] border border-line bg-paper py-3 pl-10 pr-10 text-sm text-ink placeholder:text-ink-3 [&::-webkit-search-cancel-button]:hidden"
           />
           {busqueda ? (
             <button
@@ -304,7 +311,7 @@ export function ManualOperativo() {
       )}
 
       {/* Pie: sirve en pantalla y en papel. */}
-      <div className="rounded-md border border-line/60 bg-surface-2/40 p-4 text-center">
+      <div className="rounded-[20px] border border-line bg-surface p-5 text-center">
         <BookOpen
           aria-hidden="true"
           className="mx-auto h-5 w-5 text-ink-3 print:hidden"
