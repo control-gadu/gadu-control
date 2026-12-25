@@ -196,48 +196,52 @@ export default function VentasPage() {
   );
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="mx-auto max-w-[1120px] space-y-6 pb-8">
       <PageHeader
         eyebrow="Créditos"
         title="Ventas a crédito"
         subtitle="Cada venta con su plan de cuotas y el saldo que queda por cobrar."
         action={acciones}
+        size="lg"
       />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Segmented
-          value={filtro}
-          onChange={(valor) => setFiltro(valor as Filtro)}
-          options={SEGMENTOS.map((segmento) => ({
-            ...segmento,
-            count: conteos[segmento.value],
-          }))}
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          {esAdmin ? (
-            <select
-              value={vendedorFiltro}
-              onChange={(evento) => setVendedorFiltro(evento.target.value)}
-              aria-label="Filtrar ventas por vendedor"
-              className="focus-ring min-h-[44px] rounded-md border border-line bg-surface px-3 text-sm text-ink"
-            >
-              <option value="todos">Todas las ventas</option>
-              <option value="mios">Mis ventas</option>
-              {equipo
-                .filter((miembro) => miembro.usuarioId !== acceso?.userId)
-                .map((miembro) => (
-                  <option key={miembro.usuarioId} value={miembro.usuarioId}>
-                    Ventas de {miembro.nombre?.trim() || miembro.email || "vendedora"}
-                  </option>
-                ))}
-            </select>
-          ) : null}
-          {isLoading ? null : (
-          <p className="text-sm text-ink-3 tabular">
-            {conteos.todas}{" "}
-            {conteos.todas === 1 ? "crédito registrado" : "créditos registrados"}
-          </p>
-          )}
+      <div className="rounded-[22px] border border-line bg-surface p-3 shadow-paper sm:p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Segmented
+            value={filtro}
+            onChange={(valor) => setFiltro(valor as Filtro)}
+            className="flex-wrap overflow-x-visible sm:flex-nowrap sm:overflow-x-auto"
+            options={SEGMENTOS.map((segmento) => ({
+              ...segmento,
+              count: conteos[segmento.value],
+            }))}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            {esAdmin ? (
+              <select
+                value={vendedorFiltro}
+                onChange={(evento) => setVendedorFiltro(evento.target.value)}
+                aria-label="Filtrar ventas por vendedor"
+                className="focus-ring min-h-[44px] rounded-full border border-line bg-paper px-3.5 text-sm text-ink"
+              >
+                <option value="todos">Todas las ventas</option>
+                <option value="mios">Mis ventas</option>
+                {equipo
+                  .filter((miembro) => miembro.usuarioId !== acceso?.userId)
+                  .map((miembro) => (
+                    <option key={miembro.usuarioId} value={miembro.usuarioId}>
+                      Ventas de {miembro.nombre?.trim() || miembro.email || "vendedora"}
+                    </option>
+                  ))}
+              </select>
+            ) : null}
+            {isLoading ? null : (
+            <p className="text-sm text-ink-3 tabular">
+              {conteos.todas}{" "}
+              {conteos.todas === 1 ? "crédito registrado" : "créditos registrados"}
+            </p>
+            )}
+          </div>
         </div>
       </div>
 
@@ -274,7 +278,7 @@ export default function VentasPage() {
       ) : (
         <>
           {/* Móvil: renglones de libreta */}
-          <ul className="surface overflow-hidden lg:hidden">
+          <ul className="surface overflow-hidden rounded-[22px] lg:hidden">
             {filtradas.map((fila) => (
               <li key={fila.venta.id} className="ledger-row">
                 <Link
@@ -343,10 +347,10 @@ export default function VentasPage() {
           </ul>
 
           {/* Escritorio: tabla */}
-          <div className="surface hidden overflow-hidden lg:block">
+          <div className="surface hidden overflow-hidden rounded-[22px] lg:block">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-line">
+                <tr className="border-b border-line bg-paper/60">
                   <th className="eyebrow px-5 py-3 font-semibold" scope="col">
                     Cliente
                   </th>
@@ -463,4 +467,3 @@ export default function VentasPage() {
     </div>
   );
 }
-

@@ -147,7 +147,7 @@ export default function ClientesPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-[1120px] space-y-6 pb-8">
       <PageHeader
         eyebrow="Libreta"
         title="Clientes"
@@ -168,62 +168,65 @@ export default function ClientesPage() {
             Nuevo cliente
           </Button>
         }
+        size="lg"
       />
 
       {soloPropios ? (
-        <p className="rounded-md border border-line bg-surface-2/50 px-3 py-2 text-sm text-ink-2">
+        <p className="rounded-[14px] border border-accent/20 bg-accent-soft/50 px-4 py-3 text-sm leading-relaxed text-ink-2">
           Solo ves los clientes que cargaste vos. Los de la dueña y los de otras
           vendedoras no aparecen en tu libreta.
         </p>
       ) : null}
 
-      <div className="relative">
-        <label htmlFor="buscar-cliente" className="sr-only">
-          Buscar cliente por nombre, teléfono o dirección
-        </label>
-        <Search
-          className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-3"
-          strokeWidth={1.75}
-          aria-hidden="true"
-        />
-        <Input
-          id="buscar-cliente"
-          type="search"
-          inputMode="search"
-          placeholder="Buscar por nombre, teléfono o dirección"
-          value={busqueda}
-          maxLength={80}
-          onChange={(event) => setBusqueda(event.target.value)}
-          className="min-h-11 pl-11"
-        />
-      </div>
+      <div className="space-y-3 rounded-[22px] border border-line bg-surface p-3 shadow-paper sm:p-4">
+        <div className="relative">
+          <label htmlFor="buscar-cliente" className="sr-only">
+            Buscar cliente por nombre, teléfono o dirección
+          </label>
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-3"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <Input
+            id="buscar-cliente"
+            type="search"
+            inputMode="search"
+            placeholder="Buscar por nombre, teléfono o dirección"
+            value={busqueda}
+            maxLength={80}
+            onChange={(event) => setBusqueda(event.target.value)}
+            className="min-h-11 rounded-[14px] bg-paper pl-11"
+          />
+        </div>
 
-      <div className="space-y-3">
-        <Segmented
-          value={filtro}
-          onChange={(valor) => setFiltro(valor as Filtro)}
-          options={[
-            { value: "todas", label: "Todas" },
-            { value: "con-deuda", label: "Con deuda" },
-            { value: "vencidas", label: "Vencidas" },
-          ]}
-        />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Segmented
+            value={filtro}
+            onChange={(valor) => setFiltro(valor as Filtro)}
+            options={[
+              { value: "todas", label: "Todas" },
+              { value: "con-deuda", label: "Con deuda" },
+              { value: "vencidas", label: "Vencidas" },
+            ]}
+          />
 
-        {!isLoading ? (
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <p className="text-sm text-ink-3">
-              {visibles.length === 1
-                ? "1 cliente"
-                : `${visibles.length} clientes`}
-              {busqueda.trim() ? ` para “${busqueda.trim()}”` : ""}
-            </p>
-            {deudaVisible > 0 ? (
-              <p className="tabular text-sm text-ink-2">
-                {formatMoney(deudaVisible)} por cobrar
+          {!isLoading ? (
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 sm:justify-end">
+              <p className="text-sm text-ink-3">
+                {visibles.length === 1
+                  ? "1 cliente"
+                  : `${visibles.length} clientes`}
+                {busqueda.trim() ? ` para “${busqueda.trim()}”` : ""}
               </p>
-            ) : null}
-          </div>
-        ) : null}
+              {deudaVisible > 0 ? (
+                <p className="tabular text-sm font-semibold text-ink-2">
+                  {formatMoney(deudaVisible)} por cobrar
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </div>
 
       {isLoading ? (
@@ -247,14 +250,14 @@ export default function ClientesPage() {
       ) : (
         <>
           {/* Móvil: renglones de libreta */}
-          <ul className="surface overflow-hidden lg:hidden">
+          <ul className="surface overflow-hidden rounded-[22px] lg:hidden">
             {visibles.map((cliente) => (
               <FilaCliente key={cliente.id} cliente={cliente} />
             ))}
           </ul>
 
           {/* Escritorio: tabla ordenada */}
-          <div className="surface hidden overflow-hidden lg:block">
+          <div className="surface hidden overflow-hidden rounded-[22px] lg:block">
             <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-line bg-surface-2/50">
