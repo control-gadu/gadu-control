@@ -93,7 +93,7 @@ test("F-171: los tres consumidores comparten el parser puro de estado", () => {
   assert.match(pruebaNube, /habilitada: estado\.disponible/);
 });
 
-test("F-05: el copy comercial contrasta prueba 100, Pro pago 300 y retorno a 30", () => {
+test("F-05: el copy de suscripción contrasta prueba 100, Pro pago 300 y retorno a 30; /inicio no promete la prueba", () => {
   assert.match(planPro, /export const LIMITE_PRODUCTOS_PRUEBA_PRO = 100;/);
   assert.match(
     planPro,
@@ -112,9 +112,10 @@ test("F-05: el copy comercial contrasta prueba 100, Pro pago 300 y retorno a 30"
   assert.match(trial, /hasta 100 productos/);
   assert.match(trial, /Pro pago tiene 300 productos/);
   assert.match(trial, /vuelve\s+a Freemium permanente con 30|volvés a Freemium con 30/);
-  assert.match(inicio, /hasta 100 productos/);
-  assert.match(inicio, /60 cupos Pro pagos/);
-  assert.match(inicio, /Plan Pro pago tiene 300/);
+  assert.doesNotMatch(
+    inicio,
+    /prueba Pro|prueba opt-in|hasta 100 productos|60 cupos Pro pagos|Plan Pro pago tiene 300/i,
+  );
   assert.match(terminos, /60 cupos Pro pagos/);
   assert.match(terminos, /hasta 100 productos/);
   assert.match(terminos, /Plan Pro pago admite 300/);

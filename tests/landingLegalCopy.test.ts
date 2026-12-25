@@ -19,23 +19,41 @@ const privacidad = leer("src/app/privacidad/page.tsx");
 const cookies = leer("src/app/cookies/page.tsx");
 const aviso = leer("src/app/aviso-legal/page.tsx");
 
-test("la landing muestra seguridad, soporte y prueba Pro sin métricas inventadas", () => {
+test("la landing muestra seguridad y soporte sin métricas inventadas ni prueba Pro", () => {
   assert.match(inicio, /id="seguridad"/);
   assert.match(inicio, /segundo factor/i);
   assert.match(inicio, /soporte auditado/i);
-  assert.match(inicio, /prueba opt-in de 15 días/);
   assert.match(inicio, /landing se ve en vista previa/);
+  assert.doesNotMatch(inicio, /prueba Pro|prueba opt-in|15 días/i);
   assert.doesNotMatch(inicio, /testimonio|clientas felices|\+\s*\d+\s*negocios/i);
 });
 
-test("la landing explica las reglas reales de la prueba Pro y su disponibilidad", () => {
-  assert.match(inicio, /hasta 100 productos/);
-  assert.match(inicio, /una sola vez por negocio/);
-  assert.match(inicio, /no aplica a cuentas Founder ni a beneficios anuales/);
-  assert.match(inicio, /según disponibilidad/);
-  assert.match(inicio, /Al vencer volvés a Freemium/);
-  assert.match(inicio, /landing se despublica conservando tus datos/);
-  assert.match(inicio, /quedan pausados sin borrarse/);
+test("la landing responde las cuatro objeciones clave con reglas verificadas", () => {
+  // Celular/offline: app abierta, sesión vigente, 7 días y límites reales.
+  assert.match(inicio, /hasta 7 días/);
+  assert.match(inicio, /con la app ya abierta y la sesión local vigente/);
+  assert.match(inicio, /Planes, soporte, administración y catálogo público necesitan internet/);
+  assert.match(inicio, /IndexedDB no está cifrada/i);
+
+  // WhatsApp ordena la conversación; no la reemplaza ni la lee por vos.
+  assert.match(inicio, /¿GADU reemplaza mi WhatsApp\?/);
+  assert.match(inicio, /No\. GADU no lee tus mensajes ni responde por vos\./);
+  assert.match(inicio, /No reemplaza WhatsApp: lo ordena\./);
+
+  // Baja/pausa: sin prometer una pausa autogestionada ni inventar reglas.
+  assert.match(inicio, /¿Qué pasa si no renuevo, bajo o pauso\?/);
+  assert.match(inicio, /No hay una pausa autogestionada/);
+  assert.match(inicio, /el plan vence/);
+  assert.match(inicio, /la landing se despublica/);
+  assert.match(inicio, /productos por encima del tope de Freemium se pausan sin borrarse/);
+  assert.match(inicio, /Bajar de Premium a Pro no se hace desde el pago/);
+
+  // Carga de catálogo: servicio opcional, a cotizar y fuera del plan.
+  assert.match(inicio, /¿Pueden cargarme el catálogo\?/);
+  assert.match(inicio, /se cotizan aparte/);
+  assert.match(inicio, /No está incluido en el plan ni tiene un precio fijo en la app/);
+  assert.match(inicio, /id="carga-catalogo"/);
+  assert.match(inicio, /¿Preferís que lo carguemos nosotros\?/);
 });
 
 test("la demo lee planes vigentes y tiene salida legal", () => {

@@ -2,21 +2,19 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, LayoutDashboard } from "lucide-react";
+import { LayoutDashboard } from "lucide-react";
 
-import { buttonVariants } from "@/components/ui/button";
 import {
   getSupabaseSessionConTiempo,
   isSupabaseConfigured,
 } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
 
 /**
  * Accesos del header de `/inicio` según la sesión.
  *
  * La landing es pública y no monta AuthGate. Esta pieza consulta la sesión
- * después del render para no bloquear la página ni los videos, y cambia los
- * CTAs sin sacar a nadie de la landing.
+ * después del render para no bloquear la página y cambia los CTAs sin sacar
+ * a nadie de la landing.
  */
 export function InicioAcceso({
   loginHref,
@@ -51,20 +49,16 @@ export function InicioAcceso({
       <>
         <Link
           href={suscripcionHref}
-          className="focus-ring inline-flex min-h-[44px] items-center rounded-md px-2.5 text-sm font-semibold text-ink-2 hover:text-ink sm:px-3"
+          className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-bold text-[#43564d] hover:text-[#10251e] sm:inline-flex"
         >
           Mi suscripción
         </Link>
         <Link
           href="/"
-          className={cn(
-            buttonVariants({ variant: "primary", size: "sm" }),
-            "gap-1.5",
-          )}
+          className="focus-ring inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#d8f36a] px-4 py-2 text-sm font-extrabold text-[#10251e] shadow-[0_5px_0_rgba(0,0,0,0.13)] transition hover:-translate-y-0.5 motion-reduce:transition-none"
         >
           <LayoutDashboard aria-hidden="true" className="h-4 w-4" />
           Volver al panel
-          <ArrowRight aria-hidden="true" className="h-4 w-4" />
         </Link>
       </>
     );
@@ -74,15 +68,16 @@ export function InicioAcceso({
     <>
       <Link
         href={loginHref}
-        className="focus-ring inline-flex min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-ink-2 hover:text-ink"
+        className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-bold text-[#43564d] hover:text-[#10251e] sm:inline-flex"
       >
         Iniciar sesión
       </Link>
       <Link
         href={registroHref}
-        className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-accent underline-offset-4 hover:underline sm:inline-flex"
+        aria-label="Crear cuenta"
+        className="focus-ring inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[#d8f36a] px-3 py-2 text-[12px] font-extrabold text-[#10251e] shadow-[0_5px_0_rgba(0,0,0,0.13)] transition hover:-translate-y-0.5 motion-reduce:transition-none sm:px-5 sm:text-sm"
       >
-        Crear cuenta
+        Empezar gratis <span aria-hidden="true">↗</span>
       </Link>
     </>
   );

@@ -9,7 +9,7 @@ const leer = (ruta: string) =>
  * L1: coherencia de la landing, demo, planes, preview/publicación y legales.
  */
 
-test("/inicio explica seguridad, soporte y límites reales", () => {
+test("/inicio explica seguridad y soporte sin ofrecer la prueba Pro retirada", () => {
   const inicio = leer("src/app/inicio/page.tsx");
 
   assert.match(inicio, /id="seguridad"/);
@@ -19,20 +19,16 @@ test("/inicio explica seguridad, soporte y límites reales", () => {
   assert.match(inicio, /Registro de\s+Accesos/);
   assert.match(inicio, /IndexedDB no está cifrada/i);
   assert.match(inicio, /Bóveda/);
-  assert.match(inicio, /prueba Pro/i);
+  assert.doesNotMatch(inicio, /prueba Pro|prueba opt-in|15 días/i);
   assert.match(inicio, /Founder/i);
 });
 
-test("la oferta de prueba Pro depende del flag global y muestra la entrada gratuita base", () => {
+test("la oferta visible es la entrada gratuita base, sin promesa de prueba Pro", () => {
   const inicio = leer("src/app/inicio/page.tsx");
 
-  assert.match(inicio, /cargarPruebaProHabilitada/);
-  assert.match(inicio, /preguntasComerciales\(planes, pruebaProHabilitada\)/);
-  assert.match(inicio, /\{pruebaProHabilitada \? \(/);
-  assert.match(inicio, /La prueba Pro de 15 días no está disponible por ahora/);
   assert.doesNotMatch(
     inicio,
-    /¿Querés probar Pro\? La prueba opt-in de 15 días no cambia tu plan/,
+    /cargarPruebaProHabilitada|pruebaProHabilitada|prueba Pro|prueba opt-in|15 días/i,
   );
   assert.match(inicio, /catálogo gratuito base de hasta 30 productos/);
   assert.match(inicio, /vista previa privada/);

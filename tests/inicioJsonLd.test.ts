@@ -66,7 +66,7 @@ test("/inicio publica FAQPage generado desde preguntasComerciales", () => {
   );
   assert.match(
     inicio,
-    /const preguntas = preguntasComerciales\(planes, pruebaProHabilitada\);/,
+    /const preguntas = preguntasComerciales\(planes\);/,
   );
   assert.match(
     inicio,

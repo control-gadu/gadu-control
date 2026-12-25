@@ -32,5 +32,4 @@ test("con ?origen=turnos arranca en servicios y no reescribe la URL", () => {
 test("/inicio ya no interrumpe el camino con el selector de rubro", () => {
   assert.doesNotMatch(inicio, /<SelectorRubro/);
   assert.doesNotMatch(inicio, /components\/landing\/selector-rubro/);
-  assert.match(inicio, /<PlanesLanding[\s\S]*origen=\{origen\}/);
 });

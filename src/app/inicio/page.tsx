@@ -1,39 +1,23 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  CalendarCheck,
-  Check,
-  ChevronDown,
-  Home,
-  LockKeyhole,
-  Package,
-  ReceiptText,
-  RotateCcw,
-  ShieldCheck,
-  Users,
-} from "lucide-react";
+import { DM_Sans, Manrope } from "next/font/google";
+import { Check, Sparkles } from "lucide-react";
 
 import { LogoGadu } from "@/components/layout/logo-gadu";
-import { BuscadorPlan } from "@/components/landing/buscador-plan";
+import { DemoPagoInicio } from "@/components/landing/demo-pago-inicio";
 import { InicioAcceso } from "@/components/landing/inicio-acceso";
-import { ModoOffline } from "@/components/landing/modo-offline";
-import { MostradorVivo } from "@/components/landing/mostrador-vivo";
-import { PlanesLanding } from "@/components/landing/planes-landing";
+import { MenuMovilInicio } from "@/components/landing/menu-movil-inicio";
 import { SolicitudCatalogoModal } from "@/components/landing/solicitud-catalogo-modal";
-import { VideoYouTubeTabs } from "@/components/contenido/video-youtube-tabs";
-import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import { destinoDeIngreso } from "@/lib/authRoutes";
+import { cargarContadorPro } from "@/lib/contadorProServidor";
+import { DEMO_CAJA, DEMO_PRODUCTOS, DEMO_VENTAS } from "@/lib/demoData";
 import { formatMoney } from "@/lib/format";
 import { crearFaqJsonLd, serializarJsonLd } from "@/lib/inicioJsonLd";
 import { cargarPlanesLanding, cargarVideosLanding } from "@/lib/landingCache";
-import { cargarContadorPro } from "@/lib/contadorProServidor";
-import { cargarPruebaProHabilitada } from "@/lib/pruebaProGlobalServidor";
 import { MARCA, urlPublica } from "@/lib/marca";
-import { combinarPlanes, type PlanComercial } from "@/lib/planesComerciales";
 import { precioMensualPro } from "@/lib/planProLanding";
+import { combinarPlanes, type PlanComercial } from "@/lib/planesComerciales";
 import { normalizarCodigoReferidoNegocio } from "@/lib/referidoNegocio";
 import {
   etiquetaOrigen,
@@ -44,28 +28,34 @@ import {
 } from "@/lib/turnosContexto";
 import { cn } from "@/lib/utils";
 
-/**
- * Landing pública de GADU Control.
- *
- * Tesis: no es un anotador, es el mostrador completo del comercio en una PWA
- * que publica, comparte, cobra y cierra caja. La página recorre ese circuito en
- * orden (catálogo → link de venta → cobro → comisión → cierre) en vez de listar
- * features sueltas.
- *
- * Los precios salen de `planesComerciales` (fuente única) y se formatean con
- * `formatMoney`; no se escriben montos a mano. La estética es la del sistema
- * "Libreta": papel, tinta, un solo acento y sellos de estado.
- */
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-manrope",
+  display: "swap",
+});
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-dm-sans",
+  display: "swap",
+});
+
+const TEMA_INICIO = {
+  "--font-display": "var(--font-manrope)",
+  "--font-sans": "var(--font-dm-sans)",
+} as CSSProperties;
 
 export const metadata: Metadata = {
-  title: "GADU Control — PWA de ventas y cobros para comercios",
+  title: "GADU Control | Vendé, cobrá y controlá tu negocio",
   description:
-    "Catálogo vivo con ofertas relámpago, link de venta por WhatsApp, cuotas, comisiones, stock en consignación, devoluciones con reposición y cierre de caja con Bóveda. Aislamiento por negocio, superadmin con segundo factor y soporte auditado. Empezá gratis con el Plan Freemium.",
+    "Ordená tus ventas, cuotas, stock y caja desde el celular. Catálogo con link y QR, 0% de comisión por venta y plan gratis para empezar.",
   alternates: { canonical: "/inicio" },
   openGraph: {
-    title: "GADU Control — PWA de ventas y cobros para comercios",
+    title: "GADU Control | Vendé, cobrá y controlá tu negocio",
     description:
-      "Publicá, compartí, cobrá y cerrá caja desde el celular. Catálogo vivo, stock en consignación, devoluciones con reposición, Bóveda y soporte auditado. Empezá gratis con el Plan Freemium.",
+      "Publicá, compartí, cobrá y cerrá caja desde el celular. Catálogo vivo, cuotas, stock en consignación, Bóveda y soporte auditado. Empezá gratis con el Plan Freemium.",
     type: "website",
     siteName: "GADU Control",
     locale: "es_AR",
@@ -75,174 +65,176 @@ export const metadata: Metadata = {
         type: "image/jpeg",
         width: 1200,
         height: 630,
-        alt: "GADU Control — PWA de ventas y cobros para comercios",
+        alt: "GADU Control — vendé, cobrá y controlá tu negocio",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "GADU Control — PWA de ventas y cobros para comercios",
+    title: "GADU Control | Vendé, cobrá y controlá tu negocio",
     description:
-      "Catálogo vivo, link de venta por WhatsApp, cuotas, comisiones, stock en consignación, devoluciones y soporte auditado. Empezá gratis con el Plan Freemium.",
+      "Catálogo vivo, cuotas, stock en consignación, cierre de caja y soporte auditado. Empezá gratis con el Plan Freemium.",
     images: [urlPublica(MARCA.logoCompartir)],
   },
 };
 
 /**
- * Los precios y el video se leen en cada request: si Superadmin cambia un plan
+ * Los planes y el video se leen en cada request: si Superadmin cambia un plan
  * o el video, la próxima visita ya lo ve. Sin caché estática de la landing.
  */
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
-/* -------------------------------------------------------------------------- */
-/* Datos de la página                                                        */
-/* -------------------------------------------------------------------------- */
-
-const PRUEBAS_HERO = [
-  "Bóveda con PIN",
-  "Roles por negocio",
-  "Soporte auditado de 15 min",
-] as const;
-
-const ESCENAS_DIA = [
-  {
-    hora: "09:20",
-    dicho: "“¿Cuánto debo este mes?”",
-    antes: "La cuota está en el cuaderno que quedó en el local.",
-    cambia: "la ficha del cliente muestra fecha y saldo.",
-  },
-  {
-    hora: "12:10",
-    dicho: "“¿Te queda stock?”",
-    antes: "La respuesta está entre el depósito y el chat.",
-    cambia: "el stock y la tenencia por revendedora quedan en el mismo lugar.",
-  },
-  {
-    hora: "17:30",
-    dicho: "“¿Dónde quedó esa venta?”",
-    antes: "El mensaje está; el detalle del pago no.",
-    cambia: "la venta, las cuotas, los pagos y las devoluciones quedan en su ficha.",
-  },
-  {
-    hora: "20:10",
-    dicho: "“El número no da.”",
-    antes: "Sumás efectivo, transferencias y gastos, y no coincide.",
-    cambia: "el cierre del día queda con diferencia, historial y una Bóveda bajo PIN.",
-  },
-] as const;
-
-const ACTOS = [
+const DOLORES = [
   {
     numero: "01",
-    verbo: "Vendé.",
-    titulo: "Tu catálogo, tu link y tu cliente.",
+    titulo: "¿Quién debe y cuánto?",
     texto:
-      "Cargá fotos, precios y cuotas. Compartí tu link por WhatsApp: tu cliente arma la consulta y la venta queda a nombre de quien la trajo.",
-    etiquetas: ["Catálogo con ofertas", "Link y QR", "Cuotas y combos"],
-    imagen: "/inicio/capturas/demo-catalogo-390x520.png",
-    alt: "Pantalla de la demo de GADU Control con el catálogo vivo y una oferta de ejemplo",
-    pie: "Catálogo vivo",
+      "Cuaderno de cuotas, hojas sueltas y mensajes que no encontrás cuando los necesitás.",
   },
   {
     numero: "02",
-    verbo: "Cobrá.",
-    titulo: "Cada cuota, cada pago, en su ficha.",
+    titulo: "¿Dónde está la mercadería?",
     texto:
-      "Registrá cuotas, pagos y recibos. Todo queda en la ficha del cliente, listo para mandar por WhatsApp.",
-    etiquetas: ["Cuotas", "Pagos y recibos", "Devoluciones"],
-    imagen: "/inicio/capturas/demo-ventas-390x520.png",
-    alt: "Pantalla de Ventas de la demo de GADU Control con totales y tabla de ejemplo",
-    pie: "Ventas y cuotas",
+      "El catálogo perdido en WhatsApp y el stock repartido entre el local, el depósito y quienes revenden.",
   },
   {
     numero: "03",
-    verbo: "Cerrá la caja.",
-    titulo: "Tu stock en orden y el día sin sorpresas.",
+    titulo: "¿Por qué no cierra la caja?",
     texto:
-      "Mirá el stock en mano, registrá devoluciones y cerrá la caja con diferencia e historial. La Bóveda queda bajo PIN.",
-    etiquetas: ["Stock en consignación", "Cierre de caja", "Bóveda con PIN"],
-    imagen: "/inicio/capturas/demo-caja-390x520.png",
-    alt: "Pantalla de Caja de la demo de GADU Control con un cierre de ejemplo",
-    pie: "Caja",
+      "Ventas, pagos, gastos y comisiones en cuentas separadas: el cierre no cuadra.",
   },
 ] as const;
-const CAPACIDADES_INCLUIDAS = [
-  "Catálogo, ofertas y combos",
-  "Link de venta por WhatsApp",
-  "Cuotas, cobros y recibos",
-  "Comisiones y cierre de caja",
-  "Stock en consignación",
-  "Devoluciones con reposición",
+
+const PASOS = [
+  {
+    titulo: "Cargás",
+    texto:
+      "Agregá fotos, precios, costos, stock y cuotas. También podés importar Excel o CSV.",
+  },
+  {
+    titulo: "Publicás",
+    texto:
+      "Preparás tu catálogo para mostrar productos, ofertas y combos.",
+  },
+  {
+    titulo: "Compartís",
+    texto:
+      "Enviás tu link por WhatsApp. Cada integrante puede compartir con su propio enlace.",
+  },
+  {
+    titulo: "Cobrás",
+    texto:
+      "Registrás cuotas, pagos parciales y recibos en la ficha de cada cliente.",
+  },
+  {
+    titulo: "Cerrás",
+    texto:
+      "Revisás caja, diferencias, devoluciones y comisiones con historial.",
+  },
 ] as const;
 
-interface FilaRol {
-  capacidad: string;
-  duena: string;
-  empleada: string;
-  revendedora: string;
+const FUNCIONES = [
+  {
+    id: "venta",
+    numero: "01",
+    nombre: "Venta",
+    titulo: "Una vidriera que trabaja con vos.",
+    texto:
+      "Mostrá tus productos, precios, cuotas, ofertas y combos. Compartí el link de tu catálogo y recibí consultas listas para continuar por WhatsApp.",
+    etiquetas: ["Catálogo y QR", "Ofertas", "Combos"],
+    oscura: false,
+  },
+  {
+    id: "cobros",
+    numero: "02",
+    nombre: "Cobros",
+    titulo: "Sabé qué cobraste y qué falta.",
+    texto:
+      "Consultá el estado de cada cliente, registrá cuotas y pagos parciales, y prepará recibos para enviar. El cobro se realiza directamente entre vos y tu cliente.",
+    etiquetas: ["0% comisión", "Cuotas", "Recibos"],
+    oscura: true,
+  },
+  {
+    id: "equipo",
+    numero: "03",
+    nombre: "Equipo",
+    titulo: "Compartí tareas, no el desorden.",
+    texto:
+      "Dueña/o, empleadas/os y revendedoras/es tienen permisos según su rol. Cada persona accede a lo que necesita para trabajar.",
+    etiquetas: ["Roles", "Comisiones", "Links individuales"],
+    oscura: true,
+  },
+  {
+    id: "stock",
+    numero: "04",
+    nombre: "Stock",
+    titulo: "Entregás unidades, no el control.",
+    texto:
+      "Asigná mercadería a cada revendedora y consultá cuánto tiene en mano. Lo vendido se descuenta y lo que vuelve se registra.",
+    etiquetas: [],
+    oscura: false,
+  },
+] as const;
+
+function Etiqueta({
+  children,
+  claro = false,
+}: {
+  children: ReactNode;
+  claro?: boolean;
+}) {
+  return (
+    <p
+      className={cn(
+        "inline-flex items-center gap-2 text-[0.78rem] font-extrabold uppercase tracking-[0.12em]",
+        claro ? "text-[#d8f36a]" : "text-[#176b4e]",
+      )}
+    >
+      <span aria-hidden="true" className="h-0.5 w-[22px] shrink-0 bg-[#ffbd59]" />
+      {children}
+    </p>
+  );
 }
 
-const FILAS_ROLES: readonly FilaRol[] = [
-  {
-    capacidad: "Catálogo",
-    duena: "Edita",
-    empleada: "Edita, sin costo",
-    revendedora: "Solo lectura",
-  },
-  {
-    capacidad: "Costo y margen",
-    duena: "Ve",
-    empleada: "—",
-    revendedora: "—",
-  },
-  {
-    capacidad: "Clientes",
-    duena: "Todos",
-    empleada: "Todos",
-    revendedora: "Solo los suyos",
-  },
-  {
-    capacidad: "Ventas y cobros",
-    duena: "Todos",
-    empleada: "Todos",
-    revendedora: "Solo las suyas",
-  },
-  {
-    capacidad: "Stock en mano",
-    duena: "Todos",
-    empleada: "—",
-    revendedora: "Solo el suyo",
-  },
-  {
-    capacidad: "Devoluciones",
-    duena: "Sí",
-    empleada: "Sí",
-    revendedora: "Sus ventas",
-  },
-  {
-    capacidad: "Ofertas y combos",
-    duena: "Sí",
-    empleada: "Combos",
-    revendedora: "—",
-  },
-  {
-    capacidad: "Caja y Bóveda",
-    duena: "Sí",
-    empleada: "—",
-    revendedora: "—",
-  },
-  {
-    capacidad: "Rendimiento y comisión",
-    duena: "Liquidaciones",
-    empleada: "—",
-    revendedora: "Su comisión",
-  },
-] as const;
+function Boton({
+  href,
+  children,
+  tono = "lima",
+  className,
+}: {
+  href: string;
+  children: ReactNode;
+  tono?: "lima" | "oscuro" | "borde";
+  className?: string;
+}) {
+  const estilos = {
+    lima: "bg-[#d8f36a] text-[#10251e] shadow-[0_5px_0_rgba(0,0,0,0.13)] hover:shadow-[0_8px_18px_rgba(0,0,0,0.13)]",
+    oscuro: "bg-[#10251e] text-white shadow-[0_5px_0_rgba(0,0,0,0.13)] hover:bg-[#18382c]",
+    borde: "border border-white/60 text-white hover:bg-white/10",
+  }[tono];
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "focus-ring inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full px-6 py-3.5 text-sm font-extrabold transition duration-200 hover:-translate-y-0.5 motion-reduce:transition-none",
+        estilos,
+        className,
+      )}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function primerValor(valor: string | string[] | undefined): string | null {
+  if (Array.isArray(valor)) return valor[0] ?? null;
+  return valor ?? null;
+}
+
 
 function preguntasComerciales(
   planes: readonly PlanComercial[],
-  pruebaProHabilitada: boolean,
 ): ReadonlyArray<{ pregunta: string; respuesta: string }> {
   const gratis = planes.find((plan) => plan.id === "freemium") ?? planes[0];
   const pro = planes.find((plan) => plan.id === "pro") ?? planes[1];
@@ -252,10 +244,6 @@ function preguntasComerciales(
     plan
       ? `${plan.limiteProductos} productos, ${plan.limiteEmpleados} empleada/o y ${plan.limiteRevendedores} revendedora/or`
       : "los topes vigentes del tarifario";
-
-  const respuestaPruebaPro = pruebaProHabilitada
-    ? "La prueba opt-in de 15 días está habilitada por la plataforma: se libera al completar los 60 cupos Pro pagos. No cambia tu plan, no consume cupo y no pide tarjeta; durante la prueba tenés catálogo de hasta 100 productos y landing publicada con los temas de Pro. El Plan Pro pago tiene 300 productos. Es una sola vez por negocio y no aplica a cuentas Founder ni a beneficios anuales. Al vencer volvés a Freemium: la landing se despublica conservando tus datos y los productos que superen los 30 activos quedan pausados sin borrarse. Se activa desde Mi suscripción y su disponibilidad se gestiona por etapas."
-    : "La prueba Pro de 15 días se habilita por etapas, según disponibilidad, y puede que todavía no esté disponible en tu cuenta: se libera al completar los 60 cupos Pro pagos. Cuando esté habilitada se activa desde Mi suscripción, sin cambiar tu plan y sin consumir cupo ni pedir tarjeta; durante la prueba el catálogo es de hasta 100 productos y el Plan Pro pago tiene 300. Es una sola vez por negocio y no aplica a cuentas Founder ni a beneficios anuales. Al vencer volvés a Freemium: la landing se despublica conservando tus datos y los productos que superen los 30 activos quedan pausados sin borrarse.";
 
   return [
     {
@@ -282,9 +270,9 @@ function preguntasComerciales(
       respuesta: `Desde Mi suscripción pedís el cambio por WhatsApp. Pro suma ${detallePlan(pro)} y la landing publicada con QR. Premium lleva el catálogo a ${detallePlan(premium)}, con todos los temas y diseños de landing.`,
     },
     {
-      pregunta: "¿Qué pasa si crece mi equipo?",
+      pregunta: "¿GADU reemplaza mi WhatsApp?",
       respuesta:
-        "Cambiás al plan que tenga el tope que necesitás. Todos los planes usan el mismo sistema: cambia cuántas empleadas y revendedoras podés sumar.",
+        "No. GADU no lee tus mensajes ni responde por vos. Ordena el link: tu cliente elige en tu catálogo, arma su consulta y te llega el mensaje. Si cada integrante comparte su propio link, la venta queda atribuida a quien la trajo. La conversación sigue siendo tuya y ocurre en WhatsApp.",
     },
     {
       pregunta:
@@ -318,8 +306,9 @@ function preguntasComerciales(
         "Vos aprobás la solicitud y generás un código de un solo uso. El soporte entra por 15 minutos y hoy solo en modo escritura; cada acceso queda registrado en “Registro de Accesos”. Al terminar, la sesión impersonada se cierra y el superadmin debe autenticarse de nuevo: no se guardan tokens de retorno en tu navegador.",
     },
     {
-      pregunta: "¿Qué incluye la prueba Pro?",
-      respuesta: respuestaPruebaPro,
+      pregunta: "¿Qué pasa si no renuevo, bajo o pauso?",
+      respuesta:
+        "No hay una pausa autogestionada: el pago es por período y, si no renovás, el plan vence; la landing deja de servirse y la app te pide regularizar, pero tus datos no se borran. Si un administrador te pasa de un plan pago a Freemium, la landing se despublica y los productos por encima del tope de Freemium se pausan sin borrarse. Al volver a Pro o Premium se reactivan hasta el cupo nuevo. Bajar de Premium a Pro no se hace desde el pago: lo gestiona un administrador.",
     },
     {
       pregunta: "¿Qué pasa con los datos si cierro sesión?",
@@ -340,34 +329,6 @@ function preguntasComerciales(
 }
 
 /* -------------------------------------------------------------------------- */
-/* Piezas                                                                    */
-/* -------------------------------------------------------------------------- */
-
-function BotonPrincipal({
-  href,
-  children,
-}: {
-  href: string;
-  children: ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        buttonVariants({ variant: "primary", size: "lg" }),
-        "w-full gap-2 sm:w-auto",
-      )}
-    >
-      {children}
-      <ArrowRight aria-hidden="true" className="h-4 w-4" strokeWidth={1.9} />
-    </Link>
-  );
-}
-
-function primerValor(valor: string | string[] | undefined): string | null {
-  if (Array.isArray(valor)) return valor[0] ?? null;
-  return valor ?? null;
-}
 
 /* -------------------------------------------------------------------------- */
 /* Página                                                                    */
@@ -387,1085 +348,708 @@ export default async function InicioPage({
   const nextSeguro =
     destinoNext && destinoNext !== "/" ? destinoNext : null;
   const ref = normalizarCodigoReferidoNegocio(primerValor(consulta.ref));
-  // Conserva el origen en los accesos internos, sin agregar datos del negocio.
+
   const hrefConOrigen = (ruta: string) =>
     (origen && rutaConOrigen(ruta, origen)) || ruta;
-  const inicioHref = hrefConOrigen("/inicio");
-  const suscripcionHref = hrefConOrigen("/suscripcion#codigo-prepago");
-  const suscripcionPanelHref = hrefConOrigen("/suscripcion");
   const contexto = new URLSearchParams();
   if (origen) contexto.set("origen", origen);
   if (nextSeguro) contexto.set("next", nextSeguro);
   if (ref) contexto.set("ref", ref);
   const contextoQuery = contexto.toString();
-  const contextoExtra = new URLSearchParams();
-  if (nextSeguro) contextoExtra.set("next", nextSeguro);
-  if (ref) contextoExtra.set("ref", ref);
   const hrefConContexto = (ruta: string) => {
     if (!contextoQuery) return ruta;
     const [camino, hash] = ruta.split("#");
     const separador = camino.includes("?") ? "&" : "?";
     return `${camino}${separador}${contextoQuery}${hash ? `#${hash}` : ""}`;
   };
+
+  const inicioHref = hrefConOrigen("/inicio");
   const loginHref = hrefConContexto("/login");
   const registroHref = hrefConContexto("/registro");
   const demoHref = hrefConContexto("/demo");
-  const [planesNube, videos, contador, pruebaProHabilitada] = await Promise.all([
+  const suscripcionHref = hrefConContexto("/suscripcion#codigo-prepago");
+  const suscripcionPanelHref = hrefConContexto("/suscripcion");
+
+  const [planesNube, , contador] = await Promise.all([
     cargarPlanesLanding(),
     cargarVideosLanding(),
     cargarContadorPro(),
-    cargarPruebaProHabilitada(),
   ]);
   const planes = combinarPlanes(planesNube);
+  const planFreemium = planes.find((plan) => plan.id === "freemium");
   const planPro = planes.find((plan) => plan.id === "pro");
-  const planPremium = planes.find((plan) => plan.id === "premium");
   const precioPro = planPro ? precioMensualPro(contador, planPro) : null;
-  const preguntas = preguntasComerciales(planes, pruebaProHabilitada);
+  const precioProTexto = planPro
+    ? formatMoney(precioPro ?? planPro.precioArs)
+    : null;
+  const preguntas = preguntasComerciales(planes);
   const faqJsonLd = serializarJsonLd(crearFaqJsonLd(preguntas));
+  const productosGratis = planFreemium?.limiteProductos;
 
   return (
-    <div className="relative pb-2">
+    <div
+      className={cn(
+        manrope.variable,
+        dmSans.variable,
+        "min-h-dvh bg-[#f7f8f4] font-sans text-[16px] leading-[1.6] text-[#14251f]",
+      )}
+      style={TEMA_INICIO}
+    >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: faqJsonLd }}
       />
-      {/* Textura de libreta muy sutil, solo decorativa. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[620px] paper-lines opacity-40"
-      />
 
-      <div className="relative">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+      <header className="sticky top-0 z-40 border-b border-[#e6ebe5] bg-[#f7f8f4]/90 backdrop-blur-md">
+        <div className="mx-auto flex h-[66px] w-[min(1160px,calc(100%-30px))] items-center justify-between gap-2 lg:h-[76px] lg:w-[min(1160px,calc(100%-40px))] lg:gap-3">
           <Link
-            href={inicioHref}
-            className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-md px-1"
+            href="#inicio"
+            className="focus-ring inline-flex min-h-[44px] items-center gap-2.5 rounded-md"
+            aria-label="GADU Control, ir al inicio"
           >
-            <LogoGadu alt="" className="h-8 w-auto shrink-0" />
-            <span className="font-display text-h2 text-ink">
-              GADU Control
+            <LogoGadu alt="" className="h-9 w-auto shrink-0" />
+            <span className="whitespace-nowrap font-display text-[1.05rem] font-extrabold leading-none text-[#10251e] sm:text-[1.18rem]">
+              GADU <span className="font-medium text-[#718078]">Control</span>
             </span>
           </Link>
 
-          <Link
-            href={inicioHref}
-            className="focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-2 hover:text-ink"
-            aria-label="Volver al inicio"
-          >
-            <Home aria-hidden="true" className="h-4 w-4" />
-            <span className="hidden sm:inline">Inicio</span>
-          </Link>
+          <nav aria-label="Navegación principal" className="hidden items-center gap-7 lg:flex">
+            <a href="#como-funciona" className="text-[0.93rem] font-bold text-[#43564d] transition-colors hover:text-[#10251e]">Cómo funciona</a>
+            <a href="#funciones" className="text-[0.93rem] font-bold text-[#43564d] transition-colors hover:text-[#10251e]">Funciones</a>
+            <a href="#precios" className="text-[0.93rem] font-bold text-[#43564d] transition-colors hover:text-[#10251e]">Precios</a>
+            <a href="#preguntas" className="text-[0.93rem] font-bold text-[#43564d] transition-colors hover:text-[#10251e]">Preguntas</a>
+          </nav>
 
-          <nav aria-label="Acceso" className="flex items-center gap-1.5">
-            <a
-              href="#como-funciona"
-              className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-ink-2 hover:text-ink md:inline-flex"
-            >
-              Cómo funciona
-            </a>
-            <a
-              href="#precios"
-              className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-ink-2 hover:text-ink sm:inline-flex"
-            >
-              Precios
-            </a>
+          <div className="flex items-center gap-2.5">
             <InicioAcceso
               loginHref={loginHref}
               registroHref={registroHref}
               suscripcionHref={suscripcionPanelHref}
             />
-          </nav>
-        </header>
+            <MenuMovilInicio loginHref={loginHref} />
+          </div>
+        </div>
+      </header>
 
-        {etiquetaOrigen(origen) ? (
-          <p
-            role="status"
-            className="mt-4 rounded-md border border-accent/30 bg-accent-soft/40 px-3 py-2 text-sm text-accent"
-          >
-            {etiquetaOrigen(origen)}
-            {origen === "turnos" && MARCA.turnosUrl ? (
-              <>
-                {" · "}
-                <a
-                  href={urlTurnosDesdeControl(MARCA.turnosUrl) ?? undefined}
-                  className="font-semibold underline underline-offset-4"
-                >
-                  Volver a GADU Turnos
-                </a>
-              </>
-            ) : null}
-          </p>
-        ) : null}
-
-        {/* HERO ------------------------------------------------------------ */}
-        <section
-          aria-labelledby="hero-titulo"
-          className="grid gap-7 pt-6 sm:gap-8 sm:pt-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-center lg:gap-12 lg:pt-12"
+      {etiquetaOrigen(origen) ? (
+        <p
+          role="status"
+          className="bg-[#edf4e9] px-4 py-2 text-center text-sm font-semibold text-[#176b4e]"
         >
-          <div className="motion-safe:animate-rise">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
-              La libreta digital de tu comercio
-            </p>
-            <h1
-              id="hero-titulo"
-              className="mt-2 max-w-3xl font-display text-display text-ink text-balance"
-            >
-              Vendé. Cobrá. Cerrá la caja.
-            </h1>
-            <p className="mt-3 max-w-prose text-body text-ink-2">
-              Tu catálogo, tus cuotas, tu stock y tu caja en una sola libreta que
-              vive en tu celular. GADU Control ordena el día de tu negocio, sin
-              cuadernos sueltos.
-            </p>
-
-            <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-              <BotonPrincipal href={registroHref}>
-                Crear mi cuenta gratis
-              </BotonPrincipal>
-              <Link
-                href={demoHref}
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "lg" }),
-                  "w-full gap-2 sm:w-auto",
-                )}
-              >
-                Ver demostración
-              </Link>
-            </div>
-
-            <p className="mt-2 max-w-prose text-sm text-ink-2">
-              30 productos gratis + vista previa de tu web sin tarjeta · Cobro directo entre vos y tu cliente.{" "}
+          {etiquetaOrigen(origen)}
+          {origen === "turnos" && MARCA.turnosUrl ? (
+            <>
+              {" · "}
               <a
-                href="#precios"
-                className="whitespace-nowrap font-semibold text-accent underline underline-offset-4"
+                href={urlTurnosDesdeControl(MARCA.turnosUrl) ?? undefined}
+                className="underline underline-offset-4"
               >
-                Ver precios
+                Volver a GADU Turnos
               </a>
-            </p>
-            <p className="mt-2 text-sm font-semibold text-ink-2">
-              No reemplaza WhatsApp: lo ordena.
-            </p>
-          </div>
+            </>
+          ) : null}
+        </p>
+      ) : null}
 
-          <div id="demo" className="motion-safe:animate-rise motion-safe:[animation-delay:120ms]">
-            <MostradorVivo demoHref={demoHref} />
-          </div>
-        </section>
-        {/* CUATRO MOMENTOS ------------------------------------------------ */}
-        <section
-          id="escenas"
-          aria-labelledby="escenas-titulo"
-          className="mt-8 rounded-[1.4rem] bg-accent-ink px-5 py-6 text-paper sm:mt-10 sm:px-8 sm:py-8 lg:mt-14 lg:px-10 lg:py-10"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-paper/60">
-                El día en cuatro momentos
-              </p>
-              <h2
-                id="escenas-titulo"
-                className="mt-2 max-w-2xl font-display text-title text-paper"
-              >
-                Lo conocés de memoria.
-              </h2>
-            </div>
-            <p className="max-w-sm text-sm text-paper/65">
-              Cuatro escenas ilustrativas de un día en el mostrador. No son
-              casos reales ni métricas.
-            </p>
-          </div>
-
-          <ol className="mt-4 border-t border-paper/20">
-            {ESCENAS_DIA.map((escena) => (
-              <li
-                key={escena.hora}
-                className="grid gap-2 border-b border-paper/20 py-5 sm:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] sm:gap-5"
-              >
-                <p className="tabular font-display text-h2 font-semibold text-paper/55">
-                  {escena.hora}
-                </p>
-                <div>
-                  <h3 className="font-display text-h2 text-paper">
-                    {escena.dicho}
-                  </h3>
-                  <p className="mt-1 text-sm text-paper/65">{escena.antes}</p>
-                </div>
-                <p className="text-sm text-paper/70">
-                  <span className="font-semibold text-paper">Lo que cambia:</span>{" "}
-                  {escena.cambia}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
-        {/* CÓMO FUNCIONA: TRES ACTOS -------------------------------------- */}
-        <section
-          id="como-funciona"
-          aria-labelledby="circuito-titulo"
-          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
-        >
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
-              Cómo funciona
-            </p>
-            <h2
-              id="circuito-titulo"
-              className="mt-2 font-display text-title text-ink"
-            >
-              Una libreta. Tres momentos.
-            </h2>
-            <p className="mt-2 max-w-prose text-sm text-ink-2">
-              Todo empieza en tu catálogo y termina en la caja. En el medio,
-              cada venta queda ordenada.
-            </p>
-          </div>
-
-          <ol className="mt-5 grid gap-6">
-            {ACTOS.map((acto, indice) => (
-              <li
-                key={acto.numero}
-                className="grid gap-4 border-t border-line pt-4 sm:gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start"
-              >
-                <div className={indice % 2 === 1 ? "lg:order-2" : ""}>
-                  <p className="tabular font-display text-h2 font-semibold text-accent">
-                    {acto.numero}
-                  </p>
-                  <h3 className="mt-1 font-display text-title text-ink">
-                    {acto.verbo}
-                  </h3>
-                  <p className="mt-1 font-display text-h2 text-ink">
-                    {acto.titulo}
-                  </p>
-                  <p className="mt-2 max-w-prose text-sm text-ink-2">
-                    {acto.texto}
-                  </p>
-                  <ul
-                    aria-label={`Incluye ${acto.verbo}`}
-                    className="mt-3 flex flex-wrap gap-2"
-                  >
-                    {acto.etiquetas.map((etiqueta) => (
-                      <li
-                        key={etiqueta}
-                        className="rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-ink-2"
-                      >
-                        {etiqueta}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <figure className={indice % 2 === 1 ? "lg:order-1" : ""}>
-                  <div className="overflow-hidden rounded-2xl border border-line bg-surface">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={acto.imagen}
-                      alt={acto.alt}
-                      width={390}
-                      height={520}
-                      decoding="async"
-                      className="h-auto w-full"
-                    />
-                  </div>
-                  <figcaption className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-line pt-2">
-                    <span className="font-semibold text-ink">{acto.pie}</span>
-                    <span className="text-sm text-ink-2">
-                      Ejemplo · datos ficticios
-                    </span>
-                  </figcaption>
-                </figure>
-              </li>
-            ))}
-          </ol>
-        </section>
-        {/* PLAN FINDER + DETALLE ------------------------------------------ */}
-        <section
-          id="precios"
-          aria-labelledby="precios-titulo"
-          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
-                Precio claro
-              </p>
-              <h2
-                id="precios-titulo"
-                className="mt-2 max-w-2xl font-display text-title text-ink"
-              >
-                Decime cuánto tenés. Te digo con qué plan arrancás.
-              </h2>
-            </div>
-            <p className="max-w-sm text-sm text-ink-2">
-              Tres controles. Una respuesta clara. Después ves el detalle
-              completo, sin letra chica.
-            </p>
-          </div>
-
-          <BuscadorPlan
-            planes={planes}
-            contador={contador}
-            pruebaProHabilitada={pruebaProHabilitada}
-            registroHref={registroHref}
+      <main id="inicio">
+        <section className="relative overflow-hidden bg-[#10251e] py-14 text-white sm:py-16 lg:py-[76px]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-40 -top-56 h-[620px] w-[620px] rounded-full opacity-75"
+            style={{
+              background: "radial-gradient(circle, #285b42 0, transparent 68%)",
+            }}
           />
-
-          <details className="mt-5 border-y border-line">
-            <summary className="focus-ring flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-semibold text-ink">
-              <span>Ver planes, cupos y condiciones</span>
-              <ChevronDown
-                aria-hidden="true"
-                className="h-4 w-4 shrink-0 text-ink-2"
-                strokeWidth={1.9}
-              />
-            </summary>
-            <div className="border-t border-line pb-1 pt-4">
-          <div id="freemium" className="mt-4 border-t border-line pt-3">
-            <h3
-              id="freemium-titulo"
-              className="font-display text-h2 text-ink"
-            >
-              Plan Freemium: empezá gratis, para siempre.
-            </h3>
-            <p className="mt-1.5 max-w-prose text-sm text-ink-2">
-              Sin tarjeta y sin vencimiento. El Plan Freemium incluye 30
-              productos, 1 empleado y 1 revendedor. Cuando necesites más, pasá a
-              Pro o Premium y desbloqueá la landing publicada con QR, más
-              productos y más equipo.
-            </p>
-            <p className="mt-2 text-sm text-ink-2">
-              {planPro && planPremium ? (
-                <>
-                  Pro {formatMoney(precioPro ?? planPro.precioArs)}/mes · Premium{" "}
-                  {formatMoney(planPremium.precioArs)}/mes
-                </>
-              ) : (
-                "Tarifario no disponible en este momento"
-              )}
-            </p>
-          </div>
-          <PlanesLanding
-            planes={planes}
-            capacidades={CAPACIDADES_INCLUIDAS}
-            contador={contador}
-            origen={origen}
-            contextoExtra={contextoExtra.toString()}
-          />
-
-          <p className="mt-3 text-sm text-ink-2">
-            ¿Ya tenés un código prepago?{" "}
-            <Link
-              href={suscripcionHref}
-              className="font-semibold text-accent underline-offset-4 hover:underline"
-            >
-              Canjealo en Mi suscripción
-            </Link>
-            .
-          </p>
-
-          <p className="mt-3 text-sm text-ink-2">
-            Empezá con el catálogo gratuito base de hasta 30 productos y la
-            vista previa privada. Cuando quieras publicar tu landing y ampliar
-            capacidad, activá directo el Plan Pro.
-          </p>
-
-          {pruebaProHabilitada ? (
-            <p className="mt-3 text-sm text-ink-2">
-              ¿Querés probar Pro? La prueba opt-in de 15 días está habilitada:
-              se libera al completar los 60 cupos Pro pagos. No cambia tu plan,
-              no consume cupo y no pide tarjeta; durante la prueba el catálogo
-              llega a hasta 100 productos (el Plan Pro pago tiene 300). Es una
-              sola vez por negocio y no aplica a cuentas Founder ni a beneficios
-              anuales. Se activa desde Mi suscripción; al vencer volvés a
-              Freemium con 30 productos y los excedentes pausados.
-            </p>
-          ) : (
-            <p className="mt-3 text-sm text-ink-2">
-              La prueba Pro de 15 días no está disponible por ahora: se habilita
-              por etapas, según disponibilidad. Se libera al completar los 60
-              cupos Pro pagos. Cuando se habilite la vas a ver en Mi
-              suscripción.
-            </p>
-          )}
-
-          <p className="mt-5 text-sm text-ink-2">
-            Precio por negocio (una dueña), no por persona. Los límites cuentan
-            personas activas del equipo. Facturado en pesos; la referencia en
-            dólares es al tipo de cambio del día. La duración indicada en cada
-            plan corresponde a un período mensual.
-          </p>
-
-          <details
-            data-web-base="true"
-            className="mt-5 border-y border-line"
-          >
-            <summary className="focus-ring flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-semibold text-ink">
-              <span id="web-base-titulo">
-                Tu web oficial es una base configurable. La web a medida se
-                cotiza aparte.
-              </span>
-              <ChevronDown
-                aria-hidden="true"
-                className="h-4 w-4 shrink-0 text-ink-2"
-                strokeWidth={1.9}
-              />
-            </summary>
-            <p className="border-t border-line pb-4 pt-3 text-sm text-ink-2">
-              Con GADU Control publicás una landing base con tus textos, fotos,
-              colores y productos, con tu URL pública y tu QR según el plan. No
-              es una web diseñada desde cero. Si querés una web a medida —diseño
-              propio, integraciones o funciones especiales—, se cotiza aparte
-              con la agencia y no está incluida en el plan.
-            </p>
-          </details>
-
-            </div>
-          </details>
-        </section>
-        {/* SEGURIDAD Y SOPORTE ------------------------------------------ */}
-        <section
-          id="seguridad"
-          aria-labelledby="seguridad-titulo"
-          className="mt-8 bg-ink px-5 py-6 text-paper sm:mt-10 sm:px-8 sm:py-7 lg:mt-14 lg:px-10 lg:py-10"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2
-              id="seguridad-titulo"
-              className="max-w-2xl font-display text-title text-paper"
-            >
-              La libreta también es una caja fuerte.
-            </h2>
-            <p className="max-w-sm text-sm text-paper/75">
-              Seguridad de sesiones, roles y soporte explicada sin letra chica.
-            </p>
-          </div>
-
-          <ul
-            aria-label="Prueba real verificable"
-            className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-paper/80"
-          >
-            {PRUEBAS_HERO.map((prueba) => (
-              <li key={prueba} className="flex items-center gap-1.5">
-                <Check
-                  aria-hidden="true"
-                  className="h-4 w-4 shrink-0"
-                  strokeWidth={2}
-                />
-                {prueba}
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-5 grid gap-5 md:grid-cols-3">
-            <article className="border-t border-paper/25 pt-3">
-              <ShieldCheck
-                aria-hidden="true"
-                className="h-5 w-5 text-paper"
-                strokeWidth={1.75}
-              />
-              <h3 className="mt-2 font-display text-h2 text-paper">
-                Cada negocio, aislado
-              </h3>
-              <p className="mt-1.5 text-sm text-paper/75">
-                Cada negocio ve solo lo suyo: la dueña, la empleada y la
-                revendedora acceden únicamente a lo que les corresponde. El
-                costo y la caja quedan reservados a quien administra.
+          <div className="relative mx-auto grid w-[min(1160px,calc(100%-30px))] gap-9 sm:w-[min(1160px,calc(100%-40px))] lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-[55px]">
+            <div>
+              <Etiqueta claro>Tu negocio, más ordenado</Etiqueta>
+              <h1
+                id="hero-titulo"
+                className="mt-4 max-w-[760px] font-display text-[2.8rem] font-extrabold leading-[1.04] tracking-[-0.045em] sm:text-[3.8rem] lg:text-[4.6rem] xl:text-[5.3rem]"
+              >
+                Vendé más tranquilo.{" "}
+                <span className="text-[#d8f36a]">Controlá todo.</span>
+              </h1>
+              <p className="mt-5 max-w-[630px] text-[1.08rem] leading-[1.6] text-[#d7e5dc] sm:text-[1.2rem]">
+                Dejá atrás el cuaderno de cuotas, el catálogo perdido en
+                WhatsApp, el stock repartido y la caja que no cuadra. GADU
+                Control junta tu catálogo, tus cuotas, tu equipo y tu caja en
+                una sola libreta.
               </p>
-            </article>
-
-            <article className="border-t border-paper/25 pt-3">
-              <LockKeyhole
-                aria-hidden="true"
-                className="h-5 w-5 text-paper"
-                strokeWidth={1.75}
-              />
-              <h3 className="mt-2 font-display text-h2 text-paper">
-                Acceso administrativo con verificación en dos pasos
-              </h3>
-              <p className="mt-1.5 text-sm text-paper/75">
-                Además de la sesión habitual hace falta un segundo factor para
-                tocar cuentas o auditoría. Una sesión común no alcanza.
-              </p>
-            </article>
-
-            <article className="border-t border-paper/25 pt-3">
-              <Users
-                aria-hidden="true"
-                className="h-5 w-5 text-paper"
-                strokeWidth={1.75}
-              />
-              <h3 className="mt-2 font-display text-h2 text-paper">
-                Soporte que deja rastro
-              </h3>
-              <p className="mt-1.5 text-sm text-paper/75">
-                La dueña aprueba, genera un código de un solo uso y el soporte
-                entra 15 minutos, hoy solo en escritura. Queda en “Registro de
-                Accesos”; al salir se cierra la sesión y el superadmin vuelve a
-                autenticarse.
-              </p>
-            </article>
-          </div>
-
-          <p className="mt-5 border-t border-paper/20 pt-3 text-sm text-paper/75">
-            La conexión entre GADU Control y GADU Turnos es un canal firmado
-            entre apps. Una sesión vencida no abre el panel privado, tampoco en
-            la navegación interna de la app.
-          </p>
-        </section>
-        {/* OBJECIONES ----------------------------------------------------- */}
-        <section
-          id="objeciones"
-          aria-labelledby="objeciones-titulo"
-          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2
-              id="objeciones-titulo"
-              className="max-w-2xl font-display text-title text-ink"
-            >
-              Cuatro dudas, respondidas antes de decidir.
-            </h2>
-            <p className="max-w-sm text-sm text-ink-2">
-              Lo que pasa con la señal, WhatsApp, tu plan y la carga del catálogo.
-            </p>
-          </div>
-
-          <div className="mt-4 divide-y divide-line border-t border-line">
-                        <ModoOffline />
-
-            <article className="grid gap-2 py-5 sm:grid-cols-[2rem_minmax(0,1fr)] sm:gap-4">
-              <p className="tabular font-display text-h2 font-semibold text-accent">
-                02
-              </p>
-              <div className="min-w-0">
-                <h3 className="font-display text-h2 text-ink">
-                  ¿Esto reemplaza mi WhatsApp?
-                </h3>
-                <p className="mt-1.5 max-w-prose text-sm text-ink-2">
-                  No: GADU no lee tu WhatsApp ni responde por vos. Ordena el link:
-                  tu cliente elige en tu catálogo, arma su consulta y te llega el
-                  mensaje. Si cada integrante comparte su propio link, la venta
-                  queda atribuida a quien la trajo. La conversación sigue siendo
-                  tuya y ocurre en WhatsApp.
-                </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Boton href={registroHref}>
+                  Crear cuenta gratis <span aria-hidden="true">→</span>
+                </Boton>
+                <Boton href={demoHref} tono="borde">
+                  Explorar demo
+                </Boton>
               </div>
-            </article>
-
-            <article className="grid gap-2 py-5 sm:grid-cols-[2rem_minmax(0,1fr)] sm:gap-4">
-              <p className="tabular font-display text-h2 font-semibold text-accent">
-                03
-              </p>
-              <div className="min-w-0">
-                <h3 className="font-display text-h2 text-ink">
-                  ¿Qué pasa si no renuevo, bajo o pauso?
-                </h3>
-                <p className="mt-1.5 max-w-prose text-sm text-ink-2">
-                  No hay una pausa autogestionada: el pago es por período y, si
-                  no renovás, el plan vence; la landing deja de servirse y la app
-                  te pide regularizar, pero tus datos no se borran. Si un
-                  administrador te pasa de un plan pago a Freemium, la landing se
-                  despublica y los productos por encima de 30 se pausan sin
-                  borrarse. Al volver a Pro o Premium se reactivan hasta el cupo
-                  nuevo. Bajar de Premium a Pro no se hace desde el pago: lo
-                  gestiona un administrador.
-                </p>
-              </div>
-            </article>
-
-            <details
-              data-carga-plegable="true"
-              id="carga-catalogo"
-              aria-labelledby="carga-catalogo-titulo"
-              className="group"
-            >
-              <summary className="focus-ring flex cursor-pointer list-none items-start justify-between gap-4 py-5">
-                <span className="grid flex-1 gap-2 sm:grid-cols-[2rem_minmax(0,1fr)] sm:gap-4">
-                  <span className="tabular font-display text-h2 font-semibold text-accent">
-                    04
-                  </span>
-                  <span className="min-w-0">
-                    <span
-                      id="carga-catalogo-titulo"
-                      className="block font-display text-h2 text-ink"
-                    >
-                      ¿Preferís que lo carguemos nosotros?
-                    </span>
-                    <span className="mt-1.5 block max-w-prose text-sm font-normal text-ink-2">
-                      Es opcional y se cotiza aparte: remota o con visita al
-                      local, según cantidad y ubicación. No tiene precio fijo ni
-                      plazo prometido en la app.
-                    </span>
-                  </span>
+              <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#c4d4ca]">
+                <span className="inline-flex items-center gap-2">
+                  <Check aria-hidden="true" className="h-4 w-4 text-[#d8f36a]" /> Gratis para empezar
                 </span>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="h-4 w-4 shrink-0 text-ink-2 transition-transform duration-[var(--dur)] ease-paper group-open:rotate-180 motion-reduce:transition-none"
-                  strokeWidth={1.9}
-                />
-              </summary>
-              <div className="border-t border-line pb-4 pt-4">
-                <p className="max-w-3xl text-sm text-ink-2">
-                  La carga y el armado de catálogo se cotizan aparte: se hacen de
-                  forma remota o con visita al local, según el volumen de
-                  productos y la ubicación. Podés enviar fotos, Excel o CSV; el
-                  equipo revisa el material y te pasa un presupuesto antes de
-                  empezar. No está incluido en el plan ni tiene un precio fijo en
-                  la app.
-                </p>
-                <div className="mt-3">
-                  <SolicitudCatalogoModal />
-                </div>
+                <span className="inline-flex items-center gap-2">
+                  <Check aria-hidden="true" className="h-4 w-4 text-[#d8f36a]" /> 0% comisión por venta
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <Check aria-hidden="true" className="h-4 w-4 text-[#d8f36a]" /> Sin tarjeta
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <Check aria-hidden="true" className="h-4 w-4 text-[#d8f36a]" /> Cobro directo entre vos y tu cliente
+                </span>
               </div>
+              <p className="mt-3 text-xs font-semibold text-[#a9bdb1]">
+                No reemplaza WhatsApp: lo ordena.
+              </p>
+            </div>
+
+            <div
+              className="relative grid min-h-[410px] place-items-center py-5 lg:min-h-[450px]"
+              aria-label="Vista ilustrativa del panel de GADU Control"
+            >
+              <div
+                aria-hidden="true"
+                className="absolute h-[360px] w-[360px] rounded-full opacity-70"
+                style={{
+                  background: "rgba(216,243,106,0.12)",
+                  filter: "blur(8px)",
+                }}
+              />
+              <div className="relative w-[min(330px,88%)] rotate-[1.5deg] rounded-[32px] border-[7px] border-[#263c31] bg-[#f9fbf7] p-5 text-[#14251f] shadow-[0_35px_80px_rgba(0,0,0,0.45)] lg:w-[min(360px,90%)]">
+                <p className="text-center text-[0.68rem] font-semibold text-[#738078]">
+                  VISTA ILUSTRATIVA · DATOS DE EJEMPLO
+                </p>
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <div className="font-display text-sm font-extrabold">
+                    Mi negocio
+                    <small className="block text-xs font-medium text-[#7b8981]">
+                      Resumen de hoy
+                    </small>
+                  </div>
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-[#e5f0dc] font-extrabold text-[#176b4e]">
+                    G
+                  </span>
+                </div>
+                <div className="mt-4 rounded-[18px] bg-[#10251e] p-4 text-white">
+                  <small className="text-[#b8c9bd]">Ventas registradas hoy</small>
+                  <strong className="mt-1 block font-display text-[2rem] font-extrabold leading-none">
+                    {formatMoney(DEMO_CAJA.ventasDelDia)}
+                  </strong>
+                  <small className="text-[#b8c9bd]">Tu actividad, siempre a mano</small>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2.5">
+                  <div className="rounded-[14px] bg-[#edf3ec] p-3">
+                    <small className="block text-xs text-[#64736c]">Operaciones de ejemplo</small>
+                    <b className="text-[1.1rem]">{DEMO_VENTAS.length}</b>
+                  </div>
+                  <div className="rounded-[14px] bg-[#edf3ec] p-3">
+                    <small className="block text-xs text-[#64736c]">Productos de ejemplo</small>
+                    <b className="text-[1.1rem]">{DEMO_PRODUCTOS.length}</b>
+                  </div>
+                </div>
+                <p className="mb-2 mt-4 text-xs font-extrabold text-[#64736c]">
+                  MOVIMIENTOS RECIENTES
+                </p>
+                {DEMO_VENTAS.slice(0, 3).map((venta) => (
+                  <div key={venta.id} className="flex items-center justify-between gap-3 border-b border-[#e4e9e3] py-2.5 text-[0.82rem]">
+                    <span>Venta · {venta.detalle}</span>
+                    <b className="shrink-0 text-[#176b4e]">{formatMoney(venta.total)}</b>
+                  </div>
+                ))}
+                <p className="mt-3 rounded-xl bg-[#eaf4e7] px-3 py-2.5 text-xs font-extrabold text-[#276342]">
+                  ✓ Caja y movimientos organizados
+                </p>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <div className="bg-[#d8f36a] py-4 text-[#10251e]">
+          <div className="mx-auto flex w-[min(1160px,calc(100%-30px))] flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[0.82rem] font-extrabold sm:w-[min(1160px,calc(100%-40px))] sm:gap-x-8 sm:text-[0.92rem]">
+            <span className="inline-flex items-center gap-1.5">
+              <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
+              {typeof productosGratis === "number"
+                ? `${productosGratis} productos gratis`
+                : "Gratis para empezar"}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
+              0% comisión por venta
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
+              Cobrás directo a tu cliente
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
+              Desde el celular
+            </span>
+          </div>
+        </div>
+
+        <section className="py-16 sm:py-20 lg:py-[92px]">
+          <div className="mx-auto w-[min(1160px,calc(100%-30px))] sm:w-[min(1160px,calc(100%-40px))]">
+            <div className="mb-9 max-w-[700px]">
+              <Etiqueta>El problema de todos los días</Etiqueta>
+              <h2 className="mt-3 font-display text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.045em] text-[#14251f] sm:text-4xl lg:text-[3.4rem]">
+                Tu negocio creció. Tus anotaciones ya no alcanzan.
+              </h2>
+              <p className="mt-4 text-[1.05rem] text-[#64736c]">
+                Cuando la información está repartida entre cuadernos, planillas
+                y WhatsApp, cada venta exige más esfuerzo del necesario.
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {DOLORES.map((dolor) => (
+                <article key={dolor.numero} className="rounded-[24px] border border-[#e4e9e3] bg-white p-6">
+                  <div className="font-display text-[2.3rem] font-extrabold leading-none text-[#c4d0c7]">{dolor.numero}</div>
+                  <h3 className="mt-3 font-display text-[1.25rem] font-extrabold leading-[1.2] text-[#14251f]">{dolor.titulo}</h3>
+                  <p className="mt-2 text-[#64736c]">{dolor.texto}</p>
+                </article>
+              ))}
+            </div>
+            <div className="mt-5 flex items-start gap-4 rounded-[18px] bg-[#edf4e9] px-5 py-5 sm:items-center sm:px-6">
+              <Sparkles aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0 text-[#ffbd59]" />
+              <p className="text-[#14251f]">
+                <strong>GADU junta todo en una sola libreta digital:</strong>{" "}
+                sabés quién debe, qué stock queda y cuánto cerró la caja, sin
+                perseguir información entre cuadernos y chats.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section id="como-funciona" className="scroll-mt-24 pb-16 pt-2 sm:pb-20 lg:pb-[92px] lg:pt-4">
+          <div className="mx-auto w-[min(1160px,calc(100%-30px))] sm:w-[min(1160px,calc(100%-40px))]">
+            <div className="mb-8 max-w-[700px]">
+              <Etiqueta>Simple de poner en marcha</Etiqueta>
+              <h2 className="mt-3 font-display text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.045em] text-[#14251f] sm:text-4xl lg:text-[3.4rem]">
+                Del primer producto al cierre del día.
+              </h2>
+              <p className="mt-4 text-[1.05rem] text-[#64736c]">
+                Un recorrido claro para que sepas qué pasa en cada etapa de tu
+                negocio.
+              </p>
+            </div>
+            <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {PASOS.map((paso, indice) => (
+                <li key={paso.titulo} className="rounded-[19px] border border-[#e4e9e3] bg-white p-4 sm:p-5">
+                  <span className="mb-5 grid h-9 w-9 place-items-center rounded-xl bg-[#d8f36a] font-extrabold text-[#10251e]">
+                    {indice + 1}
+                  </span>
+                  <h3 className="font-display text-[1.15rem] font-extrabold text-[#14251f]">{paso.titulo}</h3>
+                  <p className="mt-2 text-[0.9rem] leading-[1.55] text-[#64736c]">{paso.texto}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id="funciones" className="scroll-mt-24 bg-[#eaf1e8] py-16 sm:py-20 lg:py-[92px]">
+          <div className="mx-auto w-[min(1160px,calc(100%-30px))] sm:w-[min(1160px,calc(100%-40px))]">
+            <div className="mb-9 max-w-[700px]">
+              <Etiqueta>Más que un catálogo</Etiqueta>
+              <h2 className="mt-3 font-display text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.045em] text-[#14251f] sm:text-4xl lg:text-[3.4rem]">
+                Todo conectado. Cada dato en su lugar.
+              </h2>
+              <p className="mt-4 text-[1.05rem] text-[#64736c]">
+                GADU acompaña la venta completa: desde que mostrás un producto
+                hasta que controlás el dinero y la mercadería.
+              </p>
+            </div>
+            <div className="grid gap-5 lg:grid-cols-2">
+              {FUNCIONES.map((funcion) => (
+                <article
+                  key={funcion.id}
+                  className={cn(
+                    "rounded-[24px] p-6 shadow-[0_12px_40px_rgba(24,60,38,0.06)] sm:p-8",
+                    funcion.oscura
+                      ? "bg-[#10251e] text-white"
+                      : "border border-[#e4e9e3] bg-white text-[#14251f]",
+                  )}
+                >
+                  <Etiqueta claro={funcion.oscura}>
+                    {funcion.numero} · {funcion.nombre}
+                  </Etiqueta>
+                  <h3 className="mt-3 font-display text-[1.5rem] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[1.75rem]">
+                    {funcion.titulo}
+                  </h3>
+                  <p className={cn("mt-3", funcion.oscura ? "text-[#c4d4ca]" : "text-[#64736c]")}>
+                    {funcion.texto}
+                  </p>
+                  {funcion.etiquetas.length > 0 ? (
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {funcion.etiquetas.map((etiqueta) => (
+                        <span
+                          key={etiqueta}
+                          className={cn(
+                            "rounded-full px-3 py-1.5 text-xs font-extrabold",
+                            funcion.oscura
+                              ? "bg-[#294438] text-[#d8f36a]"
+                              : "bg-[#edf4e9] text-[#176b4e]",
+                          )}
+                        >
+                          {etiqueta}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+                  {funcion.id === "stock" ? (
+                    <div className="mt-5 rounded-[16px] bg-[#f6f8f3] p-5 text-[#14251f]">
+                      <b className="font-display text-sm">Perfume Ámbar · 10 unidades</b>
+                      <div className="my-3 flex h-3 overflow-hidden rounded-full bg-[#e4eae2]" aria-hidden="true">
+                        <span className="w-[20%] bg-[#f4bd61]" />
+                        <span className="w-[30%] bg-[#73a987]" />
+                        <span className="w-[50%] bg-[#dce7dc]" />
+                      </div>
+                      <div className="flex justify-between gap-3 border-b border-[#e5eae4] py-2 text-sm">
+                        <span>Ana · en mano</span><b>2</b>
+                      </div>
+                      <div className="flex justify-between gap-3 border-b border-[#e5eae4] py-2 text-sm">
+                        <span>Bea · en mano</span><b>3</b>
+                      </div>
+                      <div className="flex justify-between gap-3 py-2 text-sm">
+                        <span>Disponible en depósito</span><b>5</b>
+                      </div>
+                    </div>
+                  ) : null}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="seguridad" className="scroll-mt-24 py-16 sm:py-20 lg:py-[92px]">
+          <div className="mx-auto grid w-[min(1160px,calc(100%-30px))] gap-8 sm:w-[min(1160px,calc(100%-40px))] lg:grid-cols-2 lg:items-center lg:gap-9">
+            <div>
+              <Etiqueta>Control y tranquilidad</Etiqueta>
+              <h2 className="mt-3 font-display text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.045em] text-[#14251f] sm:text-4xl lg:text-[3.1rem]">
+                Tu caja merece algo mejor que una cuenta a último momento.
+              </h2>
+              <p className="mt-4 text-[#64736c]">
+                Registrá movimientos, revisá diferencias y consultá el historial
+                de cierres. La Bóveda suma un acceso protegido con PIN y
+                bloqueo automático.
+              </p>
+              <ul
+                aria-label="Prueba real verificable"
+                className="mt-5 grid gap-2 text-[#14251f]"
+              >
+                {[
+                  "Cierre diario e historial",
+                  "Diferencias de caja visibles",
+                  "Acceso por roles y verificación en dos pasos",
+                  "Soporte auditado: acceso temporal aprobado de 15 minutos, hoy solo en escritura.",
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2 border-b border-[#e4e9e3] pb-2">
+                    <Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-[#176b4e]" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+              <details className="mt-5 rounded-2xl border border-[#e4e9e3] bg-white p-4 text-sm text-[#64736c]">
+                <summary className="focus-ring cursor-pointer font-bold text-[#14251f]">
+                  Ver seguridad, soporte y límites en detalle
+                </summary>
+                <div className="mt-3 grid gap-3">
+                  <p>
+                    <strong className="text-[#14251f]">Cada negocio, por separado:</strong>{" "}
+                    Cada negocio ve solo lo suyo. La dueña, la empleada y la
+                    revendedora acceden únicamente a lo que les corresponde. El
+                    costo y la caja quedan reservados a quien administra.
+                  </p>
+                  <p>
+                    El acceso administrativo suma un <strong>segundo factor</strong>{" "}
+                    además de la sesión habitual: una sesión común no alcanza
+                    para tocar cuentas o auditoría.
+                  </p>
+                  <p>
+                    La dueña aprueba, genera un código de un solo uso y el
+                    soporte entra 15 minutos, hoy solo en escritura. Queda en
+                    “Registro de Accesos”; al salir se cierra la sesión y el
+                    superadmin vuelve a autenticarse.
+                  </p>
+                  <p>
+                    La conexión entre GADU Control y GADU Turnos es un canal firmado
+                    entre apps. Una sesión vencida no abre el panel
+                    privado, tampoco en la navegación interna de la app.
+                  </p>
+                </div>
+              </details>
+            </div>
+
+            <div className="rounded-[24px] bg-[#10251e] p-6 text-white sm:p-8">
+              <Etiqueta claro>Tu información</Etiqueta>
+              <h3 className="mt-3 font-display text-[1.7rem] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[2rem]">
+                Tu negocio es tuyo.
+              </h3>
+              <p className="mt-3 text-[#c4d4ca]">
+                Cada negocio mantiene sus propios clientes, ventas y números.
+                Además, podés exportar tu catálogo a Excel o CSV.
+              </p>
+              <p className="mt-4 rounded-[16px] bg-[#193b30] p-4 text-sm leading-[1.6] text-[#d7e5dc]">
+                <b className="text-[#d8f36a]">Importante:</b> el uso sin conexión
+                requiere que la app ya esté abierta y la sesión vigente; el
+                acceso offline se conserva hasta 7 días. Al volver la conexión
+                se sincroniza lo pendiente; si cerraste la app, al reabrirla.
+                Planes, soporte, administración y catálogo público necesitan
+                internet. La copia local (IndexedDB no está cifrada): si
+                compartís el equipo, cerrá sesión y borrá los datos locales.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section id="precios" className="scroll-mt-24 bg-[#10251e] py-16 text-white sm:py-20 lg:py-[92px]">
+          <div className="mx-auto w-[min(1160px,calc(100%-30px))] sm:w-[min(1160px,calc(100%-40px))]">
+            <div className="mb-9 max-w-[700px]">
+              <Etiqueta claro>Empezá a tu ritmo</Etiqueta>
+              <h2 className="mt-3 font-display text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.045em] text-white sm:text-4xl lg:text-[3.4rem]">
+                Probalo gratis. Crecé cuando lo necesites.
+              </h2>
+              <p className="mt-4 text-[1.05rem] text-[#c2d3c8]">
+                Sin tarjeta y sin comisión por venta. Elegí el tamaño de plan
+                que acompaña a tu negocio.
+              </p>
+            </div>
+
+            {planes.length === 0 ? (
+              <p className="rounded-[24px] border border-[#3d5b49] p-6 text-[#d3e2d8]">
+                Tarifario no disponible en este momento. No mostramos precios
+                estimados.
+              </p>
+            ) : (
+              <div className="grid gap-4 lg:grid-cols-3">
+                {planes.map((plan) => {
+                  const esGratis = plan.precioArs === 0;
+                  const esPro = plan.id === "pro";
+                  const esOfertaPro =
+                    esPro && precioPro !== null && precioPro < plan.precioArs;
+                  const dias =
+                    plan.periodos.find((periodo) => periodo.dias === 30)?.dias ??
+                    plan.periodos[0]?.dias ??
+                    30;
+                  const destino = esGratis
+                    ? registroHref
+                    : hrefConContexto(
+                        `/suscripcion?plan=${encodeURIComponent(plan.id)}&dias=${dias}`,
+                      );
+                  const descripcion =
+                    plan.id === "freemium"
+                      ? "Conocé la libreta digital y organizá tus primeros productos."
+                      : plan.id === "pro"
+                        ? "Para negocios que quieren publicar su catálogo y sumar equipo."
+                        : "Para equipos más grandes y catálogos con más productos.";
+                  return (
+                    <article
+                      key={plan.id}
+                      id={plan.id === "freemium" ? "freemium" : undefined}
+                      className={cn(
+                        "flex flex-col rounded-[23px] bg-white p-6 text-[#14251f] sm:p-7",
+                        plan.destacado &&
+                          "border-2 border-[#d8f36a] shadow-[0_20px_45px_rgba(0,0,0,0.2)] lg:-translate-y-2",
+                      )}
+                    >
+                      {plan.destacado ? (
+                        <span className="mb-3 inline-flex self-start rounded-full bg-[#d8f36a] px-2.5 py-1 text-[0.7rem] font-extrabold text-[#10251e]">
+                          RECOMENDADO
+                        </span>
+                      ) : null}
+                      <h3 className="font-display text-[1.3rem] font-extrabold">{plan.nombre}</h3>
+                      <p className="mt-3 font-display text-[2.1rem] font-extrabold leading-none tracking-[-0.055em]">
+                        {esGratis
+                          ? "Gratis"
+                          : esPro
+                            ? precioProTexto
+                            : formatMoney(plan.precioArs)}
+                      </p>
+                      <p className="mt-1 text-sm text-[#64736c]">
+                        {esGratis
+                          ? "Para empezar, sin vencimiento"
+                          : esOfertaPro
+                            ? `ARS cada ${dias} días · precio de lanzamiento`
+                            : `ARS cada ${dias} días`}
+                      </p>
+                      <p className="mt-3 min-h-[48px] text-sm text-[#64736c]">{descripcion}</p>
+                      {esPro && contador ? (
+                        <p className="mt-1 text-sm font-bold text-[#176b4e]">
+                          Cupo {contador.siguienteCupo} · {contador.tramoEtiqueta}
+                        </p>
+                      ) : null}
+                      {esOfertaPro ? (
+                        <p className="mt-1 text-sm text-[#64736c]">
+                          Tarifa estándar {formatMoney(plan.precioArs)}/mes.
+                        </p>
+                      ) : null}
+                      <dl className="my-4 grid gap-2.5 border-y border-[#e4e9e3] py-4 text-sm">
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-[#64736c]">Productos</dt>
+                          <dd className="font-extrabold">{plan.limiteProductos.toLocaleString("es-AR")}</dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-[#64736c]">Empleadas/os</dt>
+                          <dd className="font-extrabold">{plan.limiteEmpleados}</dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-[#64736c]">Revendedoras/es</dt>
+                          <dd className="font-extrabold">{plan.limiteRevendedores}</dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-[#64736c]">Tu landing</dt>
+                          <dd className="font-extrabold">{plan.liberaLanding ? "Publicada + QR" : "Vista previa"}</dd>
+                        </div>
+                      </dl>
+                      <Boton href={destino} tono="oscuro" className="mt-auto w-full">
+                        {esGratis ? "Empezar gratis" : `Elegir ${plan.nombre}`} <span aria-hidden="true">→</span>
+                      </Boton>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="mt-6 rounded-[17px] border border-[#3d5b49] px-5 py-4 text-sm leading-[1.65] text-[#d3e2d8]">
+              <b className="text-[#d8f36a]">Todos los planes incluyen:</b> catálogo,
+              ofertas y combos, link de venta por WhatsApp, cuotas, cobros y
+              recibos, comisiones, cierre de caja, stock en consignación y
+              devoluciones. El pago de planes se coordina por transferencia o
+              saldo prepago; no hay débito automático ni cobro con tarjeta
+              dentro de la app.{" "}
+              <Link href={suscripcionHref} className="font-bold text-[#d8f36a] underline underline-offset-4">
+                Canjear código prepago
+              </Link>
+              .
+            </div>
+            <p className="mt-5 text-center text-sm text-[#c2d3c8]">
+              Precio por negocio, no por persona. El plan Freemium es gratis y
+              no pide tarjeta.
+            </p>
+
+            <p className="mx-auto mt-4 max-w-[900px] text-center text-sm text-[#c2d3c8]">
+              Empezá con el catálogo gratuito base de hasta 30 productos y la
+              vista previa privada. Cuando quieras publicar tu landing y ampliar
+              capacidad, activá directo el Plan Pro.
+            </p>
+
+            <details data-web-base="true" className="mx-auto mt-4 max-w-[900px] rounded-2xl border border-[#3d5b49] p-4 text-sm text-[#c2d3c8]">
+              <summary className="focus-ring cursor-pointer font-bold text-[#d3e2d8]">
+                Tu web oficial es una base configurable. La web a medida se cotiza aparte.
+              </summary>
+              <p className="mt-3">
+                Con GADU Control publicás una landing base con tus textos, fotos,
+                colores y productos, con tu URL pública y tu QR según el plan. No
+                es una web diseñada desde cero. Si querés una web a medida
+                —diseño propio, integraciones o funciones especiales—, se cotiza
+                aparte con la agencia y no está incluida en el plan.
+              </p>
             </details>
           </div>
-
-          <div className="mt-4 grid gap-2 border-t border-line pt-4 text-sm text-ink-2 sm:grid-cols-2">
-            <p>
-              Cada negocio, por separado: tus clientes, tus ventas y tus números
-              no se mezclan con los de otro local.
-            </p>
-            <p>
-              Tus datos no quedan encerrados: podés exportar el catálogo a Excel
-              o CSV cuando quieras.
-            </p>
-          </div>
-        </section>
-        {/* EVIDENCIA EXTENDIDA -------------------------------------------- */}
-        <details
-          id="evidencia-extendida"
-          className="group mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
-        >
-          <summary className="focus-ring flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-ink">
-            <span>Ver roles, stock y devoluciones en detalle</span>
-            <ChevronDown
-              aria-hidden="true"
-              className="h-4 w-4 shrink-0 text-ink-2 transition-transform duration-[var(--dur)] ease-paper group-open:rotate-180 motion-reduce:transition-none"
-              strokeWidth={1.9}
-            />
-          </summary>
-          <div>
-        {/* MERCADERÍA ----------------------------------------------------- */}
-        <section
-          id="mercaderia"
-          aria-labelledby="mercaderia-titulo"
-          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2
-              id="mercaderia-titulo"
-              className="max-w-2xl font-display text-title text-ink"
-            >
-              La mercadería no se pierde de vista.
-            </h2>
-            <p className="max-w-sm text-sm text-ink-2">
-              Stock en consignación por revendedora y devoluciones que dejan
-              rastro, sin planillas paralelas.
-            </p>
-          </div>
-
-          <div className="mt-4 divide-y divide-line border-t border-line">
-            <article className="grid gap-2 py-5 sm:grid-cols-[1.75rem_minmax(0,1fr)] sm:gap-4">
-              <Package
-                aria-hidden="true"
-                className="mt-0.5 h-5 w-5 text-accent"
-                strokeWidth={1.75}
-              />
-              <div className="min-w-0">
-                <h3 className="font-display text-h2 text-ink">
-                  Stock en mano: entregás unidades, no el control.
-                </h3>
-                <p className="mt-1.5 max-w-prose text-sm text-ink-2">
-                  Asigná stock a cada revendedora y mirá cuánto tiene en mano.
-                  Cuando vende, se descuenta del total y de su tenencia; lo que no
-                  vendió vuelve al depósito. La dueña lo ve en un solo informe.
-                </p>
-
-                <div className="mt-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-ink">
-                      Perfume Ámbar
-                    </p>
-                    <Badge stamp tone="amber" tilt>
-                      Ejemplo
-                    </Badge>
-                  </div>
-                  <dl className="mt-2 grid grid-cols-3 divide-x divide-line border-y border-line text-center">
-                    {[
-                      ["Total", "10"],
-                      ["En mano", "5"],
-                      ["Disponible", "5"],
-                    ].map(([etiqueta, valor]) => (
-                      <div key={etiqueta} className="px-2 py-2">
-                        <dt className="text-sm font-semibold text-ink-2">
-                          {etiqueta}
-                        </dt>
-                        <dd className="tabular mt-0.5 font-display text-h2 text-ink">
-                          {valor}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p className="mt-2 text-sm text-ink-2">
-                    En mano: Ana 2 · Bea 3. El resto queda en el depósito.
-                  </p>
-                </div>
-
-                <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-accent">
-                  <Check
-                    aria-hidden="true"
-                    className="h-3.5 w-3.5 shrink-0"
-                    strokeWidth={2}
-                  />
-                  Entregar no cambia el stock total: lo reparte.
-                </p>
-              </div>
-            </article>
-
-            <article className="grid gap-2 py-5 sm:grid-cols-[1.75rem_minmax(0,1fr)] sm:gap-4">
-              <RotateCcw
-                aria-hidden="true"
-                className="mt-0.5 h-5 w-5 text-accent"
-                strokeWidth={1.75}
-              />
-              <div className="min-w-0">
-                <h3 className="font-display text-h2 text-ink">
-                  Devoluciones: la venta no se borra, queda el rastro.
-                </h3>
-                <p className="mt-1.5 text-sm text-ink-2">
-                  Devolución total o parcial por producto, con motivo, fecha y
-                  autor. El stock vuelve y, si el producto estaba visible, reaparece
-                  en el catálogo. La venta, las cuotas y los pagos quedan como
-                  historial.
-                </p>
-
-                <div className="mt-3 border-y border-line py-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold uppercase tracking-[0.1em] text-ink-2">
-                      Venta #104 · 3 cuotas
-                    </p>
-                    <Badge stamp tone="accent" tilt>
-                      Repuesto
-                    </Badge>
-                  </div>
-                  <p className="mt-2 font-semibold text-ink">
-                    Devolución parcial
-                  </p>
-                  <p className="text-sm text-ink-2">Perfume Ámbar × 1</p>
-                  <p className="text-sm text-ink-2">Motivo: no era el talle</p>
-                  <p className="mt-2 border-t border-line pt-2 text-sm font-semibold text-accent">
-                    Stock +1 · la venta y sus pagos siguen ahí
-                  </p>
-                </div>
-
-                <p className="mt-3 text-sm text-ink-2">
-                  Queda en el informe de Devoluciones de la dueña.
-                </p>
-              </div>
-            </article>
-          </div>
-        </section>
-        {/* ROLES ---------------------------------------------------------- */}
-        <section
-          id="roles"
-          aria-labelledby="roles-titulo"
-          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2
-              id="roles-titulo"
-              className="max-w-2xl font-display text-title text-ink"
-            >
-              Cada rol ve lo que necesita.
-            </h2>
-            <p className="max-w-md text-sm text-ink-2">
-              Los permisos se aplican en la interfaz y en la base. La app adapta
-              el nombre del rol a cada persona: Dueña, Dueño o Titular; Empleada,
-              Empleado o Integrante; Revendedora, Revendedor o Vendedor(a).
-            </p>
-          </div>
-
-          {/* Desktop: matriz */}
-          <div className="mt-4 hidden border-t border-line md:block">
-            <table className="w-full text-left text-sm">
-              <caption className="sr-only">
-                Capacidades por rol: dueña/o, empleada/o y revendedora/or
-              </caption>
-              <thead>
-                <tr className="border-y border-line">
-                  <th
-                    scope="col"
-                    className="w-[38%] px-4 py-3 text-sm font-semibold uppercase tracking-[0.12em] text-ink-2"
-                  >
-                    Capacidad
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-3 text-sm font-semibold uppercase tracking-[0.12em] text-ink-2"
-                  >
-                    Dueña/o
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-3 text-sm font-semibold uppercase tracking-[0.12em] text-ink-2"
-                  >
-                    Empleada/o
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 py-3 text-sm font-semibold uppercase tracking-[0.12em] text-ink-2"
-                  >
-                    Revendedora/or
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {FILAS_ROLES.map((fila) => (
-                  <tr key={fila.capacidad} className="border-b border-line last:border-0">
-                    <th
-                      scope="row"
-                      className="px-4 py-3 font-semibold text-ink"
-                    >
-                      {fila.capacidad}
-                    </th>
-                    <td className="px-4 py-3 text-ink-2">{fila.duena}</td>
-                    <td className="px-4 py-3 text-ink-2">{fila.empleada}</td>
-                    <td className="px-4 py-3 text-ink-2">{fila.revendedora}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile: un bloque por rol */}
-          <div className="mt-4 divide-y divide-line border-t border-line md:hidden">
-            {(
-              [
-                ["Dueña/o", "duena"],
-                ["Empleada/o", "empleada"],
-                ["Revendedora/or", "revendedora"],
-              ] as const
-            ).map(([rol, clave]) => (
-              <article
-                key={rol}
-                className="py-4"
-              >
-                <h3 className="font-display text-h2 text-ink">{rol}</h3>
-                <dl className="mt-2 space-y-1.5 text-sm">
-                  {FILAS_ROLES.map((fila) => (
-                    <div
-                      key={fila.capacidad}
-                      className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5 last:border-0 last:pb-0"
-                    >
-                      <dt className="text-ink-2">{fila.capacidad}</dt>
-                      <dd className="text-right font-medium text-ink">
-                        {fila[clave] === "—" ? "No" : fila[clave]}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </article>
-            ))}
-          </div>
         </section>
 
-          </div>
-        </details>
-        {/* FAQ ------------------------------------------------------------ */}
-        <section
-          id="preguntas"
-          aria-labelledby="faq-titulo"
-          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
-        >
-          <h2
-            id="faq-titulo"
-            className="font-display text-title text-ink"
-          >
-            Lo que suelen preguntar antes de empezar.
-          </h2>
+        <DemoPagoInicio demoHref={demoHref} />
 
-          <details
-            data-faq-plegable="true"
-            className="mt-4 border-y border-line"
-          >
-            <summary className="focus-ring flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-semibold text-ink">
-              <span>Ver las {preguntas.length} preguntas frecuentes</span>
-              <ChevronDown
-                aria-hidden="true"
-                className="h-4 w-4 shrink-0 text-ink-2"
-                strokeWidth={1.9}
-              />
-            </summary>
-            <div className="border-t border-line pb-1">
+        <section id="preguntas" className="scroll-mt-24 pb-16 pt-4 sm:pb-20 lg:pb-[92px]">
+          <div className="mx-auto w-[min(850px,calc(100%-30px))] sm:w-[min(850px,calc(100%-40px))]">
+            <div className="mb-7">
+              <Etiqueta>Antes de empezar</Etiqueta>
+              <h2 className="mt-3 font-display text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.045em] text-[#14251f] sm:text-4xl lg:text-[3.2rem]">
+                Preguntas frecuentes.
+              </h2>
+              <p className="mt-4 text-[1.05rem] text-[#64736c]">
+                Información clara para que sepas qué estás contratando.
+              </p>
+            </div>
+
+            <div>
               {preguntas.map((item) => (
                 <details
                   key={item.pregunta}
-                  className="group border-b border-line py-3 last:border-b-0"
+                  data-faq-plegable="true"
+                  className="group border-b border-[#e4e9e3] py-4"
                 >
-                  <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm text-body font-semibold text-ink">
+                  <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-5 rounded-sm font-display text-[1.02rem] font-extrabold text-[#14251f]">
                     {item.pregunta}
-                    <ChevronDown
-                      aria-hidden="true"
-                      className="h-4 w-4 shrink-0 text-ink-2 transition-transform duration-[var(--dur)] ease-paper group-open:rotate-180 motion-reduce:transition-none"
-                      strokeWidth={1.9}
-                    />
+                    <span aria-hidden="true" className="shrink-0 text-[1.3rem] font-normal leading-none text-[#176b4e] group-open:hidden">+</span>
+                    <span aria-hidden="true" className="hidden shrink-0 text-[1.3rem] font-normal leading-none text-[#176b4e] group-open:inline">−</span>
                   </summary>
-                  <p className="mt-2 max-w-prose text-sm text-ink-2">
-                    {item.respuesta}
-                  </p>
+                  <p className="mt-3 max-w-[750px] text-[#64736c]">{item.respuesta}</p>
                 </details>
               ))}
             </div>
-          </details>
+
+            <div id="carga-catalogo" className="mt-6 rounded-[20px] bg-[#edf4e9] p-5 sm:p-6">
+              <h3 className="font-display text-[1.2rem] font-extrabold text-[#14251f]">
+                ¿Preferís que lo carguemos nosotros?
+              </h3>
+              <p className="mt-2 text-sm text-[#64736c]">
+                Es opcional y se cotiza aparte: remota o con visita al local,
+                según cantidad y ubicación. No tiene precio fijo ni plazo
+                prometido en la app.
+              </p>
+              <div className="mt-3">
+                <SolicitudCatalogoModal />
+              </div>
+            </div>
+          </div>
         </section>
 
-        {/* ECOSISTEMA GADU — referencia secundaria ------------------------ */}
-        {MARCA.turnosUrl ? (
-          <section
-            aria-labelledby="ecosistema-titulo"
-            className="mt-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-line pt-4"
-          >
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h2
-                id="ecosistema-titulo"
-                className="font-display text-h2 text-ink"
-              >
-                Ecosistema GADU
+        <section id="cierre" className="scroll-mt-24 bg-[#d8f36a] py-16 text-[#10251e] sm:py-20">
+          <div className="mx-auto flex w-[min(1160px,calc(100%-30px))] flex-col items-start justify-between gap-8 sm:w-[min(1160px,calc(100%-40px))] lg:flex-row lg:items-center">
+            <div>
+              <Etiqueta>Tu próximo paso</Etiqueta>
+              <h2 className="mt-3 max-w-[650px] font-display text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.045em] sm:text-4xl lg:text-[3.4rem]">
+                Dejá de perseguir datos. Volvé a enfocarte en tu negocio.
               </h2>
-              <p className="text-sm text-ink-2">
-                Control y Turnos, conectados. Cada uno con sus datos y accesos.
+              <p className="mt-3 text-[#3c5141]">
+                Creá tu cuenta, cargá tus primeros productos y empezá a ordenar
+                tus ventas.
               </p>
             </div>
-            <a
-              href={urlTurnosDesdeControl(MARCA.turnosUrl) ?? undefined}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="focus-ring inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-accent underline-offset-4 hover:underline"
-            >
-              <CalendarCheck
-                aria-hidden="true"
-                className="h-4 w-4"
-                strokeWidth={1.75}
-              />
-              Conocer GADU Turnos
-              <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
-            </a>
-          </section>
-        ) : null}
-        {/* VIDEO ---------------------------------------------------------- */}
-        {videos.length > 0 ? (
-          <section
-            id="video"
-            aria-labelledby="video-titulo"
-            className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
-          >
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-12">
-              <div>
-                <h2
-                  id="video-titulo"
-                  className="font-display text-title text-ink"
-                >
-                  Conocé la app en 2 minutos.
-                </h2>
-                <p className="mt-3 max-w-prose text-sm text-ink-2">
-                  La dueña muestra cómo publica, comparte el catálogo, cobra y
-                  cierra la caja. También vas a ver el acceso por roles, la
-                  Bóveda y el soporte auditado. Sin sonido obligatorio: podés
-                  mirarlo con los subtítulos.
-                </p>
-              </div>
-              <VideoYouTubeTabs
-                videos={videos}
-                titulo="Cómo funciona GADU Control"
-              />
-            </div>
-          </section>
-        ) : null}
-
-        {/* CIERRE ---------------------------------------------------------- */}
-        <section
-          id="cierre"
-          aria-labelledby="cierre-titulo"
-          className="mt-8 rounded-[1.4rem] bg-ink px-5 py-7 text-paper sm:mt-10 sm:px-8 sm:py-9 lg:mt-14 lg:px-10 lg:py-12"
-        >
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-paper/60">
-            Tu mostrador, en orden
-          </p>
-          <h2
-            id="cierre-titulo"
-            className="mt-2 max-w-2xl font-display text-title text-paper"
-          >
-            Que la libreta trabaje con vos.
-          </h2>
-          <p className="mt-2 max-w-prose text-sm text-paper/70">
-            Creá tu cuenta gratis y empezá con 30 productos, un empleado y un
-            revendedor. Si necesitás más, pasás a Pro o Premium.
-          </p>
-          <div className="mt-5">
-            <BotonPrincipal href={registroHref}>
-              Crear mi cuenta gratis
-            </BotonPrincipal>
+            <Boton href={registroHref} tono="oscuro" className="shrink-0">
+              Crear mi cuenta gratis <span aria-hidden="true">↗</span>
+            </Boton>
           </div>
-          <p className="mt-2 text-sm text-paper/60">
-            Tu vista previa de la web se arma mientras cargás tu catálogo.
-          </p>
         </section>
-        {/* FOOTER --------------------------------------------------------- */}
-        <footer className="mt-8 border-t border-line pt-5 sm:mt-10">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2 text-ink-2">
-              <LogoGadu alt="" className="h-7 w-auto" />
-              <span className="text-sm font-semibold">GADU Control</span>
-            </div>
+      </main>
 
-            <nav
-              aria-label="Enlaces del sitio"
-              className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
-            >
-              <Link
-                href={hrefConOrigen("/terminos")}
-                className="focus-ring inline-flex min-h-[44px] items-center rounded-md text-ink-2 hover:text-ink"
-              >
-                Términos
-              </Link>
-              <Link
-                href={hrefConOrigen("/privacidad")}
-                className="focus-ring inline-flex min-h-[44px] items-center rounded-md text-ink-2 hover:text-ink"
-              >
-                Privacidad
-              </Link>
-              <Link
-                href={hrefConOrigen("/cookies")}
-                className="focus-ring inline-flex min-h-[44px] items-center rounded-md text-ink-2 hover:text-ink"
-              >
-                Cookies
-              </Link>
-              <Link
-                href={hrefConOrigen("/aviso-legal")}
-                className="focus-ring inline-flex min-h-[44px] items-center rounded-md text-ink-2 hover:text-ink"
-              >
-                Aviso legal
-              </Link>
-              {MARCA.turnosUrl ? (
-                <a
-                  href={urlTurnosDesdeControl(MARCA.turnosUrl) ?? undefined}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="focus-ring inline-flex min-h-[44px] items-center rounded-md text-ink-2 hover:text-ink"
-                >
-                  GADU Turnos
-                </a>
-              ) : null}
-              <Link
-                href={loginHref}
-                className="focus-ring inline-flex min-h-[44px] items-center rounded-md font-semibold text-accent hover:underline"
-              >
-                Iniciar sesión
-              </Link>
-            </nav>
+      <footer className="pb-28 pt-8 text-sm text-[#64736c] md:pb-10">
+        <div className="mx-auto flex w-[min(1160px,calc(100%-30px))] flex-col justify-between gap-5 sm:w-[min(1160px,calc(100%-40px))] md:flex-row md:items-center">
+          <div>
+            <Link href="#inicio" className="focus-ring inline-flex items-center gap-2 rounded-md font-display font-extrabold text-[#10251e]">
+              <LogoGadu alt="" className="h-7 w-auto" />
+              GADU <span className="font-medium text-[#718078]">Control</span>
+            </Link>
+            <p className="mt-2">Hecho para negocios de verdad. © {new Date().getFullYear()} GADU Control.</p>
           </div>
-          <p className="mt-4 flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
-            <ReceiptText aria-hidden="true" className="h-3.5 w-3.5" />
-            © {new Date().getFullYear()} GADU Control. Hecho para negocios
-            de verdad.
-          </p>
-        </footer>
+          <nav aria-label="Enlaces del sitio" className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <Link href={hrefConOrigen("/terminos")} className="hover:text-[#10251e] hover:underline">Términos</Link>
+            <Link href={hrefConOrigen("/privacidad")} className="hover:text-[#10251e] hover:underline">Privacidad</Link>
+            <Link href={hrefConOrigen("/cookies")} className="hover:text-[#10251e] hover:underline">Cookies</Link>
+            <Link href={hrefConOrigen("/aviso-legal")} className="hover:text-[#10251e] hover:underline">Aviso legal</Link>
+            {MARCA.turnosUrl ? (
+              <a
+                id="ecosistema-titulo"
+                href={urlTurnosDesdeControl(MARCA.turnosUrl) ?? undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[#10251e] hover:underline"
+              >
+                Conocer GADU Turnos
+              </a>
+            ) : null}
+            <Link href={loginHref} className="font-bold text-[#176b4e] hover:underline">Iniciar sesión</Link>
+          </nav>
+        </div>
+      </footer>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e4e9e3] bg-white/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
+        <Link
+          href={registroHref}
+          className="focus-ring inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#10251e] px-5 py-3 text-sm font-extrabold text-white"
+        >
+          Empezar gratis <span aria-hidden="true">→</span>
+        </Link>
       </div>
     </div>
   );

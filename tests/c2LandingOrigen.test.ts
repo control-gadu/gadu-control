@@ -13,7 +13,6 @@ const leer = (ruta: string) =>
   readFileSync(new URL(`../${ruta}`, import.meta.url), "utf8");
 
 const inicio = leer("src/app/inicio/page.tsx");
-const planesLanding = leer("src/components/landing/planes-landing.tsx");
 const landingPage = leer("src/app/[slug]/page.tsx");
 const landingView = leer("src/components/landing/landing-publica-view.tsx");
 const landingNav = leer("src/components/landing/landing-nav.tsx");
@@ -40,14 +39,12 @@ test("/inicio conserva origen, next y ref saneados en login y registro", () => {
   assert.match(inicio, /<InicioAcceso[\s\S]*registroHref=\{registroHref\}/);
   assert.doesNotMatch(inicio, /href="\/login"/);
   assert.doesNotMatch(inicio, /href="\/registro"/);
-  assert.match(inicio, /<PlanesLanding[\s\S]*contextoExtra=\{contextoExtra\.toString\(\)\}/);
-  assert.match(planesLanding, /contextoExtra\?: string \| null;/);
-  assert.match(planesLanding, /hrefConContexto\("\/registro"\)/);
+  assert.match(inicio, /hrefConContexto\(\s*`\/suscripcion\?plan=/);
 });
 
 test("/inicio conserva el origen en demo, suscripción y legales", () => {
   assert.match(inicio, /const demoHref = hrefConContexto\("\/demo"\)/);
-  assert.match(inicio, /const suscripcionHref = hrefConOrigen\("\/suscripcion#codigo-prepago"\)/);
+  assert.match(inicio, /const suscripcionHref = hrefConContexto\("\/suscripcion#codigo-prepago"\)/);
   assert.match(inicio, /href=\{demoHref\}/);
   assert.match(inicio, /href=\{suscripcionHref\}/);
   assert.match(inicio, /hrefConOrigen\("\/terminos"\)/);
@@ -57,7 +54,9 @@ test("/inicio conserva el origen en demo, suscripción y legales", () => {
 });
 
 test("/inicio pasa el origen al tarifario de planes", () => {
-  assert.match(inicio, /<PlanesLanding[\s\S]*origen=\{origen\}/);
+  assert.match(inicio, /const planPro = planes\.find\(\(plan\) => plan\.id === "pro"\)/);
+  assert.match(inicio, /const precioPro = planPro \? precioMensualPro\(contador, planPro\) : null;/);
+  assert.match(inicio, /const destino = esGratis\s*\? registroHref\s*: hrefConContexto\(/);
 });
 
 test("/inicio muestra el ecosistema solo si hay URL de Turnos", () => {

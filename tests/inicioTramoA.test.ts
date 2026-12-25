@@ -25,7 +25,9 @@ test("/inicio incluye las preguntas frecuentes comerciales y de seguridad", () =
   assert.match(inicio, /cotiza a mano/);
   assert.match(inicio, /¿Cómo pido soporte o reporto una falla\?/);
   assert.match(inicio, /ticket/);
-  assert.match(inicio, /¿Qué incluye la prueba Pro\?/);
+  assert.match(inicio, /¿GADU reemplaza mi WhatsApp\?/);
+  assert.match(inicio, /¿Qué pasa si no renuevo, bajo o pauso\?/);
+  assert.doesNotMatch(inicio, /prueba Pro|prueba opt-in|15 días/i);
   assert.match(inicio, /¿Qué es Founder\?/);
 });
 
@@ -58,10 +60,11 @@ test("la app tiene acceso directo a /inicio desde el riel", () => {
 
 test("/inicio muestra las FAQ en un bloque plegable cerrado por defecto", () => {
   const etiqueta =
-    inicio.match(/<details\s+data-faq-plegable="true"[^>]*>/)?.[0] ?? "";
+    inicio.match(/<details[^>]*data-faq-plegable="true"[^>]*>/)?.[0] ?? "";
   assert.ok(etiqueta.length > 0);
   assert.doesNotMatch(etiqueta, /\sopen[\s=>]/);
-  assert.match(inicio, /Ver las \{preguntas\.length\} preguntas frecuentes/);
   assert.match(inicio, /\{preguntas\.map\(\(item\) => \(/);
-  assert.match(inicio, /className="group border-b border-line py-3 last:border-b-0"/);
+  assert.match(inicio, /\{item\.pregunta\}/);
+  assert.match(inicio, /\{item\.respuesta\}/);
+  assert.doesNotMatch(inicio, /data-faq-plegable="true"[^>]*\sopen/);
 });

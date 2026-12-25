@@ -17,11 +17,12 @@ const demo = leer("src/app/demo/page.tsx");
 const legal = leer("src/lib/legal.ts");
 
 /**
- * Fase 164 — la landing pública lee el flag global de la prueba Pro.
+ * Fase 164 — el flag global de la prueba Pro sigue existiendo en la app.
  *
- * Sin flag encendido no se promete la prueba como disponible de entrada;
- * el camino base es catálogo gratuito (30 productos) + vista previa privada,
- * con activación directa del Plan Pro.
+ * En producción la prueba no está activa. La landing comercial ya no lee ese
+ * flag ni muestra texto condicional que la prometa; el camino base es catálogo
+ * gratuito (30 productos) + vista previa privada, con activación directa del
+ * Plan Pro.
  */
 
 test("el lector de landing usa la RPC pública con timeout y es fail-closed", () => {
@@ -41,38 +42,23 @@ test("el lector de landing usa la RPC pública con timeout y es fail-closed", ()
   assert.match(cacheConfig, /PRUEBA_PRO_LANDING_REVALIDATE_SECONDS = 60/);
 });
 
-test("la landing pasa el flag al FAQ y decide la oferta con un condicional", () => {
-  assert.match(
-    inicio,
-    /import \{ cargarPruebaProHabilitada \} from "@\/lib\/pruebaProGlobalServidor"/,
-  );
-  assert.match(inicio, /Promise\.all\(\[[\s\S]*cargarPruebaProHabilitada\(\)/);
-  assert.match(inicio, /preguntasComerciales\(planes, pruebaProHabilitada\)/);
-  assert.match(inicio, /\{pruebaProHabilitada \? \(/);
-  assert.match(
-    inicio,
-    /La prueba Pro de 15 días no está disponible por ahora: se habilita\s+por etapas, según disponibilidad/,
-  );
-  assert.match(inicio, /La prueba opt-in de 15 días está habilitada/);
-
-  // Ya no hay una promesa incondicional de la prueba en el bloque de precios.
+test("la landing ya no lee el flag ni muestra texto condicional de prueba Pro", () => {
   assert.doesNotMatch(
     inicio,
-    /¿Querés probar Pro\? La prueba opt-in de 15 días no cambia tu plan/,
+    /cargarPruebaProHabilitada|pruebaProHabilitada|pruebaProGlobalServidor/,
   );
+  assert.doesNotMatch(inicio, /prueba Pro|prueba opt-in|15 días/i);
+  assert.match(inicio, /preguntasComerciales\(planes\)/);
+  assert.doesNotMatch(inicio, /\{pruebaProHabilitada \? \(/);
 });
 
-test("la entrada base y las reglas reales de la prueba están en la landing", () => {
+test("la entrada base sigue en la landing y la prueba Pro retirada, fuera", () => {
   assert.match(inicio, /catálogo gratuito base de hasta 30 productos/);
   assert.match(inicio, /vista previa privada/);
   assert.match(inicio, /activá\s+directo el Plan Pro/);
-  assert.match(inicio, /hasta 100 productos/);
-  assert.match(inicio, /una sola vez por negocio/);
-  assert.match(inicio, /no aplica a cuentas Founder ni a beneficios anuales/);
-  assert.match(inicio, /se habilita por etapas, según disponibilidad/);
-  assert.match(inicio, /Al vencer volvés a Freemium/);
-  assert.match(inicio, /landing se despublica conservando tus datos/);
-  assert.match(inicio, /quedan pausados sin borrarse/);
+  assert.doesNotMatch(inicio, /hasta 100 productos|60 cupos Pro pagos|Plan Pro pago tiene 300/);
+  assert.match(inicio, /¿GADU reemplaza mi WhatsApp\?/);
+  assert.match(inicio, /¿Qué pasa si no renuevo, bajo o pauso\?/);
 });
 
 test("Fase 164 habilita EXECUTE anon para la lectura booleana del flag", () => {
@@ -84,8 +70,8 @@ test("Fase 164 habilita EXECUTE anon para la lectura booleana del flag", () => {
   assert.match(migracion, /notify pgrst, 'reload schema';/i);
 });
 
-test("auditoría: /[slug], /demo y legal.ts no mencionan la prueba Pro", () => {
-  for (const fuente of [slug, demo, legal]) {
+test("auditoría: /[slug], /demo, legal.ts y /inicio no mencionan la prueba Pro", () => {
+  for (const fuente of [slug, demo, legal, inicio]) {
     assert.doesNotMatch(fuente, /prueba Pro|prueba opt-in|15 días de Pro/i);
   }
 });
