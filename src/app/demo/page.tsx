@@ -4,14 +4,17 @@ import { ArrowLeft, ArrowRight, ShieldCheck, Store } from "lucide-react";
 
 import { DemoPanel } from "@/components/demo/demo-panel";
 import { buttonVariants } from "@/components/ui/button";
+import { destinoDeIngreso } from "@/lib/authRoutes";
 import { formatMoney } from "@/lib/format";
 import { cargarContadorPro } from "@/lib/contadorProServidor";
 import { cargarPlanesLanding } from "@/lib/landingCache";
 import { combinarPlanes } from "@/lib/planesComerciales";
 import { precioMensualPro } from "@/lib/planProLanding";
+import { normalizarCodigoReferidoNegocio } from "@/lib/referidoNegocio";
 import {
   etiquetaOrigen,
   normalizarOrigenGadu,
+  origenDeBusqueda,
   rutaConOrigen,
 } from "@/lib/turnosContexto";
 import { cn } from "@/lib/utils";
@@ -39,19 +42,38 @@ async function obtenerDemoPublicado() {
   }
 }
 
+function primerValor(valor: string | string[] | undefined): string | null {
+  if (Array.isArray(valor)) return valor[0] ?? null;
+  return valor ?? null;
+}
+
 export default async function DemoPage({
   searchParams,
 }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const consulta = (await searchParams) ?? {};
-  const origen = normalizarOrigenGadu(consulta.origen);
+  const nextBruto = primerValor(consulta.next);
+  const origen =
+    normalizarOrigenGadu(primerValor(consulta.origen)) ??
+    origenDeBusqueda(nextBruto ?? "");
+  const destinoNext = nextBruto ? destinoDeIngreso(nextBruto) : null;
+  const nextSeguro =
+    destinoNext && destinoNext !== "/" ? destinoNext : null;
+  const ref = normalizarCodigoReferidoNegocio(primerValor(consulta.ref));
   const hrefConOrigen = (ruta: string) =>
     (origen && rutaConOrigen(ruta, origen)) || ruta;
   const inicioHref = hrefConOrigen("/inicio");
   const preciosHref = hrefConOrigen("/inicio#precios");
-  const loginHref = hrefConOrigen("/login");
-  const registroHref = hrefConOrigen("/registro");
+  const contextoRegistro = new URLSearchParams();
+  if (origen) contextoRegistro.set("origen", origen);
+  if (nextSeguro) contextoRegistro.set("next", nextSeguro);
+  if (ref) contextoRegistro.set("ref", ref);
+  const contextoQuery = contextoRegistro.toString();
+  const loginHref = contextoQuery ? `/login?${contextoQuery}` : "/login";
+  const registroHref = contextoQuery
+    ? `/registro?${contextoQuery}`
+    : "/registro";
   const [planesNube, contador, demoPublicado] = await Promise.all([
     cargarPlanesLanding(),
     cargarContadorPro(),
@@ -65,12 +87,14 @@ export default async function DemoPage({
   return (
     <div className="min-h-dvh bg-paper text-ink">
       <header className="border-b border-line/70 bg-paper/90 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-6">
           <Link href={inicioHref} className="focus-ring inline-flex items-center gap-2 rounded-md">
             <span className="flex h-8 w-8 items-center justify-center rounded-md bg-ink font-display text-sm text-paper">
               P
             </span>
-            <span className="font-display text-h2">GADU Control</span>
+            <span className="whitespace-nowrap font-display text-xl sm:text-h2">
+              GADU Control
+            </span>
           </Link>
           <div className="flex items-center gap-2">
             <Link
@@ -81,9 +105,12 @@ export default async function DemoPage({
             </Link>
             <Link
               href={registroHref}
-              className={cn(buttonVariants({ variant: "primary", size: "sm" }), "gap-2")}
+              className={cn(
+                buttonVariants({ variant: "primary", size: "sm" }),
+                "gap-1.5 px-2.5 sm:gap-2 sm:px-3",
+              )}
             >
-              Empezar gratis
+              Crear mi cuenta gratis
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
             </Link>
           </div>

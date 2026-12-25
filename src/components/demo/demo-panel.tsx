@@ -27,7 +27,7 @@ const PESTANAS: Array<{ id: Pestana; label: string; icono: typeof ShoppingBag }>
 ];
 
 interface DemoPanelProps {
-  /** Destino para "Empezar gratis"; permite conservar el origen de la visita. */
+  /** Destino para "Crear mi cuenta gratis"; conserva origen, next y ref de la visita. */
   registroHref?: string;
   demoPublicado?: {
     productos: Array<{
@@ -95,7 +95,7 @@ export function DemoPanel({
           href={registroHref}
           className={cn(buttonVariants({ variant: "primary", size: "sm" }), "gap-2")}
         >
-          Empezar gratis
+          Crear mi cuenta gratis
           <ArrowRight aria-hidden="true" className="h-4 w-4" />
         </a>
       </div>

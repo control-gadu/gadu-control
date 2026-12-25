@@ -29,15 +29,8 @@ test("con ?origen=turnos arranca en servicios y no reescribe la URL", () => {
   assert.doesNotMatch(selector, /router\.|history\.|location\.search|searchParams/);
 });
 
-test("/inicio monta SelectorRubro con el origen validado y conserva ?origen=turnos", () => {
-  assert.match(
-    inicio,
-    /import \{ SelectorRubro \} from "@\/components\/landing\/selector-rubro";/,
-  );
-  assert.match(inicio, /<SelectorRubro origen=\{origen\} \/>/);
-  assert.match(
-    inicio,
-    /const origen = normalizarOrigenGadu\(consulta\.origen\);/,
-  );
+test("/inicio ya no interrumpe el camino con el selector de rubro", () => {
+  assert.doesNotMatch(inicio, /<SelectorRubro/);
+  assert.doesNotMatch(inicio, /components\/landing\/selector-rubro/);
   assert.match(inicio, /<PlanesLanding[\s\S]*origen=\{origen\}/);
 });

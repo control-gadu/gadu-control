@@ -39,6 +39,7 @@ export function PlanesLanding({
   capacidades,
   contador = null,
   origen = null,
+  contextoExtra = null,
 }: {
   planes: readonly PlanComercial[];
   capacidades: readonly string[];
@@ -46,10 +47,20 @@ export function PlanesLanding({
   contador?: ContadorPro | null;
   /** Origen de Turnos ya validado por la página. */
   origen?: OrigenGadu | null;
+  /** Query adicional ya saneada (next/ref) para conservar el contexto del alta. */
+  contextoExtra?: string | null;
 }) {
   const origenSeguro = normalizarOrigenGadu(origen);
   const hrefConOrigen = (ruta: string) =>
     (origenSeguro && rutaConOrigen(ruta, origenSeguro)) || ruta;
+  const contextoExtraQuery = (contextoExtra ?? "").replace(/^[?&]+/, "");
+  const hrefConContexto = (ruta: string) => {
+    const base = hrefConOrigen(ruta);
+    if (!contextoExtraQuery) return base;
+    const [camino, hash] = base.split("#");
+    const separador = camino.includes("?") ? "&" : "?";
+    return `${camino}${separador}${contextoExtraQuery}${hash ? `#${hash}` : ""}`;
+  };
   const plazos =
     planes[0]?.periodos.map((periodo) => periodo.dias) ?? [...DURACIONES_PLAN];
   const [duracion, setDuracion] = useState<number>(plazos[0] ?? 30);
@@ -285,8 +296,8 @@ export function PlanesLanding({
                 <Link
                   href={
                     esGratis
-                      ? hrefConOrigen("/registro")
-                      : hrefConOrigen(
+                      ? hrefConContexto("/registro")
+                      : hrefConContexto(
                           `/suscripcion?plan=${encodeURIComponent(
                             plan.id,
                           )}&dias=${duracion}`,
@@ -294,10 +305,11 @@ export function PlanesLanding({
                   }
                   className={cn(
                     buttonVariants({
-                      variant: plan.destacado ? "primary" : "outline",
+                      variant: "outline",
                       size: "md",
                     }),
                     "w-full gap-2",
+                    plan.destacado && "border-accent/60",
                   )}
                 >
                   {esGratis ? "Empezar gratis" : "Contratar y pagar"}

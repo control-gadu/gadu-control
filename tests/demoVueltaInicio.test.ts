@@ -30,7 +30,19 @@ test("/demo muestra Pro con el mismo criterio de cupo vigente que /inicio", () =
 
 test("/demo vuelve a /inicio#precios conservando ?origen=turnos", () => {
   assert.match(page, /searchParams\?: Promise<Record</);
-  assert.match(page, /const origen = normalizarOrigenGadu\(consulta\.origen\);/);
+  assert.match(page, /const nextBruto = primerValor\(consulta\.next\);/);
+  assert.match(
+    page,
+    /normalizarOrigenGadu\(primerValor\(consulta\.origen\)\) \?\?\s+origenDeBusqueda\(nextBruto \?\? ""\)/,
+  );
+  assert.match(page, /destinoDeIngreso\(nextBruto\)/);
+  assert.match(
+    page,
+    /normalizarCodigoReferidoNegocio\(primerValor\(consulta\.ref\)\)/,
+  );
+  assert.match(page, /contextoRegistro\.set\("origen", origen\)/);
+  assert.match(page, /contextoRegistro\.set\("next", nextSeguro\)/);
+  assert.match(page, /contextoRegistro\.set\("ref", ref\)/);
   assert.match(page, /const hrefConOrigen = \(ruta: string\) =>/);
   assert.match(page, /rutaConOrigen\(ruta, origen\)/);
   assert.match(page, /const inicioHref = hrefConOrigen\("\/inicio"\);/);
@@ -48,6 +60,13 @@ test("/demo vuelve a /inicio#precios conservando ?origen=turnos", () => {
   assert.match(panel, /registroHref = "\/registro"/);
   assert.match(panel, /href=\{registroHref\}/);
   assert.match(page, /hrefConOrigen\("\/terminos"\)/);
+});
+
+test("/demo unifica sus CTA a Crear mi cuenta gratis", () => {
+  assert.equal((page.match(/Crear mi cuenta gratis/g) ?? []).length, 2);
+  assert.match(panel, /Crear mi cuenta gratis/);
+  assert.doesNotMatch(page, /Empezar gratis/);
+  assert.doesNotMatch(panel, /Empezar gratis/);
 });
 
 test("/demo encuadra la vista y cierra con CTA a registro", () => {

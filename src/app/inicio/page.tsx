@@ -16,23 +16,29 @@ import {
 } from "lucide-react";
 
 import { LogoGadu } from "@/components/layout/logo-gadu";
+import { BuscadorPlan } from "@/components/landing/buscador-plan";
 import { InicioAcceso } from "@/components/landing/inicio-acceso";
+import { ModoOffline } from "@/components/landing/modo-offline";
+import { MostradorVivo } from "@/components/landing/mostrador-vivo";
 import { PlanesLanding } from "@/components/landing/planes-landing";
-import { SelectorRubro } from "@/components/landing/selector-rubro";
 import { SolicitudCatalogoModal } from "@/components/landing/solicitud-catalogo-modal";
 import { VideoYouTubeTabs } from "@/components/contenido/video-youtube-tabs";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { destinoDeIngreso } from "@/lib/authRoutes";
 import { formatMoney } from "@/lib/format";
+import { crearFaqJsonLd, serializarJsonLd } from "@/lib/inicioJsonLd";
 import { cargarPlanesLanding, cargarVideosLanding } from "@/lib/landingCache";
 import { cargarContadorPro } from "@/lib/contadorProServidor";
 import { cargarPruebaProHabilitada } from "@/lib/pruebaProGlobalServidor";
 import { MARCA, urlPublica } from "@/lib/marca";
 import { combinarPlanes, type PlanComercial } from "@/lib/planesComerciales";
 import { precioMensualPro } from "@/lib/planProLanding";
+import { normalizarCodigoReferidoNegocio } from "@/lib/referidoNegocio";
 import {
   etiquetaOrigen,
   normalizarOrigenGadu,
+  origenDeBusqueda,
   rutaConOrigen,
   urlTurnosDesdeControl,
 } from "@/lib/turnosContexto";
@@ -99,28 +105,66 @@ const PRUEBAS_HERO = [
   "Soporte auditado de 15 min",
 ] as const;
 
-const MOMENTOS: ReadonlyArray<{
-  numero: string;
-  titulo: string;
-  texto: string;
-}> = [
+const ESCENAS_DIA = [
+  {
+    hora: "09:20",
+    dicho: "“¿Cuánto debo este mes?”",
+    antes: "La cuota está en el cuaderno que quedó en el local.",
+    cambia: "la ficha del cliente muestra fecha y saldo.",
+  },
+  {
+    hora: "12:10",
+    dicho: "“¿Te queda stock?”",
+    antes: "La respuesta está entre el depósito y el chat.",
+    cambia: "el stock y la tenencia por revendedora quedan en el mismo lugar.",
+  },
+  {
+    hora: "17:30",
+    dicho: "“¿Dónde quedó esa venta?”",
+    antes: "El mensaje está; el detalle del pago no.",
+    cambia: "la venta, las cuotas, los pagos y las devoluciones quedan en su ficha.",
+  },
+  {
+    hora: "20:10",
+    dicho: "“El número no da.”",
+    antes: "Sumás efectivo, transferencias y gastos, y no coincide.",
+    cambia: "el cierre del día queda con diferencia, historial y una Bóveda bajo PIN.",
+  },
+] as const;
+
+const ACTOS = [
   {
     numero: "01",
-    titulo: "Organizá catálogo y stock",
+    verbo: "Vendé.",
+    titulo: "Tu catálogo, tu link y tu cliente.",
     texto:
-      "Cargá fotos, SKU, costo y plan de cuotas; si ya tenés una planilla, importá Excel o CSV. Sumá ofertas y combos por fecha y asigná stock a cada revendedora.",
+      "Cargá fotos, precios y cuotas. Compartí tu link por WhatsApp: tu cliente arma la consulta y la venta queda a nombre de quien la trajo.",
+    etiquetas: ["Catálogo con ofertas", "Link y QR", "Cuotas y combos"],
+    imagen: "/inicio/capturas/demo-catalogo-390x520.png",
+    alt: "Pantalla de la demo de GADU Control con el catálogo vivo y una oferta de ejemplo",
+    pie: "Catálogo vivo",
   },
   {
     numero: "02",
-    titulo: "Registrá ventas y cuotas",
+    verbo: "Cobrá.",
+    titulo: "Cada cuota, cada pago, en su ficha.",
     texto:
-      "Cada integrante comparte su link y la venta queda atribuida a quien la trajo. Cargá la venta, las cuotas, los pagos y el recibo listo para mandar por WhatsApp.",
+      "Registrá cuotas, pagos y recibos. Todo queda en la ficha del cliente, listo para mandar por WhatsApp.",
+    etiquetas: ["Cuotas", "Pagos y recibos", "Devoluciones"],
+    imagen: "/inicio/capturas/demo-ventas-390x520.png",
+    alt: "Pantalla de Ventas de la demo de GADU Control con totales y tabla de ejemplo",
+    pie: "Ventas y cuotas",
   },
   {
     numero: "03",
-    titulo: "Mirá el stock y controlá el cierre",
+    verbo: "Cerrá la caja.",
+    titulo: "Tu stock en orden y el día sin sorpresas.",
     texto:
-      "Consultá el stock en mano, registrá devoluciones y reponé unidades. Cerrá el día con diferencia, historial y una Bóveda que se bloquea sola.",
+      "Mirá el stock en mano, registrá devoluciones y cerrá la caja con diferencia e historial. La Bóveda queda bajo PIN.",
+    etiquetas: ["Stock en consignación", "Cierre de caja", "Bóveda con PIN"],
+    imagen: "/inicio/capturas/demo-caja-390x520.png",
+    alt: "Pantalla de Caja de la demo de GADU Control con un cierre de ejemplo",
+    pie: "Caja",
   },
 ] as const;
 const CAPACIDADES_INCLUIDAS = [
@@ -320,43 +364,9 @@ function BotonPrincipal({
   );
 }
 
-/**
- * Imagen protagonista del hero: foto de producto del catálogo de ejemplo
- * (sin marcas visibles ni recursos externos), acompañada por su ficha.
- * Los datos son ficticios y están rotulados.
- */
-function HeroCatalogoImagen() {
-  return (
-    <figure className="mx-auto w-full max-w-[23rem]">
-      <div className="overflow-hidden border border-line bg-surface">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/catalogo/ropa-1.jpg"
-          alt="Remera de algodón blanca en el catálogo de ejemplo de GADU Control"
-          width={800}
-          height={1000}
-          decoding="async"
-          className="aspect-[4/5] h-auto w-full object-cover"
-        />
-      </div>
-      <figcaption className="mt-2 flex items-end justify-between gap-3 border-t border-line pt-2">
-        <div className="min-w-0">
-          <p className="mt-1 truncate font-display text-h2 text-ink">
-            Remera de algodón blanca
-          </p>
-        </div>
-        <p className="shrink-0 text-right">
-          <span className="amount block text-h2 text-ink">
-            {formatMoney(24_900)}
-          </span>
-          <span className="text-sm font-semibold text-ink-2">Oferta · 3 cuotas</span>
-        </p>
-      </figcaption>
-      <p className="mt-1 text-sm font-semibold text-ink-2">
-        Imagen de ejemplo con datos ficticios.
-      </p>
-    </figure>
-  );
+function primerValor(valor: string | string[] | undefined): string | null {
+  if (Array.isArray(valor)) return valor[0] ?? null;
+  return valor ?? null;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -369,16 +379,37 @@ export default async function InicioPage({
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const consulta = (await searchParams) ?? {};
-  const origen = normalizarOrigenGadu(consulta.origen);
+  const nextBruto = primerValor(consulta.next);
+  const origen =
+    normalizarOrigenGadu(primerValor(consulta.origen)) ??
+    origenDeBusqueda(nextBruto ?? "");
+  const destinoNext = nextBruto ? destinoDeIngreso(nextBruto) : null;
+  const nextSeguro =
+    destinoNext && destinoNext !== "/" ? destinoNext : null;
+  const ref = normalizarCodigoReferidoNegocio(primerValor(consulta.ref));
   // Conserva el origen en los accesos internos, sin agregar datos del negocio.
   const hrefConOrigen = (ruta: string) =>
     (origen && rutaConOrigen(ruta, origen)) || ruta;
   const inicioHref = hrefConOrigen("/inicio");
-  const loginHref = hrefConOrigen("/login");
-  const registroHref = hrefConOrigen("/registro");
-  const demoHref = hrefConOrigen("/demo");
   const suscripcionHref = hrefConOrigen("/suscripcion#codigo-prepago");
   const suscripcionPanelHref = hrefConOrigen("/suscripcion");
+  const contexto = new URLSearchParams();
+  if (origen) contexto.set("origen", origen);
+  if (nextSeguro) contexto.set("next", nextSeguro);
+  if (ref) contexto.set("ref", ref);
+  const contextoQuery = contexto.toString();
+  const contextoExtra = new URLSearchParams();
+  if (nextSeguro) contextoExtra.set("next", nextSeguro);
+  if (ref) contextoExtra.set("ref", ref);
+  const hrefConContexto = (ruta: string) => {
+    if (!contextoQuery) return ruta;
+    const [camino, hash] = ruta.split("#");
+    const separador = camino.includes("?") ? "&" : "?";
+    return `${camino}${separador}${contextoQuery}${hash ? `#${hash}` : ""}`;
+  };
+  const loginHref = hrefConContexto("/login");
+  const registroHref = hrefConContexto("/registro");
+  const demoHref = hrefConContexto("/demo");
   const [planesNube, videos, contador, pruebaProHabilitada] = await Promise.all([
     cargarPlanesLanding(),
     cargarVideosLanding(),
@@ -390,9 +421,14 @@ export default async function InicioPage({
   const planPremium = planes.find((plan) => plan.id === "premium");
   const precioPro = planPro ? precioMensualPro(contador, planPro) : null;
   const preguntas = preguntasComerciales(planes, pruebaProHabilitada);
+  const faqJsonLd = serializarJsonLd(crearFaqJsonLd(preguntas));
 
   return (
     <div className="relative pb-2">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: faqJsonLd }}
+      />
       {/* Textura de libreta muy sutil, solo decorativa. */}
       <div
         aria-hidden="true"
@@ -464,19 +500,22 @@ export default async function InicioPage({
         {/* HERO ------------------------------------------------------------ */}
         <section
           aria-labelledby="hero-titulo"
-          className="grid gap-7 pt-6 sm:gap-8 sm:pt-8 lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] lg:items-center lg:gap-12 lg:pt-12"
+          className="grid gap-7 pt-6 sm:gap-8 sm:pt-8 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:items-center lg:gap-12 lg:pt-12"
         >
           <div className="motion-safe:animate-rise">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
+              La libreta digital de tu comercio
+            </p>
             <h1
               id="hero-titulo"
-              className="max-w-3xl font-display text-display text-ink text-balance"
+              className="mt-2 max-w-3xl font-display text-display text-ink text-balance"
             >
-              Tu negocio, del catálogo al cierre de caja.
+              Vendé. Cobrá. Cerrá la caja.
             </h1>
             <p className="mt-3 max-w-prose text-body text-ink-2">
-              Dejá de buscar cuotas en el cuaderno, stock en WhatsApp y ventas
-              en la planilla. GADU Control junta catálogo, cobros y cierre de
-              caja en una libreta que vive en el celular. No reemplaza WhatsApp: lo ordena.
+              Tu catálogo, tus cuotas, tu stock y tu caja en una sola libreta que
+              vive en tu celular. GADU Control ordena el día de tu negocio, sin
+              cuadernos sueltos.
             </p>
 
             <div className="mt-5 flex flex-col gap-2 sm:flex-row">
@@ -495,8 +534,7 @@ export default async function InicioPage({
             </div>
 
             <p className="mt-2 max-w-prose text-sm text-ink-2">
-              30 productos gratis + vista previa de tu web sin tarjeta ·{" "}
-              Cobro directo entre vos y tu cliente.{" "}
+              30 productos gratis + vista previa de tu web sin tarjeta · Cobro directo entre vos y tu cliente.{" "}
               <a
                 href="#precios"
                 className="whitespace-nowrap font-semibold text-accent underline underline-offset-4"
@@ -504,227 +542,283 @@ export default async function InicioPage({
                 Ver precios
               </a>
             </p>
+            <p className="mt-2 text-sm font-semibold text-ink-2">
+              No reemplaza WhatsApp: lo ordena.
+            </p>
           </div>
 
-          <div className="motion-safe:animate-rise motion-safe:[animation-delay:120ms]">
-            <HeroCatalogoImagen />
+          <div id="demo" className="motion-safe:animate-rise motion-safe:[animation-delay:120ms]">
+            <MostradorVivo demoHref={demoHref} />
           </div>
         </section>
-
-        <SelectorRubro origen={origen} />
-
-        {/* ESCENAS COTIDIANAS -------------------------------------------- */}
+        {/* CUATRO MOMENTOS ------------------------------------------------ */}
         <section
           id="escenas"
           aria-labelledby="escenas-titulo"
-          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
+          className="mt-8 rounded-[1.4rem] bg-accent-ink px-5 py-6 text-paper sm:mt-10 sm:px-8 sm:py-8 lg:mt-14 lg:px-10 lg:py-10"
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2
-              id="escenas-titulo"
-              className="max-w-2xl font-display text-title text-ink"
-            >
-              El costo diario de no ordenar.
-            </h2>
-            <p className="max-w-sm text-sm text-ink-2">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-paper/60">
+                El día en cuatro momentos
+              </p>
+              <h2
+                id="escenas-titulo"
+                className="mt-2 max-w-2xl font-display text-title text-paper"
+              >
+                Lo conocés de memoria.
+              </h2>
+            </div>
+            <p className="max-w-sm text-sm text-paper/65">
               Cuatro escenas ilustrativas de un día en el mostrador. No son
               casos reales ni métricas.
             </p>
           </div>
 
-          <ol className="mt-4 border-t border-line">
-            <li className="grid gap-2 border-b border-line py-5 sm:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] sm:gap-5">
-              <p className="tabular font-display text-h2 font-semibold text-accent">
-                09:20
-              </p>
-              <div>
-                <h3 className="font-display text-h2 text-ink">
-                  “¿Cuánto debo este mes?”
-                </h3>
-                <p className="mt-1 text-sm text-ink-2">
-                  La cuota está en el cuaderno que quedó en el local.
+          <ol className="mt-4 border-t border-paper/20">
+            {ESCENAS_DIA.map((escena) => (
+              <li
+                key={escena.hora}
+                className="grid gap-2 border-b border-paper/20 py-5 sm:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] sm:gap-5"
+              >
+                <p className="tabular font-display text-h2 font-semibold text-paper/55">
+                  {escena.hora}
                 </p>
-              </div>
-              <p className="text-sm text-ink-2">
-                <span className="font-semibold text-ink">Lo que cambia:</span>{" "}
-                la ficha del cliente muestra fecha y saldo.
-              </p>
-            </li>
-
-            <li className="grid gap-2 border-b border-line py-5 sm:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] sm:gap-5">
-              <p className="tabular font-display text-h2 font-semibold text-accent">
-                12:10
-              </p>
-              <div>
-                <h3 className="font-display text-h2 text-ink">
-                  “¿Te queda stock?”
-                </h3>
-                <p className="mt-1 text-sm text-ink-2">
-                  La respuesta está entre el depósito y el chat.
+                <div>
+                  <h3 className="font-display text-h2 text-paper">
+                    {escena.dicho}
+                  </h3>
+                  <p className="mt-1 text-sm text-paper/65">{escena.antes}</p>
+                </div>
+                <p className="text-sm text-paper/70">
+                  <span className="font-semibold text-paper">Lo que cambia:</span>{" "}
+                  {escena.cambia}
                 </p>
-              </div>
-              <p className="text-sm text-ink-2">
-                <span className="font-semibold text-ink">Lo que cambia:</span>{" "}
-                el stock y la tenencia por revendedora quedan en el mismo lugar.
-              </p>
-            </li>
-
-            <li className="grid gap-2 border-b border-line py-5 sm:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] sm:gap-5">
-              <p className="tabular font-display text-h2 font-semibold text-accent">
-                17:30
-              </p>
-              <div>
-                <h3 className="font-display text-h2 text-ink">
-                  “¿Dónde quedó esa venta?”
-                </h3>
-                <p className="mt-1 text-sm text-ink-2">
-                  El mensaje está; el detalle del pago no.
-                </p>
-              </div>
-              <p className="text-sm text-ink-2">
-                <span className="font-semibold text-ink">Lo que cambia:</span>{" "}
-                la venta, las cuotas, los pagos y las devoluciones quedan en su
-                ficha.
-              </p>
-            </li>
-
-            <li className="grid gap-2 border-b border-line py-5 sm:grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] sm:gap-5">
-              <p className="tabular font-display text-h2 font-semibold text-accent">
-                20:10
-              </p>
-              <div>
-                <h3 className="font-display text-h2 text-ink">
-                  “El número no da.”
-                </h3>
-                <p className="mt-1 text-sm text-ink-2">
-                  Sumás efectivo, transferencias y gastos, y no coincide.
-                </p>
-              </div>
-              <p className="text-sm text-ink-2">
-                <span className="font-semibold text-ink">Lo que cambia:</span>{" "}
-                el cierre del día queda con diferencia, historial y una Bóveda
-                bajo PIN.
-              </p>
-            </li>
+              </li>
+            ))}
           </ol>
         </section>
-
-        {/* TRES MOMENTOS -------------------------------------------------- */}
+        {/* CÓMO FUNCIONA: TRES ACTOS -------------------------------------- */}
         <section
           id="como-funciona"
           aria-labelledby="circuito-titulo"
           className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
           <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
+              Cómo funciona
+            </p>
             <h2
               id="circuito-titulo"
-              className="font-display text-title text-ink"
+              className="mt-2 font-display text-title text-ink"
             >
-              Del catálogo al cierre, en el mismo lugar.
+              Una libreta. Tres momentos.
             </h2>
             <p className="mt-2 max-w-prose text-sm text-ink-2">
-              Tres momentos de la libreta: ordenás lo que vendés, registrás lo
-              que cobrás y mirás lo que queda.
+              Todo empieza en tu catálogo y termina en la caja. En el medio,
+              cada venta queda ordenada.
             </p>
           </div>
 
-          <ol className="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-            {MOMENTOS.map((momento) => (
-              <li key={momento.numero} className="border-t border-line pt-3">
-                <p className="tabular font-display text-h2 font-semibold text-accent">
-                  {momento.numero}
-                </p>
-                <h3 className="mt-1 font-display text-h2 text-ink">
-                  {momento.titulo}
-                </h3>
-                <p className="mt-1 text-sm text-ink-2">{momento.texto}</p>
+          <ol className="mt-5 grid gap-6">
+            {ACTOS.map((acto, indice) => (
+              <li
+                key={acto.numero}
+                className="grid gap-4 border-t border-line pt-4 sm:gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start"
+              >
+                <div className={indice % 2 === 1 ? "lg:order-2" : ""}>
+                  <p className="tabular font-display text-h2 font-semibold text-accent">
+                    {acto.numero}
+                  </p>
+                  <h3 className="mt-1 font-display text-title text-ink">
+                    {acto.verbo}
+                  </h3>
+                  <p className="mt-1 font-display text-h2 text-ink">
+                    {acto.titulo}
+                  </p>
+                  <p className="mt-2 max-w-prose text-sm text-ink-2">
+                    {acto.texto}
+                  </p>
+                  <ul
+                    aria-label={`Incluye ${acto.verbo}`}
+                    className="mt-3 flex flex-wrap gap-2"
+                  >
+                    {acto.etiquetas.map((etiqueta) => (
+                      <li
+                        key={etiqueta}
+                        className="rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-ink-2"
+                      >
+                        {etiqueta}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <figure className={indice % 2 === 1 ? "lg:order-1" : ""}>
+                  <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={acto.imagen}
+                      alt={acto.alt}
+                      width={390}
+                      height={520}
+                      decoding="async"
+                      className="h-auto w-full"
+                    />
+                  </div>
+                  <figcaption className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-line pt-2">
+                    <span className="font-semibold text-ink">{acto.pie}</span>
+                    <span className="text-sm text-ink-2">
+                      Ejemplo · datos ficticios
+                    </span>
+                  </figcaption>
+                </figure>
               </li>
             ))}
           </ol>
         </section>
-
-        {/* PRODUCTO REAL: CAPTURAS DE LA DEMO ----------------------------- */}
+        {/* PLAN FINDER + DETALLE ------------------------------------------ */}
         <section
-          id="capturas"
-          aria-labelledby="capturas-titulo"
+          id="precios"
+          aria-labelledby="precios-titulo"
           className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
         >
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2
-              id="capturas-titulo"
-              className="max-w-2xl font-display text-title text-ink"
-            >
-              Mirá la libreta por dentro.
-            </h2>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
+                Precio claro
+              </p>
+              <h2
+                id="precios-titulo"
+                className="mt-2 max-w-2xl font-display text-title text-ink"
+              >
+                Decime cuánto tenés. Te digo con qué plan arrancás.
+              </h2>
+            </div>
             <p className="max-w-sm text-sm text-ink-2">
-              Capturas actuales de la demo pública, con datos de ejemplo. No son
-              datos de un comercio real.
+              Tres controles. Una respuesta clara. Después ves el detalle
+              completo, sin letra chica.
             </p>
           </div>
 
-          <div className="mt-4 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
-            <figure>
-              <div className="overflow-hidden border border-line bg-surface">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/inicio/capturas/demo-catalogo-390.png"
-                  alt="Pantalla de la demo de GADU Control con el catálogo vivo y una oferta de ejemplo"
-                  width={390}
-                  height={844}
-                  decoding="async"
-                  className="h-auto w-full"
-                />
-              </div>
-              <figcaption className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-line pt-2">
-                <span className="font-semibold text-ink">Catálogo vivo</span>
-                <span className="text-sm text-ink-2">
-                  Ejemplo · datos ficticios
-                </span>
-              </figcaption>
-            </figure>
+          <BuscadorPlan
+            planes={planes}
+            contador={contador}
+            pruebaProHabilitada={pruebaProHabilitada}
+            registroHref={registroHref}
+          />
 
-            <figure className="lg:mt-8">
-              <div className="overflow-hidden border border-line bg-surface">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/inicio/capturas/demo-ventas-390.png"
-                  alt="Pantalla de Ventas de la demo de GADU Control con totales y tabla de ejemplo"
-                  width={390}
-                  height={844}
-                  decoding="async"
-                  className="h-auto w-full"
-                />
-              </div>
-              <figcaption className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-line pt-2">
-                <span className="font-semibold text-ink">Ventas y cuotas</span>
-                <span className="text-sm text-ink-2">
-                  Ejemplo · datos ficticios
-                </span>
-              </figcaption>
-            </figure>
-
-            <figure className="lg:mt-16">
-              <div className="overflow-hidden border border-line bg-surface">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/inicio/capturas/demo-caja-390.png"
-                  alt="Pantalla de Caja de la demo de GADU Control con un cierre de ejemplo"
-                  width={390}
-                  height={844}
-                  decoding="async"
-                  className="h-auto w-full"
-                />
-              </div>
-              <figcaption className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-line pt-2">
-                <span className="font-semibold text-ink">Caja</span>
-                <span className="text-sm text-ink-2">
-                  Ejemplo · datos ficticios
-                </span>
-              </figcaption>
-            </figure>
+          <details className="mt-5 border-y border-line">
+            <summary className="focus-ring flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-semibold text-ink">
+              <span>Ver planes, cupos y condiciones</span>
+              <ChevronDown
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-ink-2"
+                strokeWidth={1.9}
+              />
+            </summary>
+            <div className="border-t border-line pb-1 pt-4">
+          <div id="freemium" className="mt-4 border-t border-line pt-3">
+            <h3
+              id="freemium-titulo"
+              className="font-display text-h2 text-ink"
+            >
+              Plan Freemium: empezá gratis, para siempre.
+            </h3>
+            <p className="mt-1.5 max-w-prose text-sm text-ink-2">
+              Sin tarjeta y sin vencimiento. El Plan Freemium incluye 30
+              productos, 1 empleado y 1 revendedor. Cuando necesites más, pasá a
+              Pro o Premium y desbloqueá la landing publicada con QR, más
+              productos y más equipo.
+            </p>
+            <p className="mt-2 text-sm text-ink-2">
+              {planPro && planPremium ? (
+                <>
+                  Pro {formatMoney(precioPro ?? planPro.precioArs)}/mes · Premium{" "}
+                  {formatMoney(planPremium.precioArs)}/mes
+                </>
+              ) : (
+                "Tarifario no disponible en este momento"
+              )}
+            </p>
           </div>
-        </section>
+          <PlanesLanding
+            planes={planes}
+            capacidades={CAPACIDADES_INCLUIDAS}
+            contador={contador}
+            origen={origen}
+            contextoExtra={contextoExtra.toString()}
+          />
 
+          <p className="mt-3 text-sm text-ink-2">
+            ¿Ya tenés un código prepago?{" "}
+            <Link
+              href={suscripcionHref}
+              className="font-semibold text-accent underline-offset-4 hover:underline"
+            >
+              Canjealo en Mi suscripción
+            </Link>
+            .
+          </p>
+
+          <p className="mt-3 text-sm text-ink-2">
+            Empezá con el catálogo gratuito base de hasta 30 productos y la
+            vista previa privada. Cuando quieras publicar tu landing y ampliar
+            capacidad, activá directo el Plan Pro.
+          </p>
+
+          {pruebaProHabilitada ? (
+            <p className="mt-3 text-sm text-ink-2">
+              ¿Querés probar Pro? La prueba opt-in de 15 días está habilitada:
+              se libera al completar los 60 cupos Pro pagos. No cambia tu plan,
+              no consume cupo y no pide tarjeta; durante la prueba el catálogo
+              llega a hasta 100 productos (el Plan Pro pago tiene 300). Es una
+              sola vez por negocio y no aplica a cuentas Founder ni a beneficios
+              anuales. Se activa desde Mi suscripción; al vencer volvés a
+              Freemium con 30 productos y los excedentes pausados.
+            </p>
+          ) : (
+            <p className="mt-3 text-sm text-ink-2">
+              La prueba Pro de 15 días no está disponible por ahora: se habilita
+              por etapas, según disponibilidad. Se libera al completar los 60
+              cupos Pro pagos. Cuando se habilite la vas a ver en Mi
+              suscripción.
+            </p>
+          )}
+
+          <p className="mt-5 text-sm text-ink-2">
+            Precio por negocio (una dueña), no por persona. Los límites cuentan
+            personas activas del equipo. Facturado en pesos; la referencia en
+            dólares es al tipo de cambio del día. La duración indicada en cada
+            plan corresponde a un período mensual.
+          </p>
+
+          <details
+            data-web-base="true"
+            className="mt-5 border-y border-line"
+          >
+            <summary className="focus-ring flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-semibold text-ink">
+              <span id="web-base-titulo">
+                Tu web oficial es una base configurable. La web a medida se
+                cotiza aparte.
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-ink-2"
+                strokeWidth={1.9}
+              />
+            </summary>
+            <p className="border-t border-line pb-4 pt-3 text-sm text-ink-2">
+              Con GADU Control publicás una landing base con tus textos, fotos,
+              colores y productos, con tu URL pública y tu QR según el plan. No
+              es una web diseñada desde cero. Si querés una web a medida —diseño
+              propio, integraciones o funciones especiales—, se cotiza aparte
+              con la agencia y no está incluida en el plan.
+            </p>
+          </details>
+
+            </div>
+          </details>
+        </section>
         {/* SEGURIDAD Y SOPORTE ------------------------------------------ */}
         <section
           id="seguridad"
@@ -815,6 +909,138 @@ export default async function InicioPage({
             la navegación interna de la app.
           </p>
         </section>
+        {/* OBJECIONES ----------------------------------------------------- */}
+        <section
+          id="objeciones"
+          aria-labelledby="objeciones-titulo"
+          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2
+              id="objeciones-titulo"
+              className="max-w-2xl font-display text-title text-ink"
+            >
+              Cuatro dudas, respondidas antes de decidir.
+            </h2>
+            <p className="max-w-sm text-sm text-ink-2">
+              Lo que pasa con la señal, WhatsApp, tu plan y la carga del catálogo.
+            </p>
+          </div>
+
+          <div className="mt-4 divide-y divide-line border-t border-line">
+                        <ModoOffline />
+
+            <article className="grid gap-2 py-5 sm:grid-cols-[2rem_minmax(0,1fr)] sm:gap-4">
+              <p className="tabular font-display text-h2 font-semibold text-accent">
+                02
+              </p>
+              <div className="min-w-0">
+                <h3 className="font-display text-h2 text-ink">
+                  ¿Esto reemplaza mi WhatsApp?
+                </h3>
+                <p className="mt-1.5 max-w-prose text-sm text-ink-2">
+                  No: GADU no lee tu WhatsApp ni responde por vos. Ordena el link:
+                  tu cliente elige en tu catálogo, arma su consulta y te llega el
+                  mensaje. Si cada integrante comparte su propio link, la venta
+                  queda atribuida a quien la trajo. La conversación sigue siendo
+                  tuya y ocurre en WhatsApp.
+                </p>
+              </div>
+            </article>
+
+            <article className="grid gap-2 py-5 sm:grid-cols-[2rem_minmax(0,1fr)] sm:gap-4">
+              <p className="tabular font-display text-h2 font-semibold text-accent">
+                03
+              </p>
+              <div className="min-w-0">
+                <h3 className="font-display text-h2 text-ink">
+                  ¿Qué pasa si no renuevo, bajo o pauso?
+                </h3>
+                <p className="mt-1.5 max-w-prose text-sm text-ink-2">
+                  No hay una pausa autogestionada: el pago es por período y, si
+                  no renovás, el plan vence; la landing deja de servirse y la app
+                  te pide regularizar, pero tus datos no se borran. Si un
+                  administrador te pasa de un plan pago a Freemium, la landing se
+                  despublica y los productos por encima de 30 se pausan sin
+                  borrarse. Al volver a Pro o Premium se reactivan hasta el cupo
+                  nuevo. Bajar de Premium a Pro no se hace desde el pago: lo
+                  gestiona un administrador.
+                </p>
+              </div>
+            </article>
+
+            <details
+              data-carga-plegable="true"
+              id="carga-catalogo"
+              aria-labelledby="carga-catalogo-titulo"
+              className="group"
+            >
+              <summary className="focus-ring flex cursor-pointer list-none items-start justify-between gap-4 py-5">
+                <span className="grid flex-1 gap-2 sm:grid-cols-[2rem_minmax(0,1fr)] sm:gap-4">
+                  <span className="tabular font-display text-h2 font-semibold text-accent">
+                    04
+                  </span>
+                  <span className="min-w-0">
+                    <span
+                      id="carga-catalogo-titulo"
+                      className="block font-display text-h2 text-ink"
+                    >
+                      ¿Preferís que lo carguemos nosotros?
+                    </span>
+                    <span className="mt-1.5 block max-w-prose text-sm font-normal text-ink-2">
+                      Es opcional y se cotiza aparte: remota o con visita al
+                      local, según cantidad y ubicación. No tiene precio fijo ni
+                      plazo prometido en la app.
+                    </span>
+                  </span>
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-ink-2 transition-transform duration-[var(--dur)] ease-paper group-open:rotate-180 motion-reduce:transition-none"
+                  strokeWidth={1.9}
+                />
+              </summary>
+              <div className="border-t border-line pb-4 pt-4">
+                <p className="max-w-3xl text-sm text-ink-2">
+                  La carga y el armado de catálogo se cotizan aparte: se hacen de
+                  forma remota o con visita al local, según el volumen de
+                  productos y la ubicación. Podés enviar fotos, Excel o CSV; el
+                  equipo revisa el material y te pasa un presupuesto antes de
+                  empezar. No está incluido en el plan ni tiene un precio fijo en
+                  la app.
+                </p>
+                <div className="mt-3">
+                  <SolicitudCatalogoModal />
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div className="mt-4 grid gap-2 border-t border-line pt-4 text-sm text-ink-2 sm:grid-cols-2">
+            <p>
+              Cada negocio, por separado: tus clientes, tus ventas y tus números
+              no se mezclan con los de otro local.
+            </p>
+            <p>
+              Tus datos no quedan encerrados: podés exportar el catálogo a Excel
+              o CSV cuando quieras.
+            </p>
+          </div>
+        </section>
+        {/* EVIDENCIA EXTENDIDA -------------------------------------------- */}
+        <details
+          id="evidencia-extendida"
+          className="group mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
+        >
+          <summary className="focus-ring flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-ink">
+            <span>Ver roles, stock y devoluciones en detalle</span>
+            <ChevronDown
+              aria-hidden="true"
+              className="h-4 w-4 shrink-0 text-ink-2 transition-transform duration-[var(--dur)] ease-paper group-open:rotate-180 motion-reduce:transition-none"
+              strokeWidth={1.9}
+            />
+          </summary>
+          <div>
         {/* MERCADERÍA ----------------------------------------------------- */}
         <section
           id="mercaderia"
@@ -1039,290 +1265,8 @@ export default async function InicioPage({
           </div>
         </section>
 
-        {/* OBJECIONES ----------------------------------------------------- */}
-        <section
-          id="objeciones"
-          aria-labelledby="objeciones-titulo"
-          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2
-              id="objeciones-titulo"
-              className="max-w-2xl font-display text-title text-ink"
-            >
-              Cuatro dudas, respondidas antes de decidir.
-            </h2>
-            <p className="max-w-sm text-sm text-ink-2">
-              Lo que pasa con la señal, WhatsApp, tu plan y la carga del catálogo.
-            </p>
           </div>
-
-          <div className="mt-4 divide-y divide-line border-t border-line">
-            <article className="grid gap-2 py-5 sm:grid-cols-[2rem_minmax(0,1fr)] sm:gap-4">
-              <p className="tabular font-display text-h2 font-semibold text-accent">
-                01
-              </p>
-              <div className="min-w-0">
-                <h3 className="font-display text-h2 text-ink">
-                  ¿Y si me quedo sin señal?
-                </h3>
-                <p className="mt-1.5 max-w-prose text-sm text-ink-2">
-                  La app se instala desde el navegador. Con la app ya abierta y
-                  la sesión local vigente, podés consultar y cargar en clientes,
-                  ventas, productos, rendimiento, cuenta y perfil sin internet.
-                  El acceso offline dura hasta 7 días y las operaciones pendientes
-                  se envían al volver la conexión; si cerraste la app, se
-                  sincronizan al volver a abrirla. Planes, soporte, administración
-                  y catálogo público necesitan internet. Los datos locales no están
-                  cifrados: en un equipo compartido, cerrá sesión y borrá los datos
-                  del dispositivo.
-                </p>
-              </div>
-            </article>
-
-            <article className="grid gap-2 py-5 sm:grid-cols-[2rem_minmax(0,1fr)] sm:gap-4">
-              <p className="tabular font-display text-h2 font-semibold text-accent">
-                02
-              </p>
-              <div className="min-w-0">
-                <h3 className="font-display text-h2 text-ink">
-                  ¿Esto reemplaza mi WhatsApp?
-                </h3>
-                <p className="mt-1.5 max-w-prose text-sm text-ink-2">
-                  No: GADU no lee tu WhatsApp ni responde por vos. Ordena el link:
-                  tu cliente elige en tu catálogo, arma su consulta y te llega el
-                  mensaje. Si cada integrante comparte su propio link, la venta
-                  queda atribuida a quien la trajo. La conversación sigue siendo
-                  tuya y ocurre en WhatsApp.
-                </p>
-              </div>
-            </article>
-
-            <article className="grid gap-2 py-5 sm:grid-cols-[2rem_minmax(0,1fr)] sm:gap-4">
-              <p className="tabular font-display text-h2 font-semibold text-accent">
-                03
-              </p>
-              <div className="min-w-0">
-                <h3 className="font-display text-h2 text-ink">
-                  ¿Qué pasa si no renuevo, bajo o pauso?
-                </h3>
-                <p className="mt-1.5 max-w-prose text-sm text-ink-2">
-                  No hay una pausa autogestionada: el pago es por período y, si
-                  no renovás, el plan vence; la landing deja de servirse y la app
-                  te pide regularizar, pero tus datos no se borran. Si un
-                  administrador te pasa de un plan pago a Freemium, la landing se
-                  despublica y los productos por encima de 30 se pausan sin
-                  borrarse. Al volver a Pro o Premium se reactivan hasta el cupo
-                  nuevo. Bajar de Premium a Pro no se hace desde el pago: lo
-                  gestiona un administrador.
-                </p>
-              </div>
-            </article>
-
-            <details
-              data-carga-plegable="true"
-              id="carga-catalogo"
-              aria-labelledby="carga-catalogo-titulo"
-              className="group"
-            >
-              <summary className="focus-ring flex cursor-pointer list-none items-start justify-between gap-4 py-5">
-                <span className="grid flex-1 gap-2 sm:grid-cols-[2rem_minmax(0,1fr)] sm:gap-4">
-                  <span className="tabular font-display text-h2 font-semibold text-accent">
-                    04
-                  </span>
-                  <span className="min-w-0">
-                    <span
-                      id="carga-catalogo-titulo"
-                      className="block font-display text-h2 text-ink"
-                    >
-                      ¿Preferís que lo carguemos nosotros?
-                    </span>
-                    <span className="mt-1.5 block max-w-prose text-sm font-normal text-ink-2">
-                      Es opcional y se cotiza aparte: remota o con visita al
-                      local, según cantidad y ubicación. No tiene precio fijo ni
-                      plazo prometido en la app.
-                    </span>
-                  </span>
-                </span>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="h-4 w-4 shrink-0 text-ink-2 transition-transform duration-[var(--dur)] ease-paper group-open:rotate-180 motion-reduce:transition-none"
-                  strokeWidth={1.9}
-                />
-              </summary>
-              <div className="border-t border-line pb-4 pt-4">
-                <p className="max-w-3xl text-sm text-ink-2">
-                  La carga y el armado de catálogo se cotizan aparte: se hacen de
-                  forma remota o con visita al local, según el volumen de
-                  productos y la ubicación. Podés enviar fotos, Excel o CSV; el
-                  equipo revisa el material y te pasa un presupuesto antes de
-                  empezar. No está incluido en el plan ni tiene un precio fijo en
-                  la app.
-                </p>
-                <div className="mt-3">
-                  <SolicitudCatalogoModal />
-                </div>
-              </div>
-            </details>
-          </div>
-
-          <div className="mt-4 grid gap-2 border-t border-line pt-4 text-sm text-ink-2 sm:grid-cols-2">
-            <p>
-              Cada negocio, por separado: tus clientes, tus ventas y tus números
-              no se mezclan con los de otro local.
-            </p>
-            <p>
-              Tus datos no quedan encerrados: podés exportar el catálogo a Excel
-              o CSV cuando quieras.
-            </p>
-          </div>
-        </section>
-        {/* FREEMIUM ------------------------------------------------------ */}
-        <section
-          id="freemium"
-          aria-labelledby="freemium-titulo"
-          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
-        >
-          <div>
-            <h2
-              id="freemium-titulo"
-              className="max-w-2xl font-display text-title text-ink"
-            >
-              Plan Freemium: empezá gratis, para siempre.
-            </h2>
-            <p className="mt-2 max-w-prose text-sm text-ink-2">
-              Sin tarjeta y sin vencimiento. El Plan Freemium incluye 30
-              productos, 1 empleado y 1 revendedor.
-            </p>
-            <p className="mt-2 max-w-prose text-sm text-ink-2">
-              Cuando necesites más, pasá a Pro o Premium y desbloqueá la
-              landing publicada con QR, más productos y más equipo.
-            </p>
-            <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-sm text-ink-2">
-              {[
-                "Sin tarjeta",
-                "Sin vencimiento",
-                "30 productos",
-                "1 empleado · 1 revendedor",
-              ].map((item) => (
-                <li key={item} className="inline-flex items-center gap-2">
-                  <Check
-                    aria-hidden="true"
-                    className="h-4 w-4 shrink-0 text-accent"
-                    strokeWidth={2}
-                  />
-                  {item}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 border-t border-line pt-3 text-sm text-ink-2">
-              {planPro && planPremium ? (
-                <>
-                  Pro {formatMoney(precioPro ?? planPro.precioArs)}/mes · Premium{" "}
-                  {formatMoney(planPremium.precioArs)}/mes
-                </>
-              ) : (
-                "Tarifario no disponible en este momento"
-              )}
-            </p>
-          </div>
-        </section>
-        {/* TARIFARIO ------------------------------------------------------ */}
-        <section
-          id="precios"
-          aria-labelledby="precios-titulo"
-          className="mt-8 border-t border-line pt-5 sm:mt-10 sm:pt-7 lg:mt-14 lg:pt-10"
-        >
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2
-              id="precios-titulo"
-              className="max-w-2xl font-display text-title text-ink"
-            >
-              Precio por negocio, no por persona.
-            </h2>
-            <p className="max-w-sm text-sm text-ink-2">
-              Plan Freemium gratis para siempre. Pro y Premium se facturan
-              mensualmente, sin permanencia. Todos incluyen la libreta; cambia
-              el tamaño del equipo, los productos y la publicación de la
-              landing.
-            </p>
-          </div>
-
-          <PlanesLanding
-            planes={planes}
-            capacidades={CAPACIDADES_INCLUIDAS}
-            contador={contador}
-            origen={origen}
-          />
-
-          <p className="mt-3 text-sm text-ink-2">
-            ¿Ya tenés un código prepago?{" "}
-            <Link
-              href={suscripcionHref}
-              className="font-semibold text-accent underline-offset-4 hover:underline"
-            >
-              Canjealo en Mi suscripción
-            </Link>
-            .
-          </p>
-
-          <p className="mt-3 text-sm text-ink-2">
-            Empezá con el catálogo gratuito base de hasta 30 productos y la
-            vista previa privada. Cuando quieras publicar tu landing y ampliar
-            capacidad, activá directo el Plan Pro.
-          </p>
-
-          {pruebaProHabilitada ? (
-            <p className="mt-3 text-sm text-ink-2">
-              ¿Querés probar Pro? La prueba opt-in de 15 días está habilitada:
-              se libera al completar los 60 cupos Pro pagos. No cambia tu plan,
-              no consume cupo y no pide tarjeta; durante la prueba el catálogo
-              llega a hasta 100 productos (el Plan Pro pago tiene 300). Es una
-              sola vez por negocio y no aplica a cuentas Founder ni a beneficios
-              anuales. Se activa desde Mi suscripción; al vencer volvés a
-              Freemium con 30 productos y los excedentes pausados.
-            </p>
-          ) : (
-            <p className="mt-3 text-sm text-ink-2">
-              La prueba Pro de 15 días no está disponible por ahora: se habilita
-              por etapas, según disponibilidad. Se libera al completar los 60
-              cupos Pro pagos. Cuando se habilite la vas a ver en Mi
-              suscripción.
-            </p>
-          )}
-
-          <p className="mt-5 text-sm text-ink-2">
-            Precio por negocio (una dueña), no por persona. Los límites cuentan
-            personas activas del equipo. Facturado en pesos; la referencia en
-            dólares es al tipo de cambio del día. La duración indicada en cada
-            plan corresponde a un período mensual.
-          </p>
-
-          <details
-            data-web-base="true"
-            className="mt-5 border-y border-line"
-          >
-            <summary className="focus-ring flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-semibold text-ink">
-              <span id="web-base-titulo">
-                Tu web oficial es una base configurable. La web a medida se
-                cotiza aparte.
-              </span>
-              <ChevronDown
-                aria-hidden="true"
-                className="h-4 w-4 shrink-0 text-ink-2"
-                strokeWidth={1.9}
-              />
-            </summary>
-            <p className="border-t border-line pb-4 pt-3 text-sm text-ink-2">
-              Con GADU Control publicás una landing base con tus textos, fotos,
-              colores y productos, con tu URL pública y tu QR según el plan. No
-              es una web diseñada desde cero. Si querés una web a medida —diseño
-              propio, integraciones o funciones especiales—, se cotiza aparte
-              con la agencia y no está incluida en el plan.
-            </p>
-          </details>
-        </section>
-
+        </details>
         {/* FAQ ------------------------------------------------------------ */}
         <section
           id="preguntas"
@@ -1434,62 +1378,34 @@ export default async function InicioPage({
           </section>
         ) : null}
 
-        {/* DEMO ----------------------------------------------------------- */}
-        <section
-          id="demo"
-          aria-labelledby="demo-titulo"
-          className="mt-8 bg-accent px-5 py-6 text-surface sm:mt-10 sm:px-8 sm:py-7 lg:mt-14 lg:px-10"
-        >
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-              <h2
-                id="demo-titulo"
-                className="font-display text-title text-surface"
-              >
-                Probalo vos misma, sin crear cuenta.
-              </h2>
-              <p className="mt-2 max-w-prose text-sm text-accent-soft/90">
-                Un recorrido corto por la libreta de un comercio: cobros del
-                día, catálogo, equipo y cierre de caja.
-              </p>
-            </div>
-            <Link
-              href={demoHref}
-              className="focus-ring inline-flex min-h-[44px] shrink-0 items-center gap-2 self-start text-sm font-semibold text-surface underline underline-offset-4 hover:text-surface-2 lg:self-auto"
-            >
-              Ver demo interactiva
-              <ArrowRight
-                aria-hidden="true"
-                className="h-4 w-4"
-                strokeWidth={1.9}
-              />
-            </Link>
-          </div>
-        </section>
-
         {/* CIERRE ---------------------------------------------------------- */}
         <section
           id="cierre"
           aria-labelledby="cierre-titulo"
-          className="mt-8 border-t-2 border-ink pt-6 sm:mt-10 lg:mt-14"
+          className="mt-8 rounded-[1.4rem] bg-ink px-5 py-7 text-paper sm:mt-10 sm:px-8 sm:py-9 lg:mt-14 lg:px-10 lg:py-12"
         >
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-paper/60">
+            Tu mostrador, en orden
+          </p>
           <h2
             id="cierre-titulo"
-            className="max-w-2xl font-display text-title text-ink"
+            className="mt-2 max-w-2xl font-display text-title text-paper"
           >
-            Llevá tu catálogo, tus cuotas y tu caja a una sola libreta.
+            Que la libreta trabaje con vos.
           </h2>
-          <p className="mt-2 max-w-prose text-sm text-ink-2">
+          <p className="mt-2 max-w-prose text-sm text-paper/70">
             Creá tu cuenta gratis y empezá con 30 productos, un empleado y un
-            revendedor. Sin tarjeta.
+            revendedor. Si necesitás más, pasás a Pro o Premium.
           </p>
           <div className="mt-5">
             <BotonPrincipal href={registroHref}>
               Crear mi cuenta gratis
             </BotonPrincipal>
           </div>
+          <p className="mt-2 text-sm text-paper/60">
+            Tu vista previa de la web se arma mientras cargás tu catálogo.
+          </p>
         </section>
-
         {/* FOOTER --------------------------------------------------------- */}
         <footer className="mt-8 border-t border-line pt-5 sm:mt-10">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

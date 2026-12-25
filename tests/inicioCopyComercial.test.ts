@@ -9,12 +9,9 @@ const inicio = leer("src/app/inicio/page.tsx");
 const modal = leer("src/components/landing/solicitud-catalogo-modal.tsx");
 const planes = leer("src/components/landing/planes-landing.tsx");
 
-test("hero con el por qué comercial y sin boutique/clienta como único rubro", () => {
-  assert.match(inicio, /Tu negocio, del catálogo al cierre de caja\./);
-  assert.match(
-    inicio,
-    /Dejá de buscar cuotas en el cuaderno, stock en WhatsApp y ventas\s+en la planilla\./,
-  );
+test("hero con el nuevo H1 y sin promesas retiradas", () => {
+  assert.match(inicio, /Vendé\. Cobrá\. Cerrá la caja\./);
+  assert.match(inicio, /GADU Control ordena el día de tu negocio/);
   assert.doesNotMatch(
     inicio,
     /0% comisión|comisión por venta|acompañamiento personalizado/i,
@@ -25,7 +22,7 @@ test("hero con el por qué comercial y sin boutique/clienta como único rubro", 
     /30 productos gratis \+ vista previa de tu web sin tarjeta/,
   );
   assert.match(inicio, /No reemplaza WhatsApp: lo ordena\./);
-  assert.match(inicio, /El costo diario de no ordenar/);
+  assert.match(inicio, /Lo conocés de memoria\./);
   assert.doesNotMatch(inicio, /\bboutiques?\b/i);
   assert.doesNotMatch(inicio, /\bclientas?\b/i);
 });
