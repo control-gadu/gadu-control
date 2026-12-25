@@ -19,14 +19,60 @@ test("el nuevo sistema visual usa la paleta y las fuentes de la referencia", () 
   assert.match(inicio, /"--font-sans": "var\(--font-dm-sans\)"/);
 });
 
-test("hero oscuro, trustbar lima, precios oscuros y cierre lima", () => {
+test("un solo bloque oscuro (hero); el resto baja el contraste", () => {
   assert.match(inicio, /<section className="relative overflow-hidden bg-\[#10251e\]/);
+  assert.equal((inicio.match(/<section[^>]*bg-\[#10251e\]/g) ?? []).length, 1);
   assert.match(inicio, /className="bg-\[#d8f36a\] py-4 text-\[#10251e\]"/);
-  const precios = inicio.slice(inicio.indexOf('id="precios"'));
-  assert.match(precios, /bg-\[#10251e\]/);
-  const cierre = inicio.slice(inicio.indexOf('id="cierre"'));
-  assert.match(cierre, /bg-\[#d8f36a\]/);
+  const precios = inicio.slice(inicio.indexOf('id="precios"'), inicio.indexOf("<DemoPagoInicio"));
+  assert.doesNotMatch(precios, /bg-\[#10251e\]/);
+  const cierre = inicio.slice(
+    inicio.indexOf('id="cierre"'),
+    inicio.indexOf("</section>", inicio.indexOf('id="cierre"')),
+  );
+  assert.match(cierre, /bg-\[#edf4e9\]/);
+  assert.doesNotMatch(cierre, /bg-\[#d8f36a\]/);
   assert.match(inicio, /sticky top-0 z-40/);
+});
+
+test("secciones intermedias sin cajas pesadas y seguridad resumida con detalle plegado", () => {
+  const funciones = inicio.slice(
+    inicio.indexOf('id="funciones"'),
+    inicio.indexOf('id="seguridad"'),
+  );
+  assert.doesNotMatch(funciones, /bg-\[#10251e\]|rounded-\[24px\]|shadow-\[/);
+
+  const seguridad = inicio.slice(
+    inicio.indexOf('id="seguridad"'),
+    inicio.indexOf('id="precios"'),
+  );
+  const abre = seguridad.indexOf("<details");
+  const cierra = seguridad.indexOf("</details>");
+  assert.ok(abre > 0 && cierra > abre);
+  const resumen = seguridad.slice(0, abre);
+  const detalle = seguridad.slice(abre, cierra);
+  assert.match(resumen, /Cerrá la caja con números que cuadran/);
+  assert.match(resumen, /soporte entra solo con tu aprobación/);
+  assert.doesNotMatch(
+    resumen,
+    /IndexedDB|Bóveda|segundo factor|Registro de Accesos|solo en escritura|15 minutos/,
+  );
+  assert.match(detalle, /aria-label="Prueba real verificable"/);
+  assert.match(detalle, /IndexedDB no está cifrada/i);
+  assert.match(detalle, /Bóveda/);
+  assert.match(detalle, /segundo factor/);
+  assert.match(detalle, /solo en escritura/i);
+});
+
+test("las tarjetas de precios son claras, sin sombra ni elevación extra", () => {
+  const precios = inicio.slice(
+    inicio.indexOf('id="precios"'),
+    inicio.indexOf("<DemoPagoInicio"),
+  );
+  assert.doesNotMatch(precios, /shadow-\[|lg:-translate-y-2|rounded-\[23px\]/);
+  assert.match(precios, /border-\[#b8cf63\] bg-\[#f8fbe9\]/);
+  assert.match(precios, /flex flex-col rounded-\[20px\] border bg-white/);
+  assert.match(precios, /Cupo \{contador\.siguienteCupo\} · \{contador\.tramoEtiqueta\}/);
+  assert.match(precios, /Tarifa estándar/);
 });
 
 test("tres dolores, cinco pasos y cuatro funciones en datos separados", () => {
@@ -61,7 +107,7 @@ test("tres dolores, cinco pasos y cuatro funciones en datos separados", () => {
   for (const nombre of ["Venta", "Cobros", "Equipo", "Stock"]) {
     assert.ok(funciones.includes(`nombre: "${nombre}"`), nombre);
   }
-  assert.equal((funciones.match(/oscura: true/g) ?? []).length, 2);
+  assert.doesNotMatch(funciones, /oscura:/);
 });
 
 test("la demo de contado/cuotas reemplaza al mostrador anterior", () => {

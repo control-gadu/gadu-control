@@ -143,7 +143,6 @@ const FUNCIONES = [
     texto:
       "Mostrá tus productos, precios, cuotas, ofertas y combos. Compartí el link de tu catálogo y recibí consultas listas para continuar por WhatsApp.",
     etiquetas: ["Catálogo y QR", "Ofertas", "Combos"],
-    oscura: false,
   },
   {
     id: "cobros",
@@ -153,7 +152,6 @@ const FUNCIONES = [
     texto:
       "Consultá el estado de cada cliente, registrá cuotas y pagos parciales, y prepará recibos para enviar. El cobro se realiza directamente entre vos y tu cliente.",
     etiquetas: ["0% comisión", "Cuotas", "Recibos"],
-    oscura: true,
   },
   {
     id: "equipo",
@@ -163,7 +161,6 @@ const FUNCIONES = [
     texto:
       "Dueña/o, empleadas/os y revendedoras/es tienen permisos según su rol. Cada persona accede a lo que necesita para trabajar.",
     etiquetas: ["Roles", "Comisiones", "Links individuales"],
-    oscura: true,
   },
   {
     id: "stock",
@@ -173,7 +170,6 @@ const FUNCIONES = [
     texto:
       "Asigná mercadería a cada revendedora y consultá cuánto tiene en mano. Lo vendido se descuenta y lo que vuelve se registra.",
     etiquetas: [],
-    oscura: false,
   },
 ] as const;
 
@@ -600,18 +596,20 @@ export default async function InicioPage({
                 y WhatsApp, cada venta exige más esfuerzo del necesario.
               </p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
               {DOLORES.map((dolor) => (
-                <article key={dolor.numero} className="rounded-[24px] border border-[#e4e9e3] bg-white p-6">
-                  <div className="font-display text-[2.3rem] font-extrabold leading-none text-[#c4d0c7]">{dolor.numero}</div>
-                  <h3 className="mt-3 font-display text-[1.25rem] font-extrabold leading-[1.2] text-[#14251f]">{dolor.titulo}</h3>
+                <article key={dolor.numero} className="border-t border-[#d8e2d5] pt-4">
+                  <div className="flex items-baseline gap-3">
+                    <span className="font-display text-sm font-extrabold tracking-[0.08em] text-[#176b4e]">{dolor.numero}</span>
+                    <h3 className="font-display text-[1.25rem] font-extrabold leading-[1.2] text-[#14251f]">{dolor.titulo}</h3>
+                  </div>
                   <p className="mt-2 text-[#64736c]">{dolor.texto}</p>
                 </article>
               ))}
             </div>
-            <div className="mt-5 flex items-start gap-4 rounded-[18px] bg-[#edf4e9] px-5 py-5 sm:items-center sm:px-6">
-              <Sparkles aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0 text-[#ffbd59]" />
-              <p className="text-[#14251f]">
+            <div className="mt-8 flex items-start gap-3 border-l-2 border-[#ffbd59] pl-4">
+              <Sparkles aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[#176b4e]" />
+              <p className="max-w-[860px] text-[#14251f]">
                 <strong>GADU junta todo en una sola libreta digital:</strong>{" "}
                 sabés quién debe, qué stock queda y cuánto cerró la caja, sin
                 perseguir información entre cuadernos y chats.
@@ -632,13 +630,13 @@ export default async function InicioPage({
                 negocio.
               </p>
             </div>
-            <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <ol className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
               {PASOS.map((paso, indice) => (
-                <li key={paso.titulo} className="rounded-[19px] border border-[#e4e9e3] bg-white p-4 sm:p-5">
-                  <span className="mb-5 grid h-9 w-9 place-items-center rounded-xl bg-[#d8f36a] font-extrabold text-[#10251e]">
-                    {indice + 1}
+                <li key={paso.titulo} className="border-t border-[#d8e2d5] pt-4">
+                  <span className="font-display text-sm font-extrabold tracking-[0.08em] text-[#176b4e]">
+                    {String(indice + 1).padStart(2, "0")}
                   </span>
-                  <h3 className="font-display text-[1.15rem] font-extrabold text-[#14251f]">{paso.titulo}</h3>
+                  <h3 className="mt-2 font-display text-[1.15rem] font-extrabold text-[#14251f]">{paso.titulo}</h3>
                   <p className="mt-2 text-[0.9rem] leading-[1.55] text-[#64736c]">{paso.texto}</p>
                 </li>
               ))}
@@ -646,7 +644,7 @@ export default async function InicioPage({
           </div>
         </section>
 
-        <section id="funciones" className="scroll-mt-24 bg-[#eaf1e8] py-16 sm:py-20 lg:py-[92px]">
+        <section id="funciones" className="scroll-mt-24 py-16 sm:py-20 lg:py-[92px]">
           <div className="mx-auto w-[min(1160px,calc(100%-30px))] sm:w-[min(1160px,calc(100%-40px))]">
             <div className="mb-9 max-w-[700px]">
               <Etiqueta>Más que un catálogo</Etiqueta>
@@ -658,59 +656,38 @@ export default async function InicioPage({
                 hasta que controlás el dinero y la mercadería.
               </p>
             </div>
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
               {FUNCIONES.map((funcion) => (
-                <article
-                  key={funcion.id}
-                  className={cn(
-                    "rounded-[24px] p-6 shadow-[0_12px_40px_rgba(24,60,38,0.06)] sm:p-8",
-                    funcion.oscura
-                      ? "bg-[#10251e] text-white"
-                      : "border border-[#e4e9e3] bg-white text-[#14251f]",
-                  )}
-                >
-                  <Etiqueta claro={funcion.oscura}>
+                <article key={funcion.id} className="border-t border-[#d8e2d5] pt-5">
+                  <Etiqueta>
                     {funcion.numero} · {funcion.nombre}
                   </Etiqueta>
-                  <h3 className="mt-3 font-display text-[1.5rem] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[1.75rem]">
+                  <h3 className="mt-2 font-display text-[1.5rem] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[1.75rem]">
                     {funcion.titulo}
                   </h3>
-                  <p className={cn("mt-3", funcion.oscura ? "text-[#c4d4ca]" : "text-[#64736c]")}>
+                  <p className="mt-2 max-w-[540px] text-[#64736c]">
                     {funcion.texto}
                   </p>
                   {funcion.etiquetas.length > 0 ? (
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {funcion.etiquetas.map((etiqueta) => (
-                        <span
-                          key={etiqueta}
-                          className={cn(
-                            "rounded-full px-3 py-1.5 text-xs font-extrabold",
-                            funcion.oscura
-                              ? "bg-[#294438] text-[#d8f36a]"
-                              : "bg-[#edf4e9] text-[#176b4e]",
-                          )}
-                        >
-                          {etiqueta}
-                        </span>
-                      ))}
-                    </div>
+                    <p className="mt-3 text-sm font-semibold text-[#176b4e]">
+                      {funcion.etiquetas.join(" · ")}
+                    </p>
                   ) : null}
                   {funcion.id === "stock" ? (
-                    <div className="mt-5 rounded-[16px] bg-[#f6f8f3] p-5 text-[#14251f]">
-                      <b className="font-display text-sm">Perfume Ámbar · 10 unidades</b>
-                      <div className="my-3 flex h-3 overflow-hidden rounded-full bg-[#e4eae2]" aria-hidden="true">
+                    <div className="mt-5 max-w-[420px] text-[#14251f]">
+                      <div className="flex items-center justify-between gap-3 text-sm font-bold">
+                        <span>Perfume Ámbar</span>
+                        <span>10 unidades</span>
+                      </div>
+                      <div className="my-2.5 flex h-2 overflow-hidden rounded-full bg-[#e4eae2]" aria-hidden="true">
                         <span className="w-[20%] bg-[#f4bd61]" />
                         <span className="w-[30%] bg-[#73a987]" />
                         <span className="w-[50%] bg-[#dce7dc]" />
                       </div>
-                      <div className="flex justify-between gap-3 border-b border-[#e5eae4] py-2 text-sm">
-                        <span>Ana · en mano</span><b>2</b>
-                      </div>
-                      <div className="flex justify-between gap-3 border-b border-[#e5eae4] py-2 text-sm">
-                        <span>Bea · en mano</span><b>3</b>
-                      </div>
-                      <div className="flex justify-between gap-3 py-2 text-sm">
-                        <span>Disponible en depósito</span><b>5</b>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#64736c]">
+                        <span>Ana: 2 en mano</span>
+                        <span>Bea: 3 en mano</span>
+                        <span>Depósito: 5</span>
                       </div>
                     </div>
                   ) : null}
@@ -721,106 +698,96 @@ export default async function InicioPage({
         </section>
 
         <section id="seguridad" className="scroll-mt-24 py-16 sm:py-20 lg:py-[92px]">
-          <div className="mx-auto grid w-[min(1160px,calc(100%-30px))] gap-8 sm:w-[min(1160px,calc(100%-40px))] lg:grid-cols-2 lg:items-center lg:gap-9">
-            <div>
-              <Etiqueta>Control y tranquilidad</Etiqueta>
-              <h2 className="mt-3 font-display text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.045em] text-[#14251f] sm:text-4xl lg:text-[3.1rem]">
-                Tu caja merece algo mejor que una cuenta a último momento.
-              </h2>
-              <p className="mt-4 text-[#64736c]">
-                Registrá movimientos, revisá diferencias y consultá el historial
-                de cierres. La Bóveda suma un acceso protegido con PIN y
-                bloqueo automático.
-              </p>
-              <ul
-                aria-label="Prueba real verificable"
-                className="mt-5 grid gap-2 text-[#14251f]"
-              >
-                {[
-                  "Cierre diario e historial",
-                  "Diferencias de caja visibles",
-                  "Acceso por roles y verificación en dos pasos",
-                  "Soporte auditado: acceso temporal aprobado de 15 minutos, hoy solo en escritura.",
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-2 border-b border-[#e4e9e3] pb-2">
-                    <Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-[#176b4e]" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <details className="mt-5 rounded-2xl border border-[#e4e9e3] bg-white p-4 text-sm text-[#64736c]">
-                <summary className="focus-ring cursor-pointer font-bold text-[#14251f]">
-                  Ver seguridad, soporte y límites en detalle
-                </summary>
-                <div className="mt-3 grid gap-3">
-                  <p>
-                    <strong className="text-[#14251f]">Cada negocio, por separado:</strong>{" "}
-                    Cada negocio ve solo lo suyo. La dueña, la empleada y la
-                    revendedora acceden únicamente a lo que les corresponde. El
-                    costo y la caja quedan reservados a quien administra.
-                  </p>
-                  <p>
-                    El acceso administrativo suma un <strong>segundo factor</strong>{" "}
-                    además de la sesión habitual: una sesión común no alcanza
-                    para tocar cuentas o auditoría.
-                  </p>
-                  <p>
-                    La dueña aprueba, genera un código de un solo uso y el
-                    soporte entra 15 minutos, hoy solo en escritura. Queda en
-                    “Registro de Accesos”; al salir se cierra la sesión y el
-                    superadmin vuelve a autenticarse.
-                  </p>
-                  <p>
-                    La conexión entre GADU Control y GADU Turnos es un canal firmado
-                    entre apps. Una sesión vencida no abre el panel
-                    privado, tampoco en la navegación interna de la app.
-                  </p>
-                </div>
-              </details>
-            </div>
-
-            <div className="rounded-[24px] bg-[#10251e] p-6 text-white sm:p-8">
-              <Etiqueta claro>Tu información</Etiqueta>
-              <h3 className="mt-3 font-display text-[1.7rem] font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-[2rem]">
-                Tu negocio es tuyo.
-              </h3>
-              <p className="mt-3 text-[#c4d4ca]">
-                Cada negocio mantiene sus propios clientes, ventas y números.
-                Además, podés exportar tu catálogo a Excel o CSV.
-              </p>
-              <p className="mt-4 rounded-[16px] bg-[#193b30] p-4 text-sm leading-[1.6] text-[#d7e5dc]">
-                <b className="text-[#d8f36a]">Importante:</b> el uso sin conexión
-                requiere que la app ya esté abierta y la sesión vigente; el
-                acceso offline se conserva hasta 7 días. Al volver la conexión
-                se sincroniza lo pendiente; si cerraste la app, al reabrirla.
-                Planes, soporte, administración y catálogo público necesitan
-                internet. La copia local (IndexedDB no está cifrada): si
-                compartís el equipo, cerrá sesión y borrá los datos locales.
-              </p>
-            </div>
+          <div className="mx-auto w-[min(860px,calc(100%-30px))] sm:w-[min(860px,calc(100%-40px))]">
+            <Etiqueta>Control y tranquilidad</Etiqueta>
+            <h2 className="mt-3 font-display text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.045em] text-[#14251f] sm:text-4xl lg:text-[3.1rem]">
+              Tu caja merece algo mejor que una cuenta a último momento.
+            </h2>
+            <p className="mt-4 max-w-[700px] text-[1.05rem] leading-[1.6] text-[#4f6258]">
+              Cerrá la caja con números que cuadran. Cada negocio ve solo lo suyo.
+            </p>
+            <p className="mt-2 max-w-[700px] text-[1.05rem] leading-[1.6] text-[#4f6258]">
+              El soporte entra solo con tu aprobación y queda registrado.
+            </p>
+            <details
+              aria-label="Prueba real verificable"
+              className="mt-6 border-t border-[#d8e2d5] pt-4 text-sm text-[#64736c]"
+            >
+              <summary className="focus-ring cursor-pointer font-bold text-[#176b4e]">
+                Ver detalle: seguridad, soporte y uso sin conexión
+              </summary>
+              <div className="mt-4 grid gap-3">
+                <p>
+                  <strong className="text-[#14251f]">Cada negocio, por separado:</strong>{" "}
+                  Cada negocio ve solo lo suyo. La dueña, la empleada y la
+                  revendedora acceden únicamente a lo que les corresponde. El
+                  costo y la caja quedan reservados a quien administra.
+                </p>
+                <p>
+                  El acceso administrativo suma un <strong>segundo factor</strong>{" "}
+                  además de la sesión habitual: una sesión común no alcanza para
+                  tocar cuentas o auditoría. La conexión entre GADU Control y
+                  GADU Turnos es un canal firmado entre apps.
+                </p>
+                <p>
+                  La Bóveda suma un acceso protegido con PIN y bloqueo
+                  automático. La dueña aprueba, genera un código de un solo uso
+                  y el soporte entra 15 minutos, hoy solo en escritura. Queda
+                  en “Registro de Accesos”; al salir se cierra la sesión y el
+                  superadmin vuelve a autenticarse.
+                </p>
+                <ul className="grid gap-1.5">
+                  {[
+                    "Cierre diario e historial",
+                    "Diferencias de caja visibles",
+                    "Acceso por roles y verificación en dos pasos",
+                    "Soporte auditado: acceso temporal aprobado de 15 minutos, hoy solo en escritura.",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <Check aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-[#176b4e]" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+                <p>
+                  <strong className="text-[#14251f]">Tu negocio es tuyo.</strong>{" "}
+                  Cada negocio mantiene sus propios clientes, ventas y números.
+                  Además, podés exportar tu catálogo a Excel o CSV.
+                </p>
+                <p>
+                  <strong className="text-[#14251f]">Uso sin conexión:</strong>{" "}
+                  requiere que la app ya esté abierta y la sesión vigente; el
+                  acceso offline se conserva hasta 7 días. Al volver la conexión
+                  se sincroniza lo pendiente; si cerraste la app, al reabrirla.
+                  Planes, soporte, administración y catálogo público necesitan
+                  internet. La copia local (IndexedDB no está cifrada): si
+                  compartís el equipo, cerrá sesión y borrá los datos locales.
+                </p>
+              </div>
+            </details>
           </div>
         </section>
 
-        <section id="precios" className="scroll-mt-24 bg-[#10251e] py-16 text-white sm:py-20 lg:py-[92px]">
+        <section id="precios" className="scroll-mt-24 py-16 sm:py-20 lg:py-[92px]">
           <div className="mx-auto w-[min(1160px,calc(100%-30px))] sm:w-[min(1160px,calc(100%-40px))]">
             <div className="mb-9 max-w-[700px]">
-              <Etiqueta claro>Empezá a tu ritmo</Etiqueta>
-              <h2 className="mt-3 font-display text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.045em] text-white sm:text-4xl lg:text-[3.4rem]">
+              <Etiqueta>Empezá a tu ritmo</Etiqueta>
+              <h2 className="mt-3 font-display text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.045em] text-[#14251f] sm:text-4xl lg:text-[3.4rem]">
                 Probalo gratis. Crecé cuando lo necesites.
               </h2>
-              <p className="mt-4 text-[1.05rem] text-[#c2d3c8]">
+              <p className="mt-4 text-[1.05rem] text-[#64736c]">
                 Sin tarjeta y sin comisión por venta. Elegí el tamaño de plan
                 que acompaña a tu negocio.
               </p>
             </div>
 
             {planes.length === 0 ? (
-              <p className="rounded-[24px] border border-[#3d5b49] p-6 text-[#d3e2d8]">
+              <p className="border-t border-[#d8e2d5] pt-4 text-[#64736c]">
                 Tarifario no disponible en este momento. No mostramos precios
                 estimados.
               </p>
             ) : (
-              <div className="grid gap-4 lg:grid-cols-3">
+              <div className="grid items-stretch gap-4 lg:grid-cols-3">
                 {planes.map((plan) => {
                   const esGratis = plan.precioArs === 0;
                   const esPro = plan.id === "pro";
@@ -846,17 +813,20 @@ export default async function InicioPage({
                       key={plan.id}
                       id={plan.id === "freemium" ? "freemium" : undefined}
                       className={cn(
-                        "flex flex-col rounded-[23px] bg-white p-6 text-[#14251f] sm:p-7",
-                        plan.destacado &&
-                          "border-2 border-[#d8f36a] shadow-[0_20px_45px_rgba(0,0,0,0.2)] lg:-translate-y-2",
+                        "flex flex-col rounded-[20px] border bg-white p-6 text-[#14251f] sm:p-7",
+                        plan.destacado
+                          ? "border-[#b8cf63] bg-[#f8fbe9]"
+                          : "border-[#dfe6dc]",
                       )}
                     >
-                      {plan.destacado ? (
-                        <span className="mb-3 inline-flex self-start rounded-full bg-[#d8f36a] px-2.5 py-1 text-[0.7rem] font-extrabold text-[#10251e]">
-                          RECOMENDADO
-                        </span>
-                      ) : null}
-                      <h3 className="font-display text-[1.3rem] font-extrabold">{plan.nombre}</h3>
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="font-display text-[1.3rem] font-extrabold">{plan.nombre}</h3>
+                        {plan.destacado ? (
+                          <span className="shrink-0 rounded-full bg-[#d8f36a] px-2.5 py-1 text-[0.68rem] font-extrabold text-[#10251e]">
+                            RECOMENDADO
+                          </span>
+                        ) : null}
+                      </div>
                       <p className="mt-3 font-display text-[2.1rem] font-extrabold leading-none tracking-[-0.055em]">
                         {esGratis
                           ? "Gratis"
@@ -867,37 +837,37 @@ export default async function InicioPage({
                       <p className="mt-1 text-sm text-[#64736c]">
                         {esGratis
                           ? "Para empezar, sin vencimiento"
-                          : esOfertaPro
-                            ? `ARS cada ${dias} días · precio de lanzamiento`
-                            : `ARS cada ${dias} días`}
+                          : `ARS cada ${dias} días`}
                       </p>
                       <p className="mt-3 min-h-[48px] text-sm text-[#64736c]">{descripcion}</p>
-                      {esPro && contador ? (
-                        <p className="mt-1 text-sm font-bold text-[#176b4e]">
-                          Cupo {contador.siguienteCupo} · {contador.tramoEtiqueta}
-                        </p>
+                      {esPro && (contador || esOfertaPro) ? (
+                        <div className="mt-3 text-sm leading-[1.5] text-[#52655a]">
+                          {contador ? (
+                            <p className="font-bold text-[#176b4e]">
+                              Cupo {contador.siguienteCupo} · {contador.tramoEtiqueta}
+                            </p>
+                          ) : null}
+                          {esOfertaPro ? (
+                            <p>Tarifa estándar {formatMoney(plan.precioArs)}/mes.</p>
+                          ) : null}
+                        </div>
                       ) : null}
-                      {esOfertaPro ? (
-                        <p className="mt-1 text-sm text-[#64736c]">
-                          Tarifa estándar {formatMoney(plan.precioArs)}/mes.
-                        </p>
-                      ) : null}
-                      <dl className="my-4 grid gap-2.5 border-y border-[#e4e9e3] py-4 text-sm">
+                      <dl className="mb-5 mt-4 grid gap-1.5 text-sm">
                         <div className="flex justify-between gap-3">
                           <dt className="text-[#64736c]">Productos</dt>
-                          <dd className="font-extrabold">{plan.limiteProductos.toLocaleString("es-AR")}</dd>
+                          <dd className="font-bold">{plan.limiteProductos.toLocaleString("es-AR")}</dd>
                         </div>
                         <div className="flex justify-between gap-3">
                           <dt className="text-[#64736c]">Empleadas/os</dt>
-                          <dd className="font-extrabold">{plan.limiteEmpleados}</dd>
+                          <dd className="font-bold">{plan.limiteEmpleados}</dd>
                         </div>
                         <div className="flex justify-between gap-3">
                           <dt className="text-[#64736c]">Revendedoras/es</dt>
-                          <dd className="font-extrabold">{plan.limiteRevendedores}</dd>
+                          <dd className="font-bold">{plan.limiteRevendedores}</dd>
                         </div>
                         <div className="flex justify-between gap-3">
                           <dt className="text-[#64736c]">Tu landing</dt>
-                          <dd className="font-extrabold">{plan.liberaLanding ? "Publicada + QR" : "Vista previa"}</dd>
+                          <dd className="font-bold">{plan.liberaLanding ? "Publicada + QR" : "Vista previa"}</dd>
                         </div>
                       </dl>
                       <Boton href={destino} tono="oscuro" className="mt-auto w-full">
@@ -909,31 +879,31 @@ export default async function InicioPage({
               </div>
             )}
 
-            <div className="mt-6 rounded-[17px] border border-[#3d5b49] px-5 py-4 text-sm leading-[1.65] text-[#d3e2d8]">
-              <b className="text-[#d8f36a]">Todos los planes incluyen:</b> catálogo,
+            <div className="mt-8 border-t border-[#d8e2d5] pt-4 text-sm leading-[1.65] text-[#64736c]">
+              <b className="text-[#14251f]">Todos los planes incluyen:</b> catálogo,
               ofertas y combos, link de venta por WhatsApp, cuotas, cobros y
               recibos, comisiones, cierre de caja, stock en consignación y
               devoluciones. El pago de planes se coordina por transferencia o
               saldo prepago; no hay débito automático ni cobro con tarjeta
               dentro de la app.{" "}
-              <Link href={suscripcionHref} className="font-bold text-[#d8f36a] underline underline-offset-4">
+              <Link href={suscripcionHref} className="font-bold text-[#176b4e] underline underline-offset-4">
                 Canjear código prepago
               </Link>
               .
             </div>
-            <p className="mt-5 text-center text-sm text-[#c2d3c8]">
+            <p className="mt-4 text-sm text-[#64736c]">
               Precio por negocio, no por persona. El plan Freemium es gratis y
               no pide tarjeta.
             </p>
 
-            <p className="mx-auto mt-4 max-w-[900px] text-center text-sm text-[#c2d3c8]">
+            <p className="mt-2 max-w-[900px] text-sm text-[#64736c]">
               Empezá con el catálogo gratuito base de hasta 30 productos y la
               vista previa privada. Cuando quieras publicar tu landing y ampliar
               capacidad, activá directo el Plan Pro.
             </p>
 
-            <details data-web-base="true" className="mx-auto mt-4 max-w-[900px] rounded-2xl border border-[#3d5b49] p-4 text-sm text-[#c2d3c8]">
-              <summary className="focus-ring cursor-pointer font-bold text-[#d3e2d8]">
+            <details data-web-base="true" className="mt-4 max-w-[900px] border-t border-[#d8e2d5] pt-3 text-sm text-[#64736c]">
+              <summary className="focus-ring cursor-pointer font-bold text-[#14251f]">
                 Tu web oficial es una base configurable. La web a medida se cotiza aparte.
               </summary>
               <p className="mt-3">
@@ -994,7 +964,7 @@ export default async function InicioPage({
           </div>
         </section>
 
-        <section id="cierre" className="scroll-mt-24 bg-[#d8f36a] py-16 text-[#10251e] sm:py-20">
+        <section id="cierre" className="scroll-mt-24 border-t border-[#dce7d8] bg-[#edf4e9] py-16 text-[#10251e] sm:py-20">
           <div className="mx-auto flex w-[min(1160px,calc(100%-30px))] flex-col items-start justify-between gap-8 sm:w-[min(1160px,calc(100%-40px))] lg:flex-row lg:items-center">
             <div>
               <Etiqueta>Tu próximo paso</Etiqueta>
