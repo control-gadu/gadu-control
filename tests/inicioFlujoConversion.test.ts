@@ -15,16 +15,16 @@ function pos(marcador: string) {
   return indice;
 }
 
-test("/inicio sigue el recorrido de la referencia", () => {
+test("/inicio sigue el recorrido AIDA de la nueva landing", () => {
   const orden = [
     'id="inicio"',
     'id="hero-titulo"',
-    "Tu negocio creció. Tus anotaciones ya no alcanzan.",
+    "Dejá de perseguir.",
     'id="como-funciona"',
     'id="funciones"',
-    'id="seguridad"',
-    'id="precios"',
     "<DemoPagoInicio",
+    'id="precios"',
+    'id="seguridad"',
     'id="preguntas"',
     'id="cierre"',
     "Enlaces del sitio",
@@ -35,14 +35,18 @@ test("/inicio sigue el recorrido de la referencia", () => {
     assert.ok(actual > anterior, `${marcador} debe ir después del bloque previo`);
     anterior = actual;
   }
-  assert.ok(pos('id="como-funciona"') < pos('id="precios"'));
-  assert.ok(pos('id="precios"') < pos('id="preguntas"'));
+  assert.ok(pos('id="como-funciona"') < pos('id="funciones"'));
+  assert.ok(pos('id="funciones"') < pos("<DemoPagoInicio"));
+  assert.ok(pos("<DemoPagoInicio") < pos('id="precios"'));
+  assert.ok(pos('id="precios"') < pos('id="seguridad"'));
+  assert.ok(pos('id="seguridad"') < pos('id="preguntas"'));
 });
 
 test("la demo de contado/cuotas tiene su ancla y el demo link respeta contexto", () => {
   assert.match(demo, /<section\s+id="demo"/);
   assert.match(inicio, /<DemoPagoInicio demoHref=\{demoHref\} \/>/);
   assert.match(demo, /"use client";/);
+  assert.match(demo, /import Image from "next\/image";/);
   assert.match(demo, /DEMO_PRODUCTOS/);
   assert.match(demo, /Contado/);
   assert.match(demo, /En cuotas/);
@@ -62,8 +66,9 @@ test("topbar sticky, menú mobile, barra inferior y CTAs de registro", () => {
   assert.match(inicio, /fixed inset-x-0 bottom-0 z-30[\s\S]*md:hidden/);
   assert.match(inicio, /Empezar gratis/);
   assert.match(inicio, /Crear mi cuenta gratis/);
-  assert.equal((inicio.match(/href=\{registroHref\}/g) ?? []).length, 3);
+  assert.equal((inicio.match(/href=\{registroHref\}/g) ?? []).length, 4);
   assert.match(inicio, /<InicioAcceso[\s\S]*registroHref=\{registroHref\}/);
+  assert.match(inicio, /Ver la demo por dentro/);
 });
 
 test("precios, demo y legal usan los helpers y contexto del alta", () => {

@@ -49,13 +49,13 @@ export function InicioAcceso({
       <>
         <Link
           href={suscripcionHref}
-          className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-bold text-[#43564d] hover:text-[#10251e] sm:inline-flex"
+          className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-[#3f5147] hover:text-[#14251f] sm:inline-flex"
         >
           Mi suscripción
         </Link>
         <Link
           href="/"
-          className="focus-ring inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-[#d8f36a] px-4 py-2 text-sm font-extrabold text-[#10251e] shadow-[0_5px_0_rgba(0,0,0,0.13)] transition hover:-translate-y-0.5 motion-reduce:transition-none"
+          className="focus-ring inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#d8f36a] px-3 py-2 text-[12px] font-bold text-[#14251f] shadow-[0_3px_0_#91a83a] transition hover:-translate-y-0.5 motion-reduce:transition-none sm:px-4 sm:text-sm"
         >
           <LayoutDashboard aria-hidden="true" className="h-4 w-4" />
           Volver al panel
@@ -68,14 +68,14 @@ export function InicioAcceso({
     <>
       <Link
         href={loginHref}
-        className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-bold text-[#43564d] hover:text-[#10251e] sm:inline-flex"
+        className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-[#3f5147] hover:text-[#14251f] sm:inline-flex"
       >
         Iniciar sesión
       </Link>
       <Link
         href={registroHref}
         aria-label="Crear cuenta"
-        className="focus-ring inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-[#d8f36a] px-3 py-2 text-[12px] font-extrabold text-[#10251e] shadow-[0_5px_0_rgba(0,0,0,0.13)] transition hover:-translate-y-0.5 motion-reduce:transition-none sm:px-5 sm:text-sm"
+        className="focus-ring inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#14251f] px-3 py-2 text-[12px] font-bold text-[#fffaf0] shadow-[0_3px_0_#b9ad99] transition hover:-translate-y-0.5 motion-reduce:transition-none sm:px-4 sm:text-sm"
       >
         Empezar gratis <span aria-hidden="true">↗</span>
       </Link>

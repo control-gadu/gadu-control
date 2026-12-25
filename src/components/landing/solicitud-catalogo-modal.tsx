@@ -80,15 +80,14 @@ export function SolicitudCatalogoModal() {
 
   return (
     <>
-      <Button
+      <button
         type="button"
-        variant="secondary"
-        size="lg"
         onClick={() => setAbierto(true)}
-        iconRight={<ArrowRight aria-hidden="true" className="h-4 w-4" />}
+        className="focus-ring inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#14251f] px-5 py-3 text-sm font-bold text-[#fffaf0] transition-colors hover:bg-[#1f3b31] motion-reduce:transition-none"
       >
-        Quiero que me carguen el catálogo
-      </Button>
+        Quiero que me carguen el catálogo{" "}
+        <ArrowRight aria-hidden="true" className="h-4 w-4" />
+      </button>
 
       <Sheet
         open={abierto}

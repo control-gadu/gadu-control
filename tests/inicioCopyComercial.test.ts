@@ -9,50 +9,45 @@ const inicio = leer("src/app/inicio/page.tsx");
 const modal = leer("src/components/landing/solicitud-catalogo-modal.tsx");
 const planes = leer("src/components/landing/planes-landing.tsx");
 
-test("hero con H1 nuevo y prueba rápida (gratis, 0% comisión, sin tarjeta)", () => {
-  assert.match(inicio, /Vendé más tranquilo\./);
-  assert.match(inicio, /Controlá todo\./);
+test("hero con H1 nuevo, promesa de orden y prueba rápida", () => {
+  assert.match(inicio, /Vendé más\./);
+  assert.match(inicio, /Perseguí menos\./);
+  assert.match(inicio, /Dejá de perseguir\./);
+  assert.match(inicio, /Empezá a vender\./);
+  assert.match(inicio, /Cuadernos, chats y planillas te comen tiempo\./);
   assert.match(inicio, /Gratis para empezar/);
   assert.match(inicio, /0% comisión por venta/);
+  assert.match(inicio, /Cobro directo entre vos y tu cliente/);
   assert.match(inicio, /Sin tarjeta/);
   assert.match(inicio, /No reemplaza WhatsApp: lo ordena\./);
-  assert.match(inicio, /Tu negocio creció\. Tus anotaciones ya no alcanzan\./);
   assert.doesNotMatch(inicio, /acompañamiento personalizado/i);
   assert.doesNotMatch(inicio, /garant[ií]a de 20/i);
   assert.doesNotMatch(inicio, /\bboutiques?\b/i);
   assert.doesNotMatch(inicio, /\bclientas?\b/i);
 });
 
-test("hero y dolores aterrizan el resultado concreto en criollo", () => {
-  assert.match(
-    inicio,
-    /Dejá atrás el cuaderno de cuotas, el catálogo perdido en\s+WhatsApp, el stock repartido y la caja que no cuadra\./,
-  );
-  assert.match(inicio, /Cobro directo entre vos y tu cliente/);
-  assert.match(inicio, /0% comisión por venta/);
-
-  assert.match(
-    inicio,
-    /Cuaderno de cuotas, hojas sueltas y mensajes que no encontrás cuando los necesitás\./,
-  );
-  assert.match(
-    inicio,
-    /El catálogo perdido en WhatsApp y el stock repartido entre el local, el depósito y quienes revenden\./,
-  );
-  assert.match(
-    inicio,
-    /Ventas, pagos, gastos y comisiones en cuentas separadas: el cierre no cuadra\./,
-  );
-  assert.match(
-    inicio,
-    /sabés quién debe, qué stock queda y cuánto cerró la caja/,
-  );
+test("el antes/después y el método aterrizan resultados concretos en criollo", () => {
+  for (const frase of [
+    "Buscás la cuota entre cuadernos y mensajes.",
+    "La ficha del cliente te dice cuánto debe y qué venció.",
+    "Tu catálogo está perdido entre chats.",
+    "Un solo link con productos, ofertas y combos.",
+    "El stock está repartido y nadie sabe cuánto hay.",
+    "Cada unidad tiene dueño, ubicación y movimiento.",
+    "La caja no cuadra y no sabés por qué.",
+    "Cierre diario, gastos y comisiones con historial.",
+  ]) {
+    assert.ok(inicio.includes(frase), frase);
+  }
+  assert.match(inicio, /Dejá de perseguir\./);
+  assert.match(inicio, /Tu día,\s*\n\s*<span className="block text-\[#ff8b6d\]">paso a paso\.<\/span>/);
+  assert.match(inicio, /No necesitás cambiar cómo vendés\./);
 });
 
-test("la prueba real verificable vive dentro de Seguridad, en la nueva sección", () => {
+test("la prueba real verificable vive dentro de Seguridad", () => {
   const seguridad = inicio.slice(
     inicio.indexOf('id="seguridad"'),
-    inicio.indexOf('id="precios"'),
+    inicio.indexOf('id="preguntas"'),
   );
   assert.match(seguridad, /aria-label="Prueba real verificable"/);
   assert.match(seguridad, /Bóveda/);
@@ -96,18 +91,18 @@ test("la web base sigue plegada; la carga de catálogo conserva modal y CTA", ()
   assert.equal((inicio.match(/pregunta:\s*(?:"|\n)/g) ?? []).length, 16);
 });
 
-test("el cierre es verde suave, con CTA a registro y sin CTA de demo", () => {
+test("el cierre es coral, con CTA a registro y sin CTA de demo", () => {
   const ini = inicio.indexOf('id="cierre"');
   const fin = inicio.indexOf("</section>", ini);
   const cierre = inicio.slice(ini, fin);
-  assert.match(cierre, /bg-\[#edf4e9\]/);
-  assert.doesNotMatch(cierre, /bg-\[#d8f36a\]/);
+  assert.match(cierre, /bg-\[#ff5a36\]/);
+  assert.doesNotMatch(cierre, /bg-\[#edf4e9\]/);
   assert.match(cierre, /Crear mi cuenta gratis/);
-  assert.match(cierre, /<Boton href=\{registroHref\}/);
+  assert.match(cierre, /<Boton href=\{registroHref\} tono="tinta"/);
   assert.equal((cierre.match(/<Boton\b/g) ?? []).length, 1);
   assert.doesNotMatch(cierre, /demoHref|Explorar demo|Ver demo/);
   assert.doesNotMatch(cierre, /acompañamiento personalizado/i);
-  assert.equal((inicio.match(/href=\{registroHref\}/g) ?? []).length, 3);
+  assert.equal((inicio.match(/href=\{registroHref\}/g) ?? []).length, 4);
 });
 
 test("precios aclara el cupo y la activación manual sin repetir el CTA de Freemium", () => {
