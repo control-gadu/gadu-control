@@ -13,7 +13,7 @@ test("hero editorial con H1 nuevo, promesa y CTA principal", () => {
   assert.match(inicio, /id="hero-titulo"/);
   assert.match(inicio, /Vendé más\./);
   assert.match(inicio, /Perseguí menos\./);
-  assert.match(inicio, /text-\[#0c5c46\]/);
+  assert.match(inicio, /text-\[#2d4fe3\]/);
   assert.match(
     inicio,
     /GADU Control junta catálogo, cuotas, stock y caja en una sola\s+libreta digital/,

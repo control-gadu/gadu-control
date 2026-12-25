@@ -83,7 +83,7 @@ export function SolicitudCatalogoModal() {
       <button
         type="button"
         onClick={() => setAbierto(true)}
-        className="focus-ring inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] bg-[#0c5c46] px-5 py-3 text-sm font-bold text-[#fcfaf5] transition-colors hover:bg-[#08402f] motion-reduce:transition-none"
+        className="focus-ring inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] bg-[#2d4fe3] px-5 py-3 text-sm font-bold text-[#fcfaf5] transition-colors hover:bg-[#233fb1] motion-reduce:transition-none"
       >
         Quiero que me carguen el catálogo{" "}
         <ArrowRight aria-hidden="true" className="h-4 w-4" />

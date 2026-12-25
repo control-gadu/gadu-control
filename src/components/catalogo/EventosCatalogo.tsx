@@ -87,7 +87,7 @@ export function EventosCatalogo({
       >
         <div>
           {editorial ? (
-            <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#2442b8]">
+            <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#233fb1]">
               Evento activo
             </p>
           ) : null}
@@ -95,7 +95,7 @@ export function EventosCatalogo({
             id="evento-titulo"
             className={
               editorial
-                ? "mt-1 font-display text-[1.7rem] font-semibold leading-none tracking-[-0.02em] text-[#14251f]"
+                ? "mt-1 font-display text-[1.7rem] font-semibold leading-none tracking-[-0.02em] text-[#191712]"
                 : "font-display text-lg text-ink"
             }
           >
@@ -104,7 +104,7 @@ export function EventosCatalogo({
               <span
                 className={
                   editorial
-                    ? "mt-1 block text-sm font-normal text-[#5c6258]"
+                    ? "mt-1 block text-sm font-normal text-[#57534a]"
                     : "block text-sm font-normal text-ink-2"
                 }
               >
@@ -114,7 +114,7 @@ export function EventosCatalogo({
           </h2>
         </div>
         {editorial ? (
-          <span className="shrink-0 rounded-full bg-[#14251f] px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-[0.1em] text-[#fffaf0]">
+          <span className="shrink-0 rounded-full bg-[#191712] px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-[0.1em] text-[#fcfaf5]">
             {evento.tipo.replace("-", " ")}
           </span>
         ) : (
@@ -145,7 +145,7 @@ export function EventosCatalogo({
             <button
               type="button"
               onClick={abrirEventoCompleto}
-              className="focus-ring inline-flex min-h-[44px] items-center rounded-full border border-[#14251f]/25 px-4 text-sm font-bold text-[#14251f] transition-colors hover:border-[#14251f] hover:bg-[#f4efe4] motion-reduce:transition-none"
+              className="focus-ring inline-flex min-h-[44px] items-center rounded-full border border-[#191712]/25 px-4 text-sm font-bold text-[#191712] transition-colors hover:border-[#191712] hover:bg-[#f4f1e9] motion-reduce:transition-none"
             >
               Ver todos los {productosEvento.length} productos de {evento.nombre}
             </button>
@@ -184,14 +184,14 @@ function TarjetaEvento({ evento, productoEvento, editorial = false }: TarjetaEve
     <article
       className={
         editorial
-          ? "flex flex-col overflow-hidden rounded-[16px] border border-[#d8cebb] bg-[#fffdf7] p-2.5"
+          ? "flex flex-col overflow-hidden rounded-[16px] border border-[#d5d2cb] bg-[#fcfaf5] p-2.5"
           : "rounded-lg border border-line bg-surface p-3 flex flex-col"
       }
     >
       <div
         className={
           editorial
-            ? "relative aspect-[4/3] w-full overflow-hidden rounded-[10px] bg-[#f0e9db]"
+            ? "relative aspect-[4/3] w-full overflow-hidden rounded-[10px] bg-[#f0ece1]"
             : "relative h-24 w-full rounded-md bg-surface-2 overflow-hidden"
         }
       >
@@ -216,7 +216,7 @@ function TarjetaEvento({ evento, productoEvento, editorial = false }: TarjetaEve
         )}
         {evento.porcentaje_descuento && (
           editorial ? (
-            <span className="absolute left-2 top-2 z-10 rounded-full bg-[#2d4fe3] px-2 py-0.5 text-[0.65rem] font-bold text-[#fffaf0]">
+            <span className="absolute left-2 top-2 z-10 rounded-full bg-[#2d4fe3] px-2 py-0.5 text-[0.65rem] font-bold text-[#fcfaf5]">
               -{evento.porcentaje_descuento}%
             </span>
           ) : (
@@ -238,7 +238,7 @@ function TarjetaEvento({ evento, productoEvento, editorial = false }: TarjetaEve
         <h3
           className={
             editorial
-              ? "line-clamp-1 font-display text-[1.05rem] font-semibold leading-snug text-[#14251f]"
+              ? "line-clamp-1 font-display text-[1.05rem] font-semibold leading-snug text-[#191712]"
               : "font-display text-sm text-ink line-clamp-1"
           }
         >
@@ -256,7 +256,7 @@ function TarjetaEvento({ evento, productoEvento, editorial = false }: TarjetaEve
               <span
                 className={
                   editorial
-                    ? "text-sm text-[#6c6c5f] line-through"
+                    ? "text-sm text-[#6d685d] line-through"
                     : "text-xs text-ink-2 line-through"
                 }
               >
@@ -265,7 +265,7 @@ function TarjetaEvento({ evento, productoEvento, editorial = false }: TarjetaEve
               <span
                 className={
                   editorial
-                    ? "font-display text-[1.25rem] font-semibold leading-none text-[#14251f]"
+                    ? "font-display text-[1.25rem] font-semibold leading-none text-[#191712]"
                     : "font-display text-sm text-ink"
                 }
               >
@@ -277,7 +277,7 @@ function TarjetaEvento({ evento, productoEvento, editorial = false }: TarjetaEve
             <span
               className={
                 editorial
-                  ? "font-display text-[1.25rem] font-semibold leading-none text-[#14251f]"
+                  ? "font-display text-[1.25rem] font-semibold leading-none text-[#191712]"
                   : "font-display text-sm text-ink"
               }
             >
@@ -286,7 +286,7 @@ function TarjetaEvento({ evento, productoEvento, editorial = false }: TarjetaEve
           )}
           {evento.porcentaje_descuento && (
             editorial ? (
-              <span className="rounded-full bg-[#e5ebff] px-2 py-0.5 text-[0.65rem] font-bold text-[#2442b8]">
+              <span className="rounded-full bg-[#e7e9f3] px-2 py-0.5 text-[0.65rem] font-bold text-[#233fb1]">
                 -{evento.porcentaje_descuento}%
               </span>
             ) : (

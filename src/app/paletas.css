@@ -11,7 +11,7 @@
  * verifica el contraste y que este archivo coincida con el generador.
  */
 
-/* Libreta — Día */
+/* Azul Libreta — Día */
 :root[data-tema="libreta"] {
   --paper: 244 241 233;
   --surface: 252 250 245;
@@ -21,12 +21,12 @@
   --ink-3: 109 104 93;
   --line: 213 210 203;
   --line-strong: 191 189 181;
-  --accent: 12 92 70;
-  --accent-ink: 8 64 47;
-  --accent-soft: 228 234 228;
-  --secondary: 92 127 112;
-  --secondary-soft: 233 235 229;
-  --secondary-ink: 79 109 96;
+  --accent: 45 79 227;
+  --accent-ink: 35 63 177;
+  --accent-soft: 231 233 243;
+  --secondary: 92 112 138;
+  --secondary-soft: 233 233 232;
+  --secondary-ink: 86 105 130;
   --amber: 151 89 6;
   --danger: 156 43 32;
   --success: 12 92 70;
@@ -36,7 +36,7 @@
   --neu-lo: 8 7 5;
 }
 
-/* Libreta — Noche */
+/* Azul Libreta — Noche */
 :root.dark[data-tema="libreta"] {
   --paper: 18 17 13;
   --surface: 25 24 18;
@@ -46,18 +46,18 @@
   --ink-3: 140 134 120;
   --line: 63 61 56;
   --line-strong: 85 84 77;
-  --accent: 111 195 160;
-  --accent-ink: 168 224 198;
-  --accent-soft: 42 58 46;
-  --secondary: 92 127 112;
-  --secondary-soft: 37 43 35;
-  --secondary-ink: 125 153 141;
+  --accent: 143 166 255;
+  --accent-ink: 184 200 255;
+  --accent-soft: 49 52 65;
+  --secondary: 92 112 138;
+  --secondary-soft: 37 40 40;
+  --secondary-ink: 131 146 166;
   --amber: 224 166 75;
   --danger: 228 133 122;
   --success: 111 195 160;
-  --shadow-ink: 18 31 26;
-  --glass-hi-color: 212 237 227;
-  --neu-hi: 223 242 234;
+  --shadow-ink: 23 27 41;
+  --glass-hi-color: 221 228 255;
+  --neu-hi: 230 235 255;
   --neu-lo: 8 8 6;
 }
 
@@ -793,7 +793,7 @@
  * siempre está presente (`data-catalogo-modo="dia|noche"`).
  * ========================================================================== */
 
-/* Catálogo · Libreta — Día */
+/* Catálogo · Azul Libreta — Día */
 body:has([data-catalogo-tema="libreta"][data-catalogo-modo="dia"]) {
   color-scheme: light;
   --paper: 244 241 233;
@@ -804,12 +804,12 @@ body:has([data-catalogo-tema="libreta"][data-catalogo-modo="dia"]) {
   --ink-3: 109 104 93;
   --line: 213 210 203;
   --line-strong: 191 189 181;
-  --accent: 12 92 70;
-  --accent-ink: 8 64 47;
-  --accent-soft: 228 234 228;
-  --secondary: 92 127 112;
-  --secondary-soft: 233 235 229;
-  --secondary-ink: 79 109 96;
+  --accent: 45 79 227;
+  --accent-ink: 35 63 177;
+  --accent-soft: 231 233 243;
+  --secondary: 92 112 138;
+  --secondary-soft: 233 233 232;
+  --secondary-ink: 86 105 130;
   --amber: 151 89 6;
   --danger: 156 43 32;
   --success: 12 92 70;
@@ -819,7 +819,7 @@ body:has([data-catalogo-tema="libreta"][data-catalogo-modo="dia"]) {
   --neu-lo: 8 7 5;
 }
 
-/* Catálogo · Libreta — Noche */
+/* Catálogo · Azul Libreta — Noche */
 body:has([data-catalogo-tema="libreta"][data-catalogo-modo="noche"]) {
   color-scheme: dark;
   --paper: 18 17 13;
@@ -830,18 +830,18 @@ body:has([data-catalogo-tema="libreta"][data-catalogo-modo="noche"]) {
   --ink-3: 140 134 120;
   --line: 63 61 56;
   --line-strong: 85 84 77;
-  --accent: 111 195 160;
-  --accent-ink: 168 224 198;
-  --accent-soft: 42 58 46;
-  --secondary: 92 127 112;
-  --secondary-soft: 37 43 35;
-  --secondary-ink: 125 153 141;
+  --accent: 143 166 255;
+  --accent-ink: 184 200 255;
+  --accent-soft: 49 52 65;
+  --secondary: 92 112 138;
+  --secondary-soft: 37 40 40;
+  --secondary-ink: 131 146 166;
   --amber: 224 166 75;
   --danger: 228 133 122;
   --success: 111 195 160;
-  --shadow-ink: 18 31 26;
-  --glass-hi-color: 212 237 227;
-  --neu-hi: 223 242 234;
+  --shadow-ink: 23 27 41;
+  --glass-hi-color: 221 228 255;
+  --neu-hi: 230 235 255;
   --neu-lo: 8 8 6;
 }
 

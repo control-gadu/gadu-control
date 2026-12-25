@@ -160,9 +160,9 @@ export function DemoConsulta({
       size="lg"
       footer={
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm leading-[1.55] text-[#5c6258]">
+          <p className="text-sm leading-[1.55] text-[#57534a]">
             En la app real, este mensaje se envía por WhatsApp a{" "}
-            <strong className="font-semibold text-[#14251f]">
+            <strong className="font-semibold text-[#191712]">
               {vendedor.nombre}
             </strong>
             .
@@ -171,7 +171,7 @@ export function DemoConsulta({
             type="button"
             onClick={() => void copiar(mensaje, "mensaje")}
             disabled={!validacion.ok || items.length === 0}
-            className="focus-ring inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#14251f] px-5 py-3 text-sm font-bold text-[#fffaf0] transition-colors hover:bg-[#1f3b31] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+            className="focus-ring inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-[#191712] px-5 py-3 text-sm font-bold text-[#fcfaf5] transition-colors hover:bg-[#0f1e2e] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
           >
             <Copy aria-hidden="true" className="h-4 w-4" />
             {copiado === "mensaje" ? "Copiado" : "Copiar mensaje"}
@@ -190,8 +190,8 @@ export function DemoConsulta({
           </p>
         ) : null}
 
-        <div className="rounded-[18px] border border-[#d8cebb] bg-[#f4efe4] p-4">
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#2442b8]">
+        <div className="rounded-[18px] border border-[#d5d2cb] bg-[#f4f1e9] p-4">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#233fb1]">
             ¿Quién recibe la consulta?
           </p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -202,8 +202,8 @@ export function DemoConsulta({
               className={cn(
                 "focus-ring flex min-h-[52px] items-start gap-2 rounded-[14px] border px-3 py-2.5 text-left text-sm transition-colors motion-reduce:transition-none",
                 destinatario === "duena"
-                  ? "border-[#14251f] bg-[#d8f36a] text-[#14251f]"
-                  : "border-[#d8cebb] bg-[#fffdf7] text-[#3f5147] hover:border-[#14251f]",
+                  ? "border-[#191712] bg-[#d8f36a] text-[#191712]"
+                  : "border-[#d5d2cb] bg-[#fcfaf5] text-[#57534a] hover:border-[#191712]",
               )}
             >
               <UserRound aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
@@ -221,8 +221,8 @@ export function DemoConsulta({
               className={cn(
                 "focus-ring flex min-h-[52px] items-start gap-2 rounded-[14px] border px-3 py-2.5 text-left text-sm transition-colors motion-reduce:transition-none",
                 destinatario === "revendedora"
-                  ? "border-[#14251f] bg-[#d8f36a] text-[#14251f]"
-                  : "border-[#d8cebb] bg-[#fffdf7] text-[#3f5147] hover:border-[#14251f]",
+                  ? "border-[#191712] bg-[#d8f36a] text-[#191712]"
+                  : "border-[#d5d2cb] bg-[#fcfaf5] text-[#57534a] hover:border-[#191712]",
               )}
             >
               <Gift aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
@@ -237,12 +237,12 @@ export function DemoConsulta({
         </div>
 
         {items.length === 0 ? (
-          <p className="rounded-[18px] border border-dashed border-[#14251f]/25 px-4 py-8 text-center text-sm text-[#5c6258]">
+          <p className="rounded-[18px] border border-dashed border-[#191712]/25 px-4 py-8 text-center text-sm text-[#57534a]">
             Tu consulta quedó vacía. Cerrá esta hoja y agregá productos desde el
             catálogo.
           </p>
         ) : (
-          <ul className="divide-y divide-[#e7dfd1] overflow-hidden rounded-[18px] border border-[#d8cebb] bg-[#fffdf7]">
+          <ul className="divide-y divide-[#e7e2d8] overflow-hidden rounded-[18px] border border-[#d5d2cb] bg-[#fcfaf5]">
             {items.map((item) => {
               const precio = preciosProducto(item.producto);
               const unitario =
@@ -251,7 +251,7 @@ export function DemoConsulta({
                   : precio.contadoVigente;
               return (
                 <li key={item.producto.id} className="flex gap-3 p-3.5">
-                  <div className="relative h-[72px] w-[60px] shrink-0 overflow-hidden rounded-[10px] border border-[#d8cebb] bg-[#f0e9db]">
+                  <div className="relative h-[72px] w-[60px] shrink-0 overflow-hidden rounded-[10px] border border-[#d5d2cb] bg-[#f0ece1]">
                     <ImagenConRespaldo
                       src={item.producto.imagen_url ?? ""}
                       alt={`Foto demo: ${item.producto.nombre}`}
@@ -261,10 +261,10 @@ export function DemoConsulta({
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-[#14251f]">
+                    <p className="truncate text-sm font-semibold text-[#191712]">
                       {item.producto.nombre}
                     </p>
-                    <p className="text-sm text-[#5c6258]">
+                    <p className="text-sm text-[#57534a]">
                       {formatMoney(unitario)} · {item.producto.codigo}
                     </p>
                     <div className="mt-2 flex items-center gap-1.5">
@@ -280,11 +280,11 @@ export function DemoConsulta({
                             ? `Quitar ${item.producto.nombre} de la consulta`
                             : `Restar una unidad de ${item.producto.nombre}`
                         }
-                        className="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#d8cebb] text-[#14251f] hover:border-[#14251f] hover:bg-[#f4efe4]"
+                        className="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#d5d2cb] text-[#191712] hover:border-[#191712] hover:bg-[#f4f1e9]"
                       >
                         <Minus aria-hidden="true" className="h-4 w-4" />
                       </button>
-                      <span className="min-w-7 text-center text-sm font-bold tabular-nums text-[#14251f]">
+                      <span className="min-w-7 text-center text-sm font-bold tabular-nums text-[#191712]">
                         {item.cantidad}
                       </span>
                       <button
@@ -293,7 +293,7 @@ export function DemoConsulta({
                           onCantidad(item.producto.id, item.cantidad + 1)
                         }
                         aria-label={`Sumar una unidad de ${item.producto.nombre}`}
-                        className="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#d8cebb] text-[#14251f] hover:border-[#14251f] hover:bg-[#f4efe4]"
+                        className="focus-ring inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#d5d2cb] text-[#191712] hover:border-[#191712] hover:bg-[#f4f1e9]"
                       >
                         <Plus aria-hidden="true" className="h-4 w-4" />
                       </button>
@@ -307,7 +307,7 @@ export function DemoConsulta({
                       </button>
                     </div>
                   </div>
-                  <p className="shrink-0 text-sm font-semibold tabular-nums text-[#14251f]">
+                  <p className="shrink-0 text-sm font-semibold tabular-nums text-[#191712]">
                     {formatMoney(unitario * item.cantidad)}
                   </p>
                 </li>
@@ -317,8 +317,8 @@ export function DemoConsulta({
         )}
 
         {conPlan ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#d8cebb] bg-[#fffdf7] px-4 py-3">
-            <p className="text-sm font-semibold text-[#14251f]">Modalidad</p>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[16px] border border-[#d5d2cb] bg-[#fcfaf5] px-4 py-3">
+            <p className="text-sm font-semibold text-[#191712]">Modalidad</p>
             <div className="flex gap-1.5">
               <button
                 type="button"
@@ -327,8 +327,8 @@ export function DemoConsulta({
                 className={cn(
                   "focus-ring min-h-[44px] rounded-full border px-4 text-sm font-bold transition-colors motion-reduce:transition-none",
                   modalidad === "contado"
-                    ? "border-[#14251f] bg-[#14251f] text-[#fffaf0]"
-                    : "border-[#d8cebb] text-[#5c6258] hover:border-[#14251f]",
+                    ? "border-[#191712] bg-[#191712] text-[#fcfaf5]"
+                    : "border-[#d5d2cb] text-[#57534a] hover:border-[#191712]",
                 )}
               >
                 Contado
@@ -340,8 +340,8 @@ export function DemoConsulta({
                 className={cn(
                   "focus-ring min-h-[44px] rounded-full border px-4 text-sm font-bold transition-colors motion-reduce:transition-none",
                   modalidad === "cuotas"
-                    ? "border-[#14251f] bg-[#14251f] text-[#fffaf0]"
-                    : "border-[#d8cebb] text-[#5c6258] hover:border-[#14251f]",
+                    ? "border-[#191712] bg-[#191712] text-[#fcfaf5]"
+                    : "border-[#d5d2cb] text-[#57534a] hover:border-[#191712]",
                 )}
               >
                 En cuotas
@@ -350,16 +350,16 @@ export function DemoConsulta({
           </div>
         ) : null}
 
-        <div className="grid gap-2 rounded-[16px] bg-[#f4efe4] p-4 text-sm sm:grid-cols-2">
+        <div className="grid gap-2 rounded-[16px] bg-[#f4f1e9] p-4 text-sm sm:grid-cols-2">
           <p className="flex items-center justify-between gap-2">
-            <span className="text-[#5c6258]">Total contado</span>
-            <strong className="tabular-nums text-[#14251f]">
+            <span className="text-[#57534a]">Total contado</span>
+            <strong className="tabular-nums text-[#191712]">
               {formatMoney(resumen.totalContado)}
             </strong>
           </p>
           <p className="flex items-center justify-between gap-2">
-            <span className="text-[#5c6258]">Total en cuotas</span>
-            <strong className="tabular-nums text-[#14251f]">
+            <span className="text-[#57534a]">Total en cuotas</span>
+            <strong className="tabular-nums text-[#191712]">
               {resumen.conPlan ? formatMoney(resumen.totalCuotas) : "—"}
             </strong>
           </p>
@@ -368,7 +368,7 @@ export function DemoConsulta({
         <div>
           <label
             htmlFor="demo-consulta-texto"
-            className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6c6c5f]"
+            className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6d685d]"
           >
             Tu consulta
           </label>
@@ -379,7 +379,7 @@ export function DemoConsulta({
             maxLength={MAX_CONSULTA}
             rows={3}
             placeholder="Ej. ¿Me lo reservás para el sábado? ¿Tenés talle M?"
-            className="focus-ring mt-1.5 w-full rounded-[14px] border border-[#d8cebb] bg-[#fffdf7] px-3 py-2.5 text-sm text-[#14251f] placeholder:text-[#746f62]"
+            className="focus-ring mt-1.5 w-full rounded-[14px] border border-[#d5d2cb] bg-[#fcfaf5] px-3 py-2.5 text-sm text-[#191712] placeholder:text-[#6d685d]"
           />
           <div className="mt-1 flex items-center justify-between gap-2">
             {validacion.ok ? (
@@ -389,7 +389,7 @@ export function DemoConsulta({
                 {validacion.error}
               </p>
             )}
-            <span className="text-sm text-[#5c6258]">
+            <span className="text-sm text-[#57534a]">
               {consulta.length}/{MAX_CONSULTA}
             </span>
           </div>
@@ -397,19 +397,19 @@ export function DemoConsulta({
 
         <div>
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6c6c5f]">
+            <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6d685d]">
               Vista previa del mensaje
             </p>
-            <span className="rounded-full bg-[#2d4fe3] px-2.5 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.1em] text-[#fffaf0]">
+            <span className="rounded-full bg-[#2d4fe3] px-2.5 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.1em] text-[#fcfaf5]">
               Ejemplo
             </span>
           </div>
-          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-[16px] border border-[#14251f]/20 bg-[#fffdf7] p-4 font-sans text-sm leading-[1.65] text-[#14251f]">
+          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-[16px] border border-[#191712]/20 bg-[#fcfaf5] p-4 font-sans text-sm leading-[1.65] text-[#191712]">
             {mensaje}
           </pre>
           {urlVentaDemo ? (
-            <div className="mt-2 rounded-[16px] border border-[#14251f]/20 bg-[#d8f36a] p-4">
-              <p className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-[#14251f]">
+            <div className="mt-2 rounded-[16px] border border-[#191712]/20 bg-[#d8f36a] p-4">
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-[#191712]">
                 Link de venta para cargarla en el sistema
               </p>
               <p className="mt-1 break-all text-sm text-[#3b4d2a]">
@@ -418,7 +418,7 @@ export function DemoConsulta({
               <button
                 type="button"
                 onClick={() => void copiar(urlVentaDemo, "link")}
-                className="focus-ring mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#14251f] px-4 text-sm font-bold text-[#14251f] transition-colors hover:bg-[#e6fa8b] motion-reduce:transition-none"
+                className="focus-ring mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[#191712] px-4 text-sm font-bold text-[#191712] transition-colors hover:bg-[#e6fa8b] motion-reduce:transition-none"
               >
                 <Copy aria-hidden="true" className="h-3.5 w-3.5" />
                 {copiado === "link" ? "Link copiado" : "Copiar link de venta"}
@@ -427,7 +427,7 @@ export function DemoConsulta({
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e2dacb] pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e7e2d8] pt-4">
           <button
             type="button"
             onClick={onVaciar}
@@ -437,7 +437,7 @@ export function DemoConsulta({
             <Trash2 aria-hidden="true" className="h-4 w-4" />
             Vaciar consulta
           </button>
-          <span className="inline-flex items-center gap-1.5 text-sm text-[#5c6258]">
+          <span className="inline-flex items-center gap-1.5 text-sm text-[#57534a]">
             <ShoppingBag aria-hidden="true" className="h-3.5 w-3.5" />
             Solo en esta sesión · {formatearFechaDemo(escenario.fechaISO)}
           </span>

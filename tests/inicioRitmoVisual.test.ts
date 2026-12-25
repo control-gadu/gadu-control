@@ -9,11 +9,20 @@ const inicio = leer("src/app/inicio/page.tsx");
 const fuentes = leer("src/lib/fonts.ts");
 const demo = leer("src/components/landing/demo-pago-inicio.tsx");
 
-test("identidad editorial de la app: papel, tinta, verde tinta, ámbar y fuentes locales", () => {
-  for (const color of ["#f4f1e9", "#191712", "#0c5c46", "#08402f", "#e4eee7", "#f6e9ce"]) {
+test("identidad editorial Azul Libreta: papel, tinta, cobalto, ámbar y fuentes locales", () => {
+  for (const color of ["#f4f1e9", "#191712", "#2d4fe3", "#233fb1", "#e7e9f3", "#f6e9ce"]) {
     assert.ok(inicio.includes(color), color);
   }
-  for (const obsoleto of ["#f4efe4", "#14251f", "#ff5a36", "#d8f36a", "#d94726"]) {
+  for (const obsoleto of [
+    "#f4efe4",
+    "#14251f",
+    "#ff5a36",
+    "#d8f36a",
+    "#d94726",
+    "#0c5c46",
+    "#08402f",
+    "#e4eee7",
+  ]) {
     assert.ok(!inicio.includes(obsoleto), `${obsoleto} no debería seguir en la landing`);
   }
   assert.match(inicio, /import \{ displayFont, sansFont \} from "@\/lib\/fonts";/);
@@ -24,11 +33,11 @@ test("identidad editorial de la app: papel, tinta, verde tinta, ámbar y fuentes
   assert.doesNotMatch(inicio, /next\/font\/google|Manrope\(|DM_Sans\(/);
 });
 
-test("alternancia de bandas: hero papel, método verde tinta, cierre verde tinta", () => {
+test("alternancia de bandas: hero papel, método azul, cierre azul", () => {
   assert.match(inicio, /<section className="relative overflow-hidden bg-\[#f4f1e9\]/);
   assert.match(
     inicio,
-    /id="como-funciona"[\s\S]{0,160}bg-\[#08402f\] py-16 text-\[#f4f1e9\]/,
+    /id="como-funciona"[\s\S]{0,160}bg-\[#233fb1\] py-16 text-\[#f4f1e9\]/,
   );
   assert.match(
     inicio,
@@ -38,7 +47,7 @@ test("alternancia de bandas: hero papel, método verde tinta, cierre verde tinta
     inicio.indexOf('id="cierre"'),
     inicio.indexOf("</section>", inicio.indexOf('id="cierre"')),
   );
-  assert.match(cierre, /bg-\[#08402f\]/);
+  assert.match(cierre, /bg-\[#233fb1\]/);
   assert.match(inicio, /sticky top-0 z-40/);
 });
 
@@ -48,7 +57,7 @@ test("la oferta tiene un Pro destacado en tinta y CTA alineado", () => {
     inicio.indexOf('id="seguridad"'),
   );
   assert.match(precios, /grid items-stretch gap-5 lg:grid-cols-3/);
-  assert.match(precios, /bg-\[#08402f\] text-\[#f4f1e9\]/);
+  assert.match(precios, /bg-\[#233fb1\] text-\[#f4f1e9\]/);
   assert.match(precios, /tono=\{esDestacado \? "claro" : "principal"\}/);
   assert.match(precios, /mt-auto w-full/);
   assert.match(precios, /Cupo \{contador\.siguienteCupo\} · \{contador\.tramoEtiqueta\}/);

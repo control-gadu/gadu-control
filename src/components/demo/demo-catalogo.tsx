@@ -58,7 +58,7 @@ import { DemoConsulta, type DestinatarioDemo } from "./demo-consulta";
 
 function FotoDemo() {
   return (
-    <span className="pointer-events-none absolute bottom-2 right-2 rounded-full border border-[#14251f]/20 bg-[#fffaf0]/95 px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.1em] text-[#5c6258]">
+    <span className="pointer-events-none absolute bottom-2 right-2 rounded-full border border-[#191712]/20 bg-[#fcfaf5]/95 px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.1em] text-[#57534a]">
       Foto demo
     </span>
   );
@@ -82,8 +82,8 @@ function TarjetaDemo({
   const stock = Math.max(0, Math.trunc(Number(producto.stock_actual) || 0));
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[18px] border border-[#d8cebb] bg-[#fffdf7] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(20,37,31,0.08)] motion-reduce:transition-none">
-      <div className="relative aspect-[4/5] overflow-hidden bg-[#f0e9db]">
+    <article className="group flex flex-col overflow-hidden rounded-[18px] border border-[#d5d2cb] bg-[#fcfaf5] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(20,37,31,0.08)] motion-reduce:transition-none">
+      <div className="relative aspect-[4/5] overflow-hidden bg-[#f0ece1]">
         <button
           type="button"
           onClick={() => onAbrir(producto)}
@@ -100,12 +100,12 @@ function TarjetaDemo({
         </button>
         <div className="pointer-events-none absolute left-2 top-2 flex flex-wrap gap-1">
           {precios.oferta ? (
-            <span className="rounded-full bg-[#2d4fe3] px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-[#fffaf0]">
+            <span className="rounded-full bg-[#2d4fe3] px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-[#fcfaf5]">
               Oferta
             </span>
           ) : null}
           {stock <= 2 ? (
-            <span className="rounded-full bg-[#fffaf0] px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-[#14251f]">
+            <span className="rounded-full bg-[#fcfaf5] px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-[#191712]">
               {stock === 1 ? "Última unidad" : `Últimas ${stock}`}
             </span>
           ) : null}
@@ -114,33 +114,33 @@ function TarjetaDemo({
       </div>
 
       <div className="flex flex-1 flex-col p-3.5">
-        <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#6c6c5f]">
+        <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#6d685d]">
           {producto.categoria}
         </p>
         <button
           type="button"
           onClick={() => onAbrir(producto)}
-                  className="focus-ring mt-1 line-clamp-2 text-left font-display text-[1.05rem] font-semibold leading-[1.12] text-[#14251f] hover:underline hover:underline-offset-2 sm:text-[1.15rem]"
+                  className="focus-ring mt-1 line-clamp-2 text-left font-display text-[1.05rem] font-semibold leading-[1.12] text-[#191712] hover:underline hover:underline-offset-2 sm:text-[1.15rem]"
         >
           {producto.nombre}
         </button>
         <p className="mt-2 flex flex-wrap items-baseline gap-1.5">
           {precios.oferta ? (
-            <span className="text-sm text-[#6c6c5f] line-through">
+            <span className="text-sm text-[#6d685d] line-through">
               {formatMoney(precios.contado)}
             </span>
           ) : null}
-          <span className="font-display text-[1.35rem] font-semibold leading-none text-[#14251f]">
+          <span className="font-display text-[1.35rem] font-semibold leading-none text-[#191712]">
             {formatMoney(precios.contadoVigente)}
           </span>
         </p>
         {precios.resumenCuotas ? (
-          <p className="mt-1 text-[0.8rem] leading-snug text-[#5c6258]">
+          <p className="mt-1 text-[0.8rem] leading-snug text-[#57534a]">
             {precios.resumenCuotas}
           </p>
         ) : null}
         {etiquetas.length > 0 ? (
-          <p className="mt-2 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-[#2442b8]">
+          <p className="mt-2 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-[#233fb1]">
             {etiquetas.join(" · ")}
           </p>
         ) : null}
@@ -152,8 +152,8 @@ function TarjetaDemo({
           className={cn(
             "focus-ring mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-bold transition-colors motion-reduce:transition-none",
             agregado
-              ? "border-[#14251f] bg-[#d8f36a] text-[#14251f]"
-              : "border-[#14251f]/25 bg-transparent text-[#14251f] hover:border-[#14251f] hover:bg-[#f4efe4]",
+              ? "border-[#191712] bg-[#d8f36a] text-[#191712]"
+              : "border-[#191712]/25 bg-transparent text-[#191712] hover:border-[#191712] hover:bg-[#f4f1e9]",
           )}
         >
           {agregado ? (
@@ -203,7 +203,7 @@ function DetalleDemo({
       size="md"
     >
       <div className="space-y-4">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-[18px] border border-[#d8cebb] bg-[#f0e9db]">
+        <div className="relative aspect-[4/5] overflow-hidden rounded-[18px] border border-[#d5d2cb] bg-[#f0ece1]">
           <ImagenConRespaldo
             src={producto.imagen_url ?? ""}
             alt={producto.nombre}
@@ -217,27 +217,27 @@ function DetalleDemo({
         <div>
           <p className="flex flex-wrap items-baseline gap-2">
             {precios.oferta ? (
-              <span className="text-sm text-[#6c6c5f] line-through">
+              <span className="text-sm text-[#6d685d] line-through">
                 {formatMoney(precios.contado)}
               </span>
             ) : null}
-            <span className="font-display text-[2.3rem] font-semibold leading-none text-[#14251f]">
+            <span className="font-display text-[2.3rem] font-semibold leading-none text-[#191712]">
               {formatMoney(precios.contadoVigente)}
             </span>
           </p>
           {precios.resumenCuotas ? (
-            <p className="mt-1 text-sm text-[#5c6258]">{precios.resumenCuotas}</p>
+            <p className="mt-1 text-sm text-[#57534a]">{precios.resumenCuotas}</p>
           ) : null}
         </div>
 
         {producto.descripcion ? (
-          <p className="text-sm leading-[1.65] text-[#5c6258]">
+          <p className="text-sm leading-[1.65] text-[#57534a]">
             {producto.descripcion}
           </p>
         ) : null}
 
         {etiquetas.length > 0 ? (
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.1em] text-[#2442b8]">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.1em] text-[#233fb1]">
             {etiquetas.join(" · ")}
           </p>
         ) : null}
@@ -248,8 +248,8 @@ function DetalleDemo({
           className={cn(
             "focus-ring inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold transition-colors motion-reduce:transition-none",
             agregado
-              ? "bg-[#d8f36a] text-[#14251f]"
-              : "bg-[#14251f] text-[#fffaf0] hover:bg-[#1f3b31]",
+              ? "bg-[#d8f36a] text-[#191712]"
+              : "bg-[#191712] text-[#fcfaf5] hover:bg-[#0f1e2e]",
           )}
         >
           {agregado ? (
@@ -265,7 +265,7 @@ function DetalleDemo({
           )}
         </button>
 
-        <p className="text-sm text-[#5c6258]">
+        <p className="text-sm text-[#57534a]">
           Vista de ejemplo: no se cobra ni se reserva stock.
         </p>
       </div>
@@ -475,19 +475,19 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
       className={cn("space-y-6", items.length > 0 && "pb-24")}
     >
       {/* Escenario --------------------------------------------------------- */}
-      <div className="rounded-[22px] border border-[#d8cebb] bg-[#f4efe4] p-4 sm:p-6">
+      <div className="rounded-[22px] border border-[#d5d2cb] bg-[#f4f1e9] p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="inline-flex items-center gap-2 text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#2442b8]">
+            <p className="inline-flex items-center gap-2 text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#233fb1]">
               <CalendarDays aria-hidden="true" className="h-3.5 w-3.5" />
               Fecha simulada
             </p>
-            <p className="mt-1.5 font-display text-[1.8rem] font-semibold leading-none tracking-[-0.025em] text-[#14251f]">
+            <p className="mt-1.5 font-display text-[1.8rem] font-semibold leading-none tracking-[-0.025em] text-[#191712]">
               {formatearFechaDemo(escenario.fechaISO)}
             </p>
-            <p className="mt-1 text-sm text-[#5c6258]">{escenario.nota}</p>
+            <p className="mt-1 text-sm text-[#57534a]">{escenario.nota}</p>
           </div>
-          <p className="max-w-[390px] text-sm leading-[1.55] text-[#5c6258]">
+          <p className="max-w-[390px] text-sm leading-[1.55] text-[#57534a]">
             Datos e imágenes de ejemplo: no se guarda nada y el calendario es
             simulado para mostrar cómo se ordena el catálogo en cada campaña.
           </p>
@@ -509,8 +509,8 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                 className={cn(
                   "focus-ring min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-bold transition-colors motion-reduce:transition-none",
                   activo
-                    ? "border-[#14251f] bg-[#14251f] text-[#fffaf0]"
-                    : "border-[#d8cebb] bg-[#fffdf7] text-[#3f5147] hover:border-[#14251f]",
+                    ? "border-[#191712] bg-[#191712] text-[#fcfaf5]"
+                    : "border-[#d5d2cb] bg-[#fcfaf5] text-[#57534a] hover:border-[#191712]",
                 )}
               >
                 {opcion.etiqueta}
@@ -527,14 +527,14 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
             <div>
               <label
                 htmlFor="demo-busqueda"
-                className="mb-1.5 block text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6c6c5f]"
+                className="mb-1.5 block text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6d685d]"
               >
                 Buscar en el catálogo
               </label>
               <div className="relative">
                 <Search
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6c6c5f]"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6d685d]"
                 />
                 <input
                   id="demo-busqueda"
@@ -542,14 +542,14 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                   value={texto}
                   onChange={(evento) => setTexto(evento.target.value)}
                   placeholder="¿Qué buscás? Ej. regalo, mamá…"
-                  className="focus-ring min-h-[48px] w-full appearance-none rounded-[16px] border border-[#d8cebb] bg-[#fffdf7] py-2.5 pl-10 pr-10 text-sm text-[#14251f] placeholder:text-[#746f62] [&::-webkit-search-cancel-button]:hidden"
+                  className="focus-ring min-h-[48px] w-full appearance-none rounded-[16px] border border-[#d5d2cb] bg-[#fcfaf5] py-2.5 pl-10 pr-10 text-sm text-[#191712] placeholder:text-[#6d685d] [&::-webkit-search-cancel-button]:hidden"
                 />
                 {texto ? (
                   <button
                     type="button"
                     onClick={() => setTexto("")}
                     aria-label="Limpiar búsqueda"
-                    className="focus-ring absolute right-1.5 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-[#5c6258] hover:bg-[#f0e9db] hover:text-[#14251f]"
+                    className="focus-ring absolute right-1.5 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-[#57534a] hover:bg-[#f0ece1] hover:text-[#191712]"
                   >
                     <X aria-hidden="true" className="h-4 w-4" />
                   </button>
@@ -560,7 +560,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                 {resultado.etiquetaIntencion ? (
                   <p
                     aria-live="polite"
-                    className="inline-flex flex-wrap items-center gap-1.5 text-sm text-[#2442b8]"
+                    className="inline-flex flex-wrap items-center gap-1.5 text-sm text-[#233fb1]"
                   >
                     <Tag aria-hidden="true" className="h-3.5 w-3.5" />
                     Detectamos:{" "}
@@ -568,11 +568,11 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                     {resultado.visibles.length} productos
                   </p>
                 ) : filtrando ? (
-                  <p className="text-sm text-[#5c6258]" aria-live="polite">
+                  <p className="text-sm text-[#57534a]" aria-live="polite">
                     {resultado.visibles.length} de {resultado.total} productos
                   </p>
                 ) : (
-                  <p className="text-sm leading-[1.5] text-[#5c6258]">
+                  <p className="text-sm leading-[1.5] text-[#57534a]">
                     Probá escribir una ocasión o un regalo: el catálogo se
                     ordena solo.
                   </p>
@@ -581,7 +581,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
             </div>
 
             <div>
-              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6c6c5f]">
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6d685d]">
                 Por ocasión
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -593,7 +593,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                       setTexto(ocasion.texto);
                       setCategoria(null);
                     }}
-                    className="focus-ring min-h-[44px] rounded-full border border-[#d8cebb] bg-[#fffdf7] px-3 text-sm font-medium text-[#3f5147] transition-colors hover:border-[#14251f] hover:text-[#14251f] motion-reduce:transition-none"
+                    className="focus-ring min-h-[44px] rounded-full border border-[#d5d2cb] bg-[#fcfaf5] px-3 text-sm font-medium text-[#57534a] transition-colors hover:border-[#191712] hover:text-[#191712] motion-reduce:transition-none"
                   >
                     {ocasion.etiqueta}
                   </button>
@@ -606,7 +606,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
               aria-expanded={filtrosMovilesAbiertos}
               aria-controls="demo-mas-filtros"
               onClick={() => setFiltrosMovilesAbiertos((abierto) => !abierto)}
-              className="focus-ring flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[14px] border border-[#d8cebb] bg-[#fffdf7] px-4 text-left text-sm font-bold text-[#14251f] transition-colors hover:border-[#14251f] lg:hidden"
+              className="focus-ring flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[14px] border border-[#d5d2cb] bg-[#fcfaf5] px-4 text-left text-sm font-bold text-[#191712] transition-colors hover:border-[#191712] lg:hidden"
             >
               <span>
                 {filtrosMovilesAbiertos ? "Ocultar filtros" : "Más filtros"}
@@ -632,7 +632,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
               )}
             >
             <div>
-              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6c6c5f]">
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6d685d]">
                 Preferencias
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -647,8 +647,8 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                       className={cn(
                         "focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors motion-reduce:transition-none",
                         activa
-                          ? "border-[#14251f] bg-[#d8f36a] text-[#14251f]"
-                          : "border-[#d8cebb] bg-[#fffdf7] text-[#3f5147] hover:border-[#14251f]",
+                          ? "border-[#191712] bg-[#d8f36a] text-[#191712]"
+                          : "border-[#d5d2cb] bg-[#fcfaf5] text-[#57534a] hover:border-[#191712]",
                       )}
                     >
                       <Gift aria-hidden="true" className="h-3.5 w-3.5" />
@@ -660,7 +660,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
             </div>
 
             <div>
-              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6c6c5f]">
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6d685d]">
                 Filtros rápidos
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -683,8 +683,8 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                       className={cn(
                         "focus-ring min-h-[44px] rounded-full border px-3 text-sm font-medium transition-colors motion-reduce:transition-none",
                         activo
-                          ? "border-[#14251f] bg-[#14251f] text-[#fffaf0]"
-                          : "border-[#d8cebb] bg-[#fffdf7] text-[#3f5147] hover:border-[#14251f]",
+                          ? "border-[#191712] bg-[#191712] text-[#fcfaf5]"
+                          : "border-[#d5d2cb] bg-[#fcfaf5] text-[#57534a] hover:border-[#191712]",
                         vacio && "cursor-not-allowed opacity-40",
                       )}
                     >
@@ -694,9 +694,9 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                 })}
               </div>
               {filtro ? (
-                <p aria-live="polite" className="mt-2 text-sm leading-[1.55] text-[#5c6258]">
+                <p aria-live="polite" className="mt-2 text-sm leading-[1.55] text-[#57534a]">
                   Filtro activo:{" "}
-                  <strong className="font-semibold text-[#14251f]">
+                  <strong className="font-semibold text-[#191712]">
                     {FILTROS_DEMO.find((opcion) => opcion.valor === filtro)
                       ?.etiqueta ?? filtro}
                   </strong>{" "}
@@ -707,7 +707,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
             </div>
 
             <div>
-              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6c6c5f]">
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6d685d]">
                 Categorías
               </p>
               <div className="mt-2 flex flex-wrap gap-1.5">
@@ -718,8 +718,8 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                   className={cn(
                     "focus-ring min-h-[44px] rounded-full border px-3 text-sm font-medium transition-colors motion-reduce:transition-none",
                     categoria === null
-                      ? "border-[#14251f] bg-[#14251f] text-[#fffaf0]"
-                      : "border-[#d8cebb] bg-[#fffdf7] text-[#3f5147] hover:border-[#14251f]",
+                      ? "border-[#191712] bg-[#191712] text-[#fcfaf5]"
+                      : "border-[#d5d2cb] bg-[#fcfaf5] text-[#57534a] hover:border-[#191712]",
                   )}
                 >
                   Todas
@@ -733,8 +733,8 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                     className={cn(
                       "focus-ring min-h-[44px] rounded-full border px-3 text-sm font-medium transition-colors motion-reduce:transition-none",
                       categoria === nombre
-                        ? "border-[#14251f] bg-[#14251f] text-[#fffaf0]"
-                        : "border-[#d8cebb] bg-[#fffdf7] text-[#3f5147] hover:border-[#14251f]",
+                        ? "border-[#191712] bg-[#191712] text-[#fcfaf5]"
+                        : "border-[#d5d2cb] bg-[#fcfaf5] text-[#57534a] hover:border-[#191712]",
                     )}
                   >
                     {nombre}
@@ -747,7 +747,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
               <button
                 type="button"
                 onClick={limpiar}
-                className="focus-ring inline-flex min-h-[44px] items-center rounded-full border border-[#14251f]/25 px-4 text-sm font-bold text-[#14251f] transition-colors hover:border-[#14251f] hover:bg-[#fffaf0] motion-reduce:transition-none"
+                className="focus-ring inline-flex min-h-[44px] items-center rounded-full border border-[#191712]/25 px-4 text-sm font-bold text-[#191712] transition-colors hover:border-[#191712] hover:bg-[#fcfaf5] motion-reduce:transition-none"
               >
                 Limpiar filtros
               </button>
@@ -758,12 +758,12 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
 
         {/* Escaparate ------------------------------------------------------ */}
         <div className="min-w-0 space-y-7">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#14251f]/15 pb-5">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#191712]/15 pb-5">
             <div className="min-w-0">
-              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#2442b8]">
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#233fb1]">
                 Catálogo vivo
               </p>
-              <h3 className="mt-1.5 font-display text-[2.1rem] font-semibold leading-[1.02] tracking-[-0.03em] text-[#14251f] sm:text-[2.7rem]">
+              <h3 className="mt-1.5 font-display text-[2.1rem] font-semibold leading-[1.02] tracking-[-0.03em] text-[#191712] sm:text-[2.7rem]">
                 {resultado.ocasion
                   ? `${resultado.ocasion.etiqueta} · ${
                       resultado.ocasion.diasRestantes === 0
@@ -776,13 +776,13 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                     }`
                   : `Temporada ${resultado.temporada.etiqueta}`}
               </h3>
-              <p className="mt-2 max-w-[600px] text-sm leading-[1.6] text-[#5c6258]">
+              <p className="mt-2 max-w-[600px] text-sm leading-[1.6] text-[#57534a]">
                 {resultado.ocasion
                   ? "Los productos de la ocasión se acomodan primero; el resto sigue disponible."
                   : "Sin campaña activa, el orden rota por temporada y categoría."}
               </p>
             </div>
-            <span className="shrink-0 -rotate-2 rounded-[4px] border-2 border-[#14251f] px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#14251f]">
+            <span className="shrink-0 -rotate-2 rounded-[4px] border-2 border-[#191712] px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#191712]">
               Ordenado solo
             </span>
           </div>
@@ -793,9 +793,9 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
           promoDescuento &&
           promoCuenta &&
           !promoCuenta.vencida ? (
-            <div className="rounded-[22px] border-2 border-[#14251f] bg-[#d8f36a] p-4 text-[#14251f] sm:p-5">
+            <div className="rounded-[22px] border-2 border-[#191712] bg-[#d8f36a] p-4 text-[#191712] sm:p-5">
               <div className="grid gap-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
-                <div className="relative aspect-[16/10] overflow-hidden rounded-[16px] border border-[#14251f]/20 bg-[#fffaf0] sm:aspect-[4/5]">
+                <div className="relative aspect-[16/10] overflow-hidden rounded-[16px] border border-[#191712]/20 bg-[#fcfaf5] sm:aspect-[4/5]">
                   <ImagenConRespaldo
                     src={promoProducto.imagen_url ?? ""}
                     alt={promoProducto.nombre}
@@ -806,7 +806,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                   <FotoDemo />
                 </div>
                 <div className="min-w-0">
-                  <p className="inline-flex items-center gap-1.5 text-[0.66rem] font-bold uppercase tracking-[0.15em] text-[#14251f]">
+                  <p className="inline-flex items-center gap-1.5 text-[0.66rem] font-bold uppercase tracking-[0.15em] text-[#191712]">
                     <Flame aria-hidden="true" className="h-3.5 w-3.5" />
                     Oferta relámpago
                   </p>
@@ -823,7 +823,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                     <span className="text-sm text-[#3b4d2a] line-through">
                       {formatMoney(promoDescuento.normal)}
                     </span>
-                    <span className="rounded-full bg-[#14251f] px-2 py-0.5 text-[0.68rem] font-bold text-[#d8f36a]">
+                    <span className="rounded-full bg-[#191712] px-2 py-0.5 text-[0.68rem] font-bold text-[#d8f36a]">
                       -{promoDescuento.porcentaje}%
                     </span>
                   </p>
@@ -834,7 +834,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                   <button
                     type="button"
                     onClick={() => agregar(promoAplicada)}
-                    className="focus-ring mt-3 flex min-h-[44px] w-fit items-center justify-center gap-1.5 rounded-full bg-[#14251f] px-4 py-2.5 text-sm font-bold text-[#fffaf0] transition-colors hover:bg-[#1f3b31] motion-reduce:transition-none"
+                    className="focus-ring mt-3 flex min-h-[44px] w-fit items-center justify-center gap-1.5 rounded-full bg-[#191712] px-4 py-2.5 text-sm font-bold text-[#fcfaf5] transition-colors hover:bg-[#0f1e2e] motion-reduce:transition-none"
                   >
                     <Plus aria-hidden="true" className="h-4 w-4" />
                     Agregar a la consulta
@@ -855,11 +855,11 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
           {resultado.destacados.length > 0 ? (
             <div>
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="font-display text-[1.65rem] font-semibold leading-none tracking-[-0.02em] text-[#14251f]">
+                <h3 className="font-display text-[1.65rem] font-semibold leading-none tracking-[-0.02em] text-[#191712]">
                   Destacados para{" "}
                   {resultado.ocasion?.etiqueta ?? "la temporada"}
                 </h3>
-                <p className="text-sm text-[#5c6258]">Se ordenan solos</p>
+                <p className="text-sm text-[#57534a]">Se ordenan solos</p>
               </div>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 {resultado.destacados.map((producto) => (
@@ -879,27 +879,27 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
           <div>
             <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
               <div>
-                <h3 className="font-display text-[1.65rem] font-semibold leading-none tracking-[-0.02em] text-[#14251f]">
+                <h3 className="font-display text-[1.65rem] font-semibold leading-none tracking-[-0.02em] text-[#191712]">
                   {filtrando ? "Resultados" : "Todo el catálogo"}
                 </h3>
-                <p className="mt-1.5 text-sm text-[#5c6258]">
+                <p className="mt-1.5 text-sm text-[#57534a]">
                   {resultado.visibles.length} de {resultado.total} productos
                 </p>
               </div>
             </div>
 
             {resultado.visibles.length === 0 ? (
-              <div className="rounded-[20px] border border-dashed border-[#14251f]/25 px-4 py-10 text-center">
-                <p className="font-display text-[1.45rem] font-semibold text-[#14251f]">
+              <div className="rounded-[20px] border border-dashed border-[#191712]/25 px-4 py-10 text-center">
+                <p className="font-display text-[1.45rem] font-semibold text-[#191712]">
                   No encontramos productos con ese filtro.
                 </p>
-                <p className="mt-1 text-sm text-[#5c6258]">
+                <p className="mt-1 text-sm text-[#57534a]">
                   Probá con otra ocasión o mirá el catálogo completo.
                 </p>
                 <button
                   type="button"
                   onClick={limpiar}
-                  className="focus-ring mt-3 inline-flex min-h-[44px] items-center rounded-full border border-[#14251f]/25 px-4 text-sm font-bold text-[#14251f] hover:border-[#14251f] hover:bg-[#f4efe4]"
+                  className="focus-ring mt-3 inline-flex min-h-[44px] items-center rounded-full border border-[#191712]/25 px-4 text-sm font-bold text-[#191712] hover:border-[#191712] hover:bg-[#f4f1e9]"
                 >
                   Limpiar filtros
                 </button>
@@ -924,14 +924,14 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
       {/* Barra de consulta ------------------------------------------------ */}
       {items.length > 0 ? (
         <div className="sticky bottom-3 z-20">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border-2 border-[#14251f] bg-[#14251f] p-3 pr-4 text-[#fffaf0] shadow-[6px_6px_0_#2d4fe3]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border-2 border-[#191712] bg-[#191712] p-3 pr-4 text-[#fcfaf5] shadow-[6px_6px_0_#2d4fe3]">
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-sm font-semibold">
                 <ShoppingBag aria-hidden="true" className="h-4 w-4" />
                 Tu consulta · {resumen.items}{" "}
                 {resumen.items === 1 ? "producto" : "productos"}
               </p>
-              <p className="text-sm text-[#bfcfc3]">
+              <p className="text-sm text-[#d5d2cb]">
                 {resumen.unidades}{" "}
                 {resumen.unidades === 1 ? "unidad" : "unidades"} ·{" "}
                 {formatMoney(resumen.total)}
@@ -940,7 +940,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
             <button
               type="button"
               onClick={abrirConsulta}
-              className="focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#d8f36a] px-4 py-2 text-sm font-bold text-[#14251f] transition-colors hover:bg-[#e6fa8b] motion-reduce:transition-none"
+              className="focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#d8f36a] px-4 py-2 text-sm font-bold text-[#191712] transition-colors hover:bg-[#e6fa8b] motion-reduce:transition-none"
             >
               Ver consulta
               <ArrowRight aria-hidden="true" className="h-4 w-4" />

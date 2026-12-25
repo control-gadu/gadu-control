@@ -34,8 +34,8 @@ const toneStyles: Record<
 > = {
   success: {
     icon: Check,
-    iconClass: "text-accent",
-    borderClass: "border-accent/30",
+    iconClass: "text-success",
+    borderClass: "border-success/30",
   },
   error: {
     icon: CircleAlert,

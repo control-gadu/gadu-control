@@ -37,6 +37,14 @@ const config: Config = {
           ink: v("accent-ink"),
           soft: v("accent-soft"),
         },
+        brand: {
+          DEFAULT: v("brand"),
+          ink: v("brand-ink"),
+          soft: v("brand-soft"),
+        },
+        night: v("night"),
+        lime: v("lime"),
+        warning: v("warning"),
         amber: {
           DEFAULT: v("amber"),
           soft: v("amber-soft"),

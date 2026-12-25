@@ -237,8 +237,8 @@ const CLASICAS_CONSERVAR: Record<
       ink3: "#857F72",
       line: "#DDD6C7",
       lineStrong: "#C7BEA9",
-      accent: "#0C5C46",
-      accentInk: "#08402F",
+      accent: "#2D4FE3",
+      accentInk: "#2442B8",
     },
     noche: {
       paper: "#12110D",
@@ -249,8 +249,8 @@ const CLASICAS_CONSERVAR: Record<
       ink3: "#8A8475",
       line: "#2C2A21",
       lineStrong: "#3B382C",
-      accent: "#6FC3A0",
-      accentInk: "#A8E0C6",
+      accent: "#8FA6FF",
+      accentInk: "#B8C8FF",
     },
   },
   noir: {
@@ -362,12 +362,12 @@ const CLASICAS_CONSERVAR: Record<
 export const PALETAS: readonly SemillaPaleta[] = [
   {
     id: "libreta",
-    label: "Libreta",
-    descripcion: "Papel cálido, verde tinta y serif",
+    label: "Azul Libreta",
+    descripcion: "Papel cálido, azul cobalto y serif",
     familia: "clasica",
     primary: "#191712",
-    accent: "#0C5C46",
-    secondary: "#5C7F70",
+    accent: "#2D4FE3",
+    secondary: "#5C708A",
     background: "#F4F1E9",
     conservar: CLASICAS_CONSERVAR.libreta,
   },

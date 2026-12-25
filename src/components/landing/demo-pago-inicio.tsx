@@ -47,8 +47,8 @@ export function DemoPagoInicio({ demoHref }: { demoHref: string }) {
     >
       <div className="mx-auto grid w-[min(1200px,calc(100%-30px))] items-center gap-10 sm:w-[min(1200px,calc(100%-48px))] lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
         <div>
-          <p className="inline-flex items-center gap-2.5 font-sans text-[0.72rem] font-bold uppercase tracking-[0.18em] text-[#0c5c46]">
-            <span aria-hidden="true" className="h-px w-5 bg-[#0c5c46]" />
+          <p className="inline-flex items-center gap-2.5 font-sans text-[0.72rem] font-bold uppercase tracking-[0.18em] text-[#2d4fe3]">
+            <span aria-hidden="true" className="h-px w-5 bg-[#2d4fe3]" />
             Probalo ahora
           </p>
           <h2
@@ -56,7 +56,7 @@ export function DemoPagoInicio({ demoHref }: { demoHref: string }) {
             className="mt-4 max-w-[580px] font-display text-[2.7rem] font-semibold leading-[0.95] tracking-[-0.045em] text-[#191712] sm:text-[3.5rem] lg:text-[4.1rem]"
           >
             Elegí cómo paga.{" "}
-            <span className="text-[#0c5c46]">
+            <span className="text-[#2d4fe3]">
               Mirá qué le llega a tu WhatsApp.
             </span>
           </h2>
@@ -66,7 +66,7 @@ export function DemoPagoInicio({ demoHref }: { demoHref: string }) {
           </p>
           <Link
             href={demoHref}
-            className="focus-ring mt-6 inline-flex min-h-[48px] items-center gap-2 rounded-[10px] border border-[#c7bea9] px-5 py-2.5 text-sm font-bold text-[#191712] transition-colors hover:border-[#0c5c46] hover:bg-[#fcfaf5] hover:text-[#08402f] motion-reduce:transition-none"
+            className="focus-ring mt-6 inline-flex min-h-[48px] items-center gap-2 rounded-[10px] border border-[#bfbdb5] px-5 py-2.5 text-sm font-bold text-[#191712] transition-colors hover:border-[#2d4fe3] hover:bg-[#fcfaf5] hover:text-[#233fb1] motion-reduce:transition-none"
           >
             Ver la demo completa{" "}
             <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
@@ -74,7 +74,7 @@ export function DemoPagoInicio({ demoHref }: { demoHref: string }) {
         </div>
 
         <div className="relative">
-          <div className="relative mx-auto max-w-[540px] rounded-[20px] border border-[#ddd6c7] bg-[#fcfaf5] p-5 shadow-[0_24px_50px_-34px_rgba(25,23,18,0.45)] sm:p-6">
+          <div className="relative mx-auto max-w-[540px] rounded-[20px] border border-[#d5d2cb] bg-[#fcfaf5] p-5 shadow-[0_24px_50px_-34px_rgba(25,23,18,0.45)] sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 <div className="relative h-[104px] w-[84px] shrink-0 overflow-hidden rounded-[12px] bg-[#f4f1e9]">
@@ -102,7 +102,7 @@ export function DemoPagoInicio({ demoHref }: { demoHref: string }) {
                   </p>
                 </div>
               </div>
-              <span className="rounded-full border border-[#ddd6c7] px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.12em] text-[#57534a]">
+              <span className="rounded-full border border-[#d5d2cb] px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.12em] text-[#57534a]">
                 Catálogo
               </span>
             </div>
@@ -118,7 +118,7 @@ export function DemoPagoInicio({ demoHref }: { demoHref: string }) {
                 onClick={() => cambiarModo("contado")}
                 className={`focus-ring min-h-[44px] flex-1 rounded-full px-3 text-sm font-bold transition-colors motion-reduce:transition-none ${
                   esContado
-                    ? "bg-[#0c5c46] text-[#fcfaf5]"
+                    ? "bg-[#2d4fe3] text-[#fcfaf5]"
                     : "text-[#57534a] hover:text-[#191712]"
                 }`}
               >
@@ -131,7 +131,7 @@ export function DemoPagoInicio({ demoHref }: { demoHref: string }) {
                 onClick={() => cambiarModo("cuotas")}
                 className={`focus-ring min-h-[44px] flex-1 rounded-full px-3 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none ${
                   !esContado
-                    ? "bg-[#0c5c46] text-[#fcfaf5]"
+                    ? "bg-[#2d4fe3] text-[#fcfaf5]"
                     : "text-[#57534a] hover:text-[#191712]"
                 }`}
               >
@@ -160,7 +160,7 @@ export function DemoPagoInicio({ demoHref }: { demoHref: string }) {
             <button
               type="button"
               onClick={() => setMostrarMensaje(true)}
-              className="focus-ring mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#0c5c46] px-5 py-3 text-sm font-bold text-[#fcfaf5] transition-colors hover:bg-[#08402f] motion-reduce:transition-none"
+              className="focus-ring mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#2d4fe3] px-5 py-3 text-sm font-bold text-[#fcfaf5] transition-colors hover:bg-[#233fb1] motion-reduce:transition-none"
             >
               Ver ejemplo de consulta{" "}
               <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
@@ -168,8 +168,8 @@ export function DemoPagoInicio({ demoHref }: { demoHref: string }) {
 
             <div aria-live="polite">
               {mostrarMensaje ? (
-                <div className="mt-4 rounded-[10px] rounded-tl-none border border-[#0c5c46]/15 bg-[#e4eee7] px-4 py-3 text-sm text-[#08402f]">
-                  <span className="block text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#08402f]">
+                <div className="mt-4 rounded-[10px] rounded-tl-none border border-[#2d4fe3]/15 bg-[#e7e9f3] px-4 py-3 text-sm text-[#233fb1]">
+                  <span className="block text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#233fb1]">
                     Así llega a tu WhatsApp
                   </span>
                   <span className="mt-1 block">“{mensaje}”</span>

@@ -49,13 +49,13 @@ export function InicioAcceso({
       <>
         <Link
           href={suscripcionHref}
-          className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-[#57534a] hover:text-[#08402f] sm:inline-flex"
+          className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-[#57534a] hover:text-[#233fb1] sm:inline-flex"
         >
           Mi suscripción
         </Link>
         <Link
           href="/"
-          className="focus-ring inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#0c5c46] px-3 py-2 text-[12px] font-bold text-[#fcfaf5] shadow-[0_3px_0_#08402f] transition hover:-translate-y-0.5 hover:bg-[#08402f] motion-reduce:transition-none sm:px-4 sm:text-sm"
+          className="focus-ring inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#2d4fe3] px-3 py-2 text-[12px] font-bold text-[#fcfaf5] shadow-[0_3px_0_#233fb1] transition hover:-translate-y-0.5 hover:bg-[#233fb1] motion-reduce:transition-none sm:px-4 sm:text-sm"
         >
           <LayoutDashboard aria-hidden="true" className="h-4 w-4" />
           Volver al panel
@@ -68,14 +68,14 @@ export function InicioAcceso({
     <>
       <Link
         href={loginHref}
-        className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-[#57534a] hover:text-[#08402f] sm:inline-flex"
+        className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-[#57534a] hover:text-[#233fb1] sm:inline-flex"
       >
         Iniciar sesión
       </Link>
       <Link
         href={registroHref}
         aria-label="Crear cuenta"
-        className="focus-ring hidden min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#0c5c46] px-3 py-2 text-[12px] font-bold text-[#fcfaf5] shadow-[0_3px_0_#08402f] transition hover:-translate-y-0.5 hover:bg-[#08402f] motion-reduce:transition-none sm:inline-flex sm:px-4 sm:text-sm"
+        className="focus-ring hidden min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#2d4fe3] px-3 py-2 text-[12px] font-bold text-[#fcfaf5] shadow-[0_3px_0_#233fb1] transition hover:-translate-y-0.5 hover:bg-[#233fb1] motion-reduce:transition-none sm:inline-flex sm:px-4 sm:text-sm"
       >
         Empezar gratis <span aria-hidden="true">↗</span>
       </Link>

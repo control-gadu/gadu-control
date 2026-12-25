@@ -38,7 +38,7 @@ const buttonVariants = cva(
         danger:
           "border-transparent bg-danger text-surface hover:bg-danger/90 active:bg-danger/90",
         success:
-          "border-accent/40 bg-accent-soft text-accent hover:border-accent/60 hover:bg-accent-soft/80",
+          "border-success/40 bg-success-soft text-success hover:border-success/60 hover:bg-success-soft/80",
       },
     },
     defaultVariants: {

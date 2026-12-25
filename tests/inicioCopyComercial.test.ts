@@ -91,11 +91,11 @@ test("la web base sigue plegada; la carga de catálogo conserva modal y CTA", ()
   assert.equal((inicio.match(/pregunta:\s*(?:"|\n)/g) ?? []).length, 16);
 });
 
-test("el cierre es verde tinta, con CTA a registro y sin CTA de demo", () => {
+test("el cierre es azul de marca, con CTA a registro y sin CTA de demo", () => {
   const ini = inicio.indexOf('id="cierre"');
   const fin = inicio.indexOf("</section>", ini);
   const cierre = inicio.slice(ini, fin);
-  assert.match(cierre, /bg-\[#08402f\]/);
+  assert.match(cierre, /bg-\[#233fb1\]/);
   assert.doesNotMatch(cierre, /bg-\[#edf4e9\]/);
   assert.match(cierre, /Crear mi cuenta gratis/);
   assert.match(cierre, /<Boton href=\{registroHref\} tono="claro"/);
