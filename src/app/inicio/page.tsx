@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import {
@@ -17,7 +18,7 @@ import { MenuMovilInicio } from "@/components/landing/menu-movil-inicio";
 import { SolicitudCatalogoModal } from "@/components/landing/solicitud-catalogo-modal";
 import { destinoDeIngreso } from "@/lib/authRoutes";
 import { cargarContadorPro } from "@/lib/contadorProServidor";
-import { DEMO_CAJA, DEMO_PRODUCTOS, DEMO_VENTAS } from "@/lib/demoData";
+import { DEMO_CAJA } from "@/lib/demoData";
 import { displayFont, sansFont } from "@/lib/fonts";
 import { formatMoney } from "@/lib/format";
 import { crearFaqJsonLd, serializarJsonLd } from "@/lib/inicioJsonLd";
@@ -166,6 +167,36 @@ const ICONO_FUNCION = {
   stock: PackageCheck,
 } as const;
 
+const PANTALLAS = [
+  {
+    id: "catalogo",
+    numero: "01",
+    titulo: "Catálogo vivo",
+    detalle:
+      "Productos, ofertas y temporada con la foto y el precio a la vista. Tu cliente elige y te llega la consulta.",
+    src: "/inicio/capturas/demo-catalogo-390x520.png",
+    alt: "Pantalla real del catálogo vivo de la demo: productos, ofertas y temporada.",
+  },
+  {
+    id: "ventas",
+    numero: "02",
+    titulo: "Ventas del día",
+    detalle:
+      "Cada venta con su total y estado, del día y del historial. Sabés qué se vendió y qué falta cobrar.",
+    src: "/inicio/capturas/demo-ventas-390x520.png",
+    alt: "Pantalla real de ventas de la demo: ventas del día, operaciones y estados de pago.",
+  },
+  {
+    id: "caja",
+    numero: "03",
+    titulo: "Cierre de caja",
+    detalle:
+      "Saldo del día, efectivo, transferencias y diferencia. El cierre deja de ser una cuenta mental.",
+    src: "/inicio/capturas/demo-caja-390x520.png",
+    alt: "Pantalla real de caja de la demo: saldo del día, efectivo, transferencias y diferencia.",
+  },
+] as const;
+
 function Etiqueta({
   children,
   claro = false,
@@ -176,11 +207,17 @@ function Etiqueta({
   return (
     <p
       className={cn(
-        "inline-flex items-center gap-2.5 font-sans text-[0.72rem] font-bold uppercase tracking-[0.18em]",
-        claro ? "text-[#ffb49e]" : "text-[#9b3a24]",
+        "inline-flex items-center gap-2.5 font-sans text-[0.72rem] font-bold uppercase tracking-[0.16em]",
+        claro ? "text-[#e4eee7]" : "text-[#0c5c46]",
       )}
     >
-      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#ff5a36]" />
+      <span
+        aria-hidden="true"
+        className={cn(
+          "h-px w-5 shrink-0",
+          claro ? "bg-[#f6e9ce]" : "bg-[#0c5c46]",
+        )}
+      />
       {children}
     </p>
   );
@@ -189,28 +226,31 @@ function Etiqueta({
 function Boton({
   href,
   children,
-  tono = "tinta",
+  tono = "principal",
   className,
 }: {
   href: string;
   children: ReactNode;
-  tono?: "tinta" | "coral" | "lima" | "contorno";
+  tono?: "principal" | "oscuro" | "claro" | "ambar" | "contorno";
   className?: string;
 }) {
   const estilos = {
-    tinta:
-      "bg-[#14251f] text-[#fffaf0] shadow-[0_4px_0_#b9ad99] hover:bg-[#1f3b31]",
-    coral:
-      "bg-[#ff5a36] text-[#14251f] shadow-[0_4px_0_#a6331c] hover:bg-[#ff704f]",
-    lima: "bg-[#d8f36a] text-[#14251f] shadow-[0_4px_0_#91a83a] hover:bg-[#e6fa8b]",
+    principal:
+      "bg-[#0c5c46] text-[#fcfaf5] shadow-[0_3px_0_#08402f] hover:bg-[#08402f]",
+    oscuro:
+      "bg-[#191712] text-[#fcfaf5] shadow-[0_3px_0_#08402f] hover:bg-[#08402f]",
+    claro:
+      "bg-[#fcfaf5] text-[#08402f] shadow-[0_3px_0_#c7bea9] hover:bg-[#f4f1e9]",
+    ambar:
+      "border border-[#9a5b06]/20 bg-[#f6e9ce] text-[#191712] hover:bg-[#f2e1bb]",
     contorno:
-      "border border-[#14251f]/25 text-[#14251f] hover:border-[#14251f] hover:bg-[#fffaf0]",
+      "border border-[#c7bea9] bg-transparent text-[#191712] hover:border-[#0c5c46] hover:bg-[#fcfaf5] hover:text-[#08402f]",
   }[tono];
   return (
     <Link
       href={href}
       className={cn(
-        "focus-ring inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-bold transition duration-200 hover:-translate-y-0.5 motion-reduce:transition-none",
+        "focus-ring inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] px-5 py-3 text-sm font-bold transition duration-200 hover:-translate-y-0.5 active:translate-y-0 active:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-y-0",
         estilos,
         className,
       )}
@@ -367,7 +407,6 @@ export default async function InicioPage({
     cargarContadorPro(),
   ]);
   const planes = combinarPlanes(planesNube);
-  const planFreemium = planes.find((plan) => plan.id === "freemium");
   const planPro = planes.find((plan) => plan.id === "pro");
   const precioPro = planPro ? precioMensualPro(contador, planPro) : null;
   const precioProTexto = planPro
@@ -375,22 +414,13 @@ export default async function InicioPage({
     : null;
   const preguntas = preguntasComerciales(planes);
   const faqJsonLd = serializarJsonLd(crearFaqJsonLd(preguntas));
-  const productosGratis = planFreemium?.limiteProductos;
-  const productoEjemplo = DEMO_PRODUCTOS.find(
-    (producto) => producto.slug === "cartera-roja-cuero",
-  );
-  const cantidadCuotasEjemplo = productoEjemplo?.cantidadCuotas ?? 0;
-  const valorCuotaEjemplo =
-    productoEjemplo?.precioCuotas && cantidadCuotasEjemplo > 0
-      ? Math.round(productoEjemplo.precioCuotas / cantidadCuotasEjemplo)
-      : null;
 
   return (
     <div
       className={cn(
         displayFont.variable,
         sansFont.variable,
-        "min-h-dvh overflow-x-clip bg-[#f4efe4] font-sans text-[16px] leading-[1.6] text-[#14251f]",
+        "min-h-dvh overflow-x-clip bg-[#f4f1e9] font-sans text-[16px] leading-[1.6] text-[#191712]",
       )}
     >
       <script
@@ -398,7 +428,7 @@ export default async function InicioPage({
         dangerouslySetInnerHTML={{ __html: faqJsonLd }}
       />
 
-      <header className="sticky top-0 z-40 border-b border-[#d8cebb] bg-[#f4efe4]/95 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[#ddd6c7] bg-[#f4f1e9]/95 backdrop-blur-md">
         <div className="mx-auto flex h-[66px] w-[min(1200px,calc(100%-30px))] items-center justify-between gap-2 sm:w-[min(1200px,calc(100%-48px))] lg:h-[78px] lg:gap-4">
           <Link
             href="#inicio"
@@ -406,9 +436,9 @@ export default async function InicioPage({
             aria-label="GADU Control, ir al inicio"
           >
             <LogoGadu alt="" className="h-9 w-auto shrink-0" />
-            <span className="whitespace-nowrap font-display text-[1.22rem] font-semibold leading-none tracking-[-0.02em] text-[#14251f]">
+            <span className="whitespace-nowrap font-display text-[1.22rem] font-semibold leading-none tracking-[-0.02em] text-[#191712]">
               GADU{" "}
-              <span className="font-sans text-[0.9rem] font-medium tracking-normal text-[#6c6c5f]">
+              <span className="font-sans text-[0.9rem] font-medium tracking-normal text-[#57534a]">
                 Control
               </span>
             </span>
@@ -420,25 +450,31 @@ export default async function InicioPage({
           >
             <a
               href="#como-funciona"
-              className="text-[0.9rem] font-semibold text-[#3f5147] transition-colors hover:text-[#14251f]"
+              className="text-[0.9rem] font-semibold text-[#57534a] transition-colors hover:text-[#191712]"
             >
               Cómo funciona
             </a>
             <a
               href="#funciones"
-              className="text-[0.9rem] font-semibold text-[#3f5147] transition-colors hover:text-[#14251f]"
+              className="text-[0.9rem] font-semibold text-[#57534a] transition-colors hover:text-[#191712]"
             >
               Funciones
             </a>
             <a
+              href="#pantallas"
+              className="text-[0.9rem] font-semibold text-[#57534a] transition-colors hover:text-[#191712]"
+            >
+              Pantallas
+            </a>
+            <a
               href="#precios"
-              className="text-[0.9rem] font-semibold text-[#3f5147] transition-colors hover:text-[#14251f]"
+              className="text-[0.9rem] font-semibold text-[#57534a] transition-colors hover:text-[#191712]"
             >
               Precios
             </a>
             <a
               href="#preguntas"
-              className="text-[0.9rem] font-semibold text-[#3f5147] transition-colors hover:text-[#14251f]"
+              className="text-[0.9rem] font-semibold text-[#57534a] transition-colors hover:text-[#191712]"
             >
               Preguntas
             </a>
@@ -458,7 +494,7 @@ export default async function InicioPage({
       {etiquetaOrigen(origen) ? (
         <p
           role="status"
-          className="border-b border-[#14251f] bg-[#ff5a36] px-4 py-2 text-center text-sm font-semibold text-[#14251f]"
+          className="border-b border-[#191712] bg-[#e4eee7] px-4 py-2 text-center text-sm font-semibold text-[#191712]"
         >
           {etiquetaOrigen(origen)}
           {origen === "turnos" && MARCA.turnosUrl ? (
@@ -476,38 +512,82 @@ export default async function InicioPage({
       ) : null}
 
       <main id="inicio">
-        <section className="relative overflow-hidden bg-[#f4efe4] pt-10 sm:pt-14 lg:pt-[82px]">
-          <div className="relative mx-auto grid w-[min(1200px,calc(100%-30px))] gap-12 pb-20 sm:w-[min(1200px,calc(100%-48px))] sm:pb-24 lg:grid-cols-[1.04fr_0.96fr] lg:items-center lg:gap-10 lg:pb-[100px]">
-            <div className="relative z-10">
+        <section className="relative overflow-hidden bg-[#f4f1e9] pt-6 sm:pt-14 lg:pt-[82px]">
+          <div className="relative mx-auto grid w-[min(1200px,calc(100%-30px))] gap-8 pb-14 sm:w-[min(1200px,calc(100%-48px))] sm:gap-12 sm:pb-24 lg:grid-cols-[1.04fr_0.96fr] lg:items-start lg:gap-10 lg:pb-[100px]">
+            <div className="relative z-10 lg:col-start-1 lg:row-start-1">
               <Etiqueta>Para vender por WhatsApp, mostrador y con revendedoras</Etiqueta>
               <h1
                 id="hero-titulo"
-                className="mt-5 max-w-[720px] font-display text-[2.8rem] font-semibold leading-[0.92] tracking-[-0.055em] text-[#14251f] sm:text-[4rem] lg:text-[4.35rem] xl:text-[5.3rem]"
+                className="mt-4 max-w-[720px] font-display text-[2.65rem] font-semibold leading-[0.92] tracking-[-0.055em] text-[#191712] sm:text-[4rem] lg:text-[4.35rem] xl:text-[5.3rem]"
               >
                 Vendé más.{" "}
-                <span className="block text-[#d94726]">Perseguí menos.</span>
+                <span className="block text-[#0c5c46]">Perseguí menos.</span>
               </h1>
-              <p className="mt-6 max-w-[590px] text-[1.08rem] leading-[1.65] text-[#4f594f] sm:text-[1.2rem]">
+              <p className="mt-4 max-w-[590px] text-[1.04rem] leading-[1.65] text-[#57534a] sm:mt-6 sm:text-[1.2rem]">
                 GADU Control junta catálogo, cuotas, stock y caja en una sola
                 libreta digital. Dejá de buscar entre cuadernos y chats: sabé
                 qué vendiste, quién debe y cuánto te queda.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-                <Boton href={registroHref} tono="tinta">
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 sm:mt-8">
+                <Boton href={registroHref} tono="principal">
                   Crear mi cuenta gratis{" "}
                   <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
                 </Boton>
                 <Link
                   href={demoHref}
-                  className="focus-ring inline-flex min-h-[52px] items-center gap-2 rounded-full px-2 text-sm font-bold text-[#14251f] underline decoration-[#ff5a36] decoration-2 underline-offset-[6px] transition-colors hover:text-[#9b3a24]"
+                  className="focus-ring inline-flex min-h-[48px] items-center gap-2 rounded-md px-2 text-sm font-bold text-[#191712] underline decoration-[#0c5c46] decoration-2 underline-offset-[6px] transition-colors hover:text-[#08402f]"
                 >
                   Ver la demo por dentro{" "}
                   <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
                 </Link>
               </div>
 
-              <ul className="mt-7 flex max-w-[560px] flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-[#3f5147]">
+            </div>
+
+            <div
+              role="group"
+              aria-label="Captura real del cierre de caja de la demo"
+              className="relative mx-auto w-full max-w-[560px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center"
+            >
+              <div className="relative overflow-hidden rounded-[28px] border border-[#0c5c46]/20 bg-[#08402f] px-5 pb-5 pt-5 sm:px-8 sm:pb-7 sm:pt-7">
+                <div className="flex items-center justify-between gap-4">
+                  <p className="text-[0.66rem] font-bold uppercase tracking-[0.16em] text-[#e4eee7]">
+                    Vista real de la demo
+                  </p>
+                  <span className="shrink-0 rounded-[4px] border border-[#f6e9ce]/25 bg-[#f6e9ce]/10 px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-[0.12em] text-[#f6e9ce]">
+                    Datos de ejemplo
+                  </span>
+                </div>
+                <p className="mt-1 font-display text-[1.2rem] leading-tight text-[#f4f1e9]">
+                  Tu día, en orden.
+                </p>
+
+                <div className="mt-5 flex justify-center">
+                  <div className="relative w-[252px] overflow-hidden rounded-[27px] border-[6px] border-[#191712] bg-[#191712] shadow-[0_26px_48px_-24px_rgba(0,0,0,0.8)] sm:w-[290px]">
+                    <Image
+                      src="/inicio/capturas/demo-caja-390x520.png"
+                      alt="Cierre de caja de la demo: saldo de $213.300, efectivo, transferencias y diferencia."
+                      width={390}
+                      height={520}
+                      priority
+                      sizes="(min-width: 1024px) 290px, 252px"
+                      className="h-auto w-full"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-5 flex items-center justify-between gap-4 border-t border-[#e4eee7]/15 pt-4 text-sm text-[#e4eee7]">
+                  <span className="font-semibold">Saldo del día</span>
+                  <span className="font-display text-[1.55rem] font-semibold leading-none tabular-nums text-[#fcfaf5]">
+                    {formatMoney(DEMO_CAJA.saldo)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-start-1 lg:row-start-2">
+              <ul className="flex max-w-[560px] flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-[#57534a]">
                 {[
                   "Gratis para empezar",
                   "0% comisión por venta",
@@ -517,166 +597,48 @@ export default async function InicioPage({
                   <li key={beneficio} className="inline-flex items-center gap-1.5">
                     <Check
                       aria-hidden="true"
-                      className="h-4 w-4 shrink-0 text-[#2f6b4f]"
+                      className="h-4 w-4 shrink-0 text-[#0c5c46]"
                     />
                     {beneficio}
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 text-xs font-medium text-[#6c6c5f]">
+              <p className="mt-3 text-xs font-medium text-[#57534a] sm:mt-4">
                 No reemplaza WhatsApp: lo ordena.
               </p>
-            </div>
-
-            <div
-              role="group"
-              aria-label="Ejemplo de cierre de caja con datos de demo"
-              className="relative mx-auto w-full max-w-[560px] pb-9"
-            >
-              <div
-                aria-hidden="true"
-                className="absolute right-0 top-2 h-[310px] w-[310px] rounded-full bg-[#ff5a36] sm:h-[370px] sm:w-[370px] lg:right-2 lg:h-[410px] lg:w-[410px]"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute left-0 top-0 h-20 w-20 rounded-full border-2 border-[#14251f]/20 sm:left-4"
-              />
-
-              <div className="relative mx-auto w-[min(440px,88%)] rotate-[1.2deg] border-2 border-[#14251f] bg-[#fffdf7] px-5 pb-32 pt-5 shadow-[10px_10px_0_#14251f] sm:px-7 sm:pb-32 sm:pt-7">
-                <div className="flex items-start justify-between gap-3">
-                  <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#6c6c5f]">
-                    Cierre de caja
-                  </p>
-                  <span className="shrink-0 rounded-full bg-[#14251f] px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-[0.12em] text-[#f4efe4]">
-                    Datos de ejemplo
-                  </span>
-                </div>
-                <p className="mt-4 text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-[#9b3a24]">
-                  {DEMO_CAJA.cierre}
-                </p>
-                <p className="mt-1 font-display text-[2.2rem] font-semibold leading-none tracking-[-0.04em]">
-                  Tu día, en orden.
-                </p>
-
-                <div className="mt-5 border-t border-dashed border-[#14251f]/25 pt-4">
-                  <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-[#6c6c5f]">
-                    Saldo del día
-                  </p>
-                  <p className="mt-1 font-display text-[clamp(2.7rem,8vw,4rem)] font-semibold leading-none tracking-[-0.05em] tabular-nums">
-                    {formatMoney(DEMO_CAJA.saldo)}
-                  </p>
-                </div>
-
-                <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-3">
-                  {[
-                    ["Ventas registradas", DEMO_CAJA.ventasDelDia],
-                    ["Efectivo", DEMO_CAJA.efectivo],
-                    ["Transferencias", DEMO_CAJA.transferencias],
-                    ["Gastos", DEMO_CAJA.gastos],
-                  ].map(([etiqueta, monto]) => (
-                    <div key={etiqueta}>
-                      <dt className="text-[0.66rem] font-semibold uppercase tracking-[0.1em] text-[#6c6c5f]">
-                        {etiqueta}
-                      </dt>
-                      <dd className="mt-0.5 font-display text-[1.1rem] font-semibold leading-none tabular-nums">
-                        {formatMoney(monto as number)}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-
-                <div className="mt-5 border-t border-dashed border-[#14251f]/25 pt-3">
-                  <p className="text-[0.66rem] font-bold uppercase tracking-[0.14em] text-[#6c6c5f]">
-                    Último movimiento
-                  </p>
-                  <ul className="mt-1">
-                    {DEMO_VENTAS.slice(0, 1).map((venta) => (
-                      <li
-                        key={venta.id}
-                        className="flex items-baseline justify-between gap-3 border-b border-[#14251f]/10 py-2 text-sm last:border-b-0"
-                      >
-                        <span>{venta.detalle}</span>
-                        <strong className="shrink-0 font-semibold tabular-nums">
-                          {formatMoney(venta.total)}
-                        </strong>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              {productoEjemplo && valorCuotaEjemplo !== null ? (
-                <div className="absolute -bottom-2 left-0 w-[215px] -rotate-[4deg] border-2 border-[#14251f] bg-[#d8f36a] p-4 shadow-[5px_5px_0_#14251f] sm:left-2 sm:w-[230px]">
-                  <p className="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[#14251f]">
-                    Cobro de ejemplo
-                  </p>
-                  <p className="mt-1 font-display text-[1.15rem] font-semibold leading-tight">
-                    {productoEjemplo.nombre}
-                  </p>
-                  <p className="mt-2 flex items-baseline justify-between gap-2 text-sm">
-                    <span>{cantidadCuotasEjemplo} cuotas de</span>
-                    <strong className="shrink-0 font-display text-[1.35rem] font-semibold leading-none tabular-nums">
-                      {formatMoney(valorCuotaEjemplo)}
-                    </strong>
-                  </p>
-                </div>
-              ) : null}
             </div>
           </div>
         </section>
 
-        <div className="border-y border-[#14251f] bg-[#ff5a36] text-[#14251f]">
-          <div className="mx-auto flex w-[min(1200px,calc(100%-30px))] flex-wrap items-center justify-center gap-x-6 gap-y-2 py-3.5 text-[0.8rem] font-bold sm:w-[min(1200px,calc(100%-48px))] sm:gap-x-8 sm:text-sm">
-            <span className="inline-flex items-center gap-1.5">
-              <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
-              {typeof productosGratis === "number"
-                ? `${productosGratis} productos gratis`
-                : "Gratis para empezar"}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
-              0% comisión por venta
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
-              Cobrás directo a tu cliente
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
-              Desde el celular
-            </span>
-          </div>
-        </div>
-
-        <section className="bg-[#f4efe4] py-16 sm:py-20 lg:py-[104px]">
+        <section className="bg-[#f4f1e9] py-16 sm:py-20 lg:py-[104px]">
           <div className="mx-auto grid w-[min(1200px,calc(100%-30px))] gap-10 sm:w-[min(1200px,calc(100%-48px))] lg:grid-cols-[0.78fr_1.22fr] lg:gap-16">
             <div>
               <Etiqueta>El costo de llevar todo en la cabeza</Etiqueta>
               <h2 className="mt-4 max-w-[480px] font-display text-[2.6rem] font-semibold leading-[0.95] tracking-[-0.045em] sm:text-[3.3rem] lg:text-[4.1rem]">
                 Dejá de perseguir.{" "}
-                <span className="text-[#d94726]">Empezá a vender.</span>
+                <span className="text-[#0c5c46]">Empezá a vender.</span>
               </h2>
-              <p className="mt-5 max-w-[430px] text-[1.04rem] leading-[1.65] text-[#5c6258]">
+              <p className="mt-5 max-w-[430px] text-[1.04rem] leading-[1.65] text-[#57534a]">
                 Cuadernos, chats y planillas te comen tiempo. GADU ordena lo
                 que ya vendés para que puedas vender más.
               </p>
             </div>
 
             <div className="lg:pt-1">
-              <div className="grid grid-cols-2 gap-5 border-b border-[#14251f]/20 pb-2 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#6c6c5f] sm:gap-8">
+              <div className="grid grid-cols-2 gap-5 border-b border-[#191712]/20 pb-2 text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#57534a] sm:gap-8">
                 <span>Lo que pasa hoy</span>
                 <span>Lo que pasa con GADU</span>
               </div>
               {ANTES_DESPUES.map((fila) => (
                 <div
                   key={fila.antes}
-                  className="grid gap-2 border-b border-[#14251f]/12 py-4 sm:grid-cols-2 sm:gap-8"
+                  className="grid gap-2 border-b border-[#191712]/12 py-4 sm:grid-cols-2 sm:gap-8"
                 >
-                  <p className="text-sm leading-[1.55] text-[#8a5d50] sm:text-[0.95rem]">
+                  <p className="text-sm leading-[1.55] text-[#57534a] sm:text-[0.95rem]">
                     {fila.antes}
                   </p>
-                  <p className="flex gap-2 text-[1.02rem] font-medium leading-[1.5] text-[#14251f]">
-                    <span aria-hidden="true" className="text-[#d94726]">
+                  <p className="flex gap-2 text-[1.02rem] font-medium leading-[1.5] text-[#191712]">
+                    <span aria-hidden="true" className="text-[#0c5c46]">
                       →
                     </span>
                     <span>{fila.despues}</span>
@@ -689,7 +651,7 @@ export default async function InicioPage({
 
         <section
           id="como-funciona"
-          className="scroll-mt-24 bg-[#14251f] py-16 text-[#f4efe4] sm:py-20 lg:py-[104px]"
+          className="scroll-mt-24 bg-[#08402f] py-16 text-[#f4f1e9] sm:py-20 lg:py-[104px]"
         >
           <div className="mx-auto w-[min(1200px,calc(100%-30px))] sm:w-[min(1200px,calc(100%-48px))]">
             <div className="mb-10 grid gap-5 lg:grid-cols-[0.8fr_1.2fr] lg:items-end lg:gap-16">
@@ -697,10 +659,10 @@ export default async function InicioPage({
                 <Etiqueta claro>El método GADU</Etiqueta>
                 <h2 className="mt-4 font-display text-[2.7rem] font-semibold leading-[0.92] tracking-[-0.045em] sm:text-[3.6rem] lg:text-[4.6rem]">
                   Tu día,
-                  <span className="block text-[#ff8b6d]">paso a paso.</span>
+                  <span className="block text-[#f6e9ce]">paso a paso.</span>
                 </h2>
               </div>
-              <p className="max-w-[490px] text-[1.02rem] leading-[1.65] text-[#bfcfc3] lg:justify-self-end">
+              <p className="max-w-[490px] text-[1.02rem] leading-[1.65] text-[#e4eee7] lg:justify-self-end">
                 Un negocio ordenado no necesita más horas. Necesita que cada
                 cosa tenga su lugar. Estos cinco pasos ya son tu día entero.
               </p>
@@ -711,29 +673,29 @@ export default async function InicioPage({
                 <li
                   key={paso.titulo}
                   className={cn(
-                    "border-t border-[#f4efe4]/25 pt-3",
+                    "border-t border-[#e4eee7]/25 pt-3",
                     indice === PASOS.length - 1 && "col-span-2 sm:col-span-1",
                   )}
                 >
-                  <span className="font-display text-[2.6rem] font-semibold leading-none text-[#ff8b6d]">
+                  <span className="font-display text-[2.6rem] font-semibold leading-none text-[#f6e9ce]">
                     {String(indice + 1).padStart(2, "0")}
                   </span>
                   <h3 className="mt-3 font-display text-[1.5rem] font-semibold leading-none">
                     {paso.titulo}
                   </h3>
-                  <p className="mt-2 text-sm leading-[1.6] text-[#c7d3ca]">
+                  <p className="mt-2 text-sm leading-[1.6] text-[#e4eee7]">
                     {paso.texto}
                   </p>
                 </li>
               ))}
             </ol>
 
-            <div className="mt-10 flex flex-wrap items-center justify-between gap-5 border-t border-[#f4efe4]/20 pt-6">
+            <div className="mt-10 flex flex-wrap items-center justify-between gap-5 border-t border-[#f4f1e9]/20 pt-6">
               <p className="max-w-[540px] font-display text-[1.25rem] font-medium leading-snug">
                 No necesitás cambiar cómo vendés. Solo tener un lugar donde
                 todo tenga sentido.
               </p>
-              <Boton href={registroHref} tono="coral">
+              <Boton href={registroHref} tono="claro">
                 Empezá por el paso uno{" "}
                 <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
               </Boton>
@@ -745,16 +707,16 @@ export default async function InicioPage({
 
         <section
           id="funciones"
-          className="scroll-mt-24 bg-[#f4efe4] py-16 sm:py-20 lg:py-[104px]"
+          className="scroll-mt-24 bg-[#f4f1e9] py-16 sm:py-20 lg:py-[104px]"
         >
           <div className="mx-auto w-[min(1200px,calc(100%-30px))] sm:w-[min(1200px,calc(100%-48px))]">
             <div className="mb-9 max-w-[720px]">
               <Etiqueta>Lo que tenés en un solo lugar</Etiqueta>
               <h2 className="mt-4 font-display text-[2.6rem] font-semibold leading-[0.95] tracking-[-0.045em] sm:text-[3.3rem] lg:text-[4.1rem]">
                 Todo tu negocio.{" "}
-                <span className="text-[#d94726]">Sin perder el hilo.</span>
+                <span className="text-[#0c5c46]">Sin perder el hilo.</span>
               </h2>
-              <p className="mt-4 max-w-[590px] text-[1.04rem] leading-[1.65] text-[#5c6258]">
+              <p className="mt-4 max-w-[590px] text-[1.04rem] leading-[1.65] text-[#57534a]">
                 Vendé, cobrá, compartí el trabajo y controlá la mercadería.
                 Cuatro piezas que ya trabajan juntas.
               </p>
@@ -771,19 +733,19 @@ export default async function InicioPage({
                   <article
                     key={funcion.id}
                     className={cn(
-                      "flex flex-col rounded-[22px] border border-[#d8cebb] bg-[#fffaf0] p-5 sm:p-7",
+                      "flex flex-col rounded-[16px] border border-[#ddd6c7] bg-[#fcfaf5] p-5 sm:p-7",
                       ocupa,
                     )}
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <span className="grid h-10 w-10 place-items-center rounded-full bg-[#14251f] text-[#f4efe4]">
+                      <span className="grid h-10 w-10 place-items-center rounded-[10px] bg-[#e4eee7] text-[#0c5c46]">
                         <Icono
                           aria-hidden="true"
                           className="h-5 w-5"
                           strokeWidth={1.8}
                         />
                       </span>
-                      <span className="text-[0.66rem] font-bold uppercase tracking-[0.18em] text-[#6c6c5f]">
+                      <span className="text-[0.66rem] font-bold uppercase tracking-[0.18em] text-[#57534a]">
                         {funcion.numero} · {funcion.nombre}
                       </span>
                     </div>
@@ -791,12 +753,12 @@ export default async function InicioPage({
                     <h3 className="mt-4 max-w-[440px] font-display text-[1.7rem] font-semibold leading-[1.05] tracking-[-0.025em] sm:text-[2.05rem]">
                       {funcion.titulo}
                     </h3>
-                    <p className="mt-2 max-w-[540px] text-[0.98rem] leading-[1.65] text-[#5c6258]">
+                    <p className="mt-2 max-w-[540px] text-[0.98rem] leading-[1.65] text-[#57534a]">
                       {funcion.texto}
                     </p>
 
                     {funcion.etiquetas.length > 0 ? (
-                      <p className="mt-3 text-[0.7rem] font-bold uppercase tracking-[0.12em] text-[#9b3a24]">
+                      <p className="mt-3 text-[0.7rem] font-bold uppercase tracking-[0.12em] text-[#0c5c46]">
                         {funcion.etiquetas.join(" · ")}
                       </p>
                     ) : null}
@@ -809,13 +771,13 @@ export default async function InicioPage({
                         </div>
                         <div
                           aria-hidden="true"
-                          className="my-2.5 flex h-2 overflow-hidden rounded-full bg-[#e9e2d4]"
+                          className="my-2.5 flex h-2 overflow-hidden rounded-[3px] bg-[#f0ece1]"
                         >
-                          <span className="w-[20%] bg-[#ff5a36]" />
-                          <span className="w-[30%] bg-[#2f6b4f]" />
-                          <span className="w-[50%] bg-[#d8cebb]" />
+                          <span className="w-[20%] bg-[#9a5b06]" />
+                          <span className="w-[30%] bg-[#0c5c46]" />
+                          <span className="w-[50%] bg-[#ddd6c7]" />
                         </div>
-                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#5c6258]">
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#57534a]">
                           <span>Ana: 2 en mano</span>
                           <span>Bea: 3 en mano</span>
                           <span>Depósito: 5</span>
@@ -829,11 +791,75 @@ export default async function InicioPage({
           </div>
         </section>
 
+        <section
+          id="pantallas"
+          aria-labelledby="pantallas-titulo"
+          className="scroll-mt-24 border-y border-[#ddd6c7] bg-[#e4eee7] py-16 sm:py-20 lg:py-[96px]"
+        >
+          <div className="mx-auto w-[min(1200px,calc(100%-30px))] sm:w-[min(1200px,calc(100%-48px))]">
+            <div className="grid gap-5 lg:grid-cols-[0.92fr_1.08fr] lg:items-end lg:gap-16">
+              <div>
+                <Etiqueta>Pantallas reales, no maquetas</Etiqueta>
+                <h2
+                  id="pantallas-titulo"
+                  className="mt-4 max-w-[560px] font-display text-[2.6rem] font-semibold leading-[0.95] tracking-[-0.045em] text-[#191712] sm:text-[3.3rem] lg:text-[4rem]"
+                >
+                  Así se ve{" "}
+                  <span className="text-[#0c5c46]">por dentro.</span>
+                </h2>
+              </div>
+              <p className="max-w-[520px] text-[1.04rem] leading-[1.65] text-[#57534a] lg:justify-self-end">
+                Capturas reales de la demo de GADU Control. Catálogo, ventas y
+                caja: lo que ves es lo que usás.
+              </p>
+            </div>
+
+            <div className="-mx-4 mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:pb-0">
+              {PANTALLAS.map((pantalla) => (
+                <figure
+                  key={pantalla.id}
+                  className="flex min-w-[78%] snap-center flex-col sm:min-w-[54%] lg:min-w-0"
+                >
+                  <div className="mx-auto w-full overflow-hidden rounded-[28px] border-[7px] border-[#191712] bg-[#191712] shadow-[0_24px_48px_-28px_rgba(25,23,18,0.6)]">
+                    <Image
+                      src={pantalla.src}
+                      alt={pantalla.alt}
+                      width={390}
+                      height={520}
+                      loading="eager"
+                      sizes="(min-width: 1024px) 320px, (min-width: 640px) 250px, 78vw"
+                      className="h-auto w-full"
+                    />
+                  </div>
+                  <figcaption className="mt-4 flex items-start gap-3">
+                    <span className="pt-0.5 font-display text-[1.15rem] font-semibold leading-none text-[#9a5b06]">
+                      {pantalla.numero}
+                    </span>
+                    <div>
+                      <h3 className="font-display text-[1.3rem] font-semibold leading-tight text-[#191712]">
+                        {pantalla.titulo}
+                      </h3>
+                      <p className="mt-1 text-sm leading-[1.55] text-[#57534a]">
+                        {pantalla.detalle}
+                      </p>
+                    </div>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+
+            <p className="mt-5 text-xs leading-relaxed text-[#57534a]">
+              Capturas de la demo con datos de ejemplo. En la app real ves tus
+              propios productos, ventas y cierres.
+            </p>
+          </div>
+        </section>
+
         <DemoPagoInicio demoHref={demoHref} />
 
         <section
           id="precios"
-          className="scroll-mt-24 bg-[#f4efe4] py-16 sm:py-20 lg:py-[104px]"
+          className="scroll-mt-24 bg-[#f4f1e9] py-16 sm:py-20 lg:py-[104px]"
         >
           <div className="mx-auto w-[min(1200px,calc(100%-30px))] sm:w-[min(1200px,calc(100%-48px))]">
             <div className="mb-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
@@ -841,15 +867,15 @@ export default async function InicioPage({
                 <Etiqueta>Empezá a tu ritmo</Etiqueta>
                 <h2 className="mt-4 font-display text-[2.6rem] font-semibold leading-[0.95] tracking-[-0.045em] sm:text-[3.3rem] lg:text-[4.1rem]">
                   Empezá gratis.{" "}
-                  <span className="text-[#d94726]">Crecé cuando lo pidas.</span>
+                  <span className="text-[#0c5c46]">Crecé cuando lo pidas.</span>
                 </h2>
-                <p className="mt-4 max-w-[620px] text-[1.04rem] leading-[1.65] text-[#5c6258]">
+                <p className="mt-4 max-w-[620px] text-[1.04rem] leading-[1.65] text-[#57534a]">
                   Sin comisión por venta y sin tarjeta para arrancar. Elegí el
                   plan que acompaña lo que hoy vendés.
                 </p>
               </div>
-              <p className="max-w-[260px] border-l-2 border-[#ff5a36] pl-4 text-sm leading-[1.55] text-[#5c6258]">
-                <strong className="font-semibold text-[#14251f]">
+              <p className="max-w-[260px] border-l-2 border-[#0c5c46] pl-4 text-sm leading-[1.55] text-[#57534a]">
+                <strong className="font-semibold text-[#191712]">
                   Gratis para ordenar.
                 </strong>{" "}
                 Pro para publicar tu catálogo y sumar equipo.
@@ -857,7 +883,7 @@ export default async function InicioPage({
             </div>
 
             {planes.length === 0 ? (
-              <p className="border-t border-[#14251f]/20 pt-4 text-[#5c6258]">
+              <p className="border-t border-[#191712]/20 pt-4 text-[#57534a]">
                 Tarifario no disponible en este momento. No mostramos precios
                 estimados.
               </p>
@@ -884,18 +910,18 @@ export default async function InicioPage({
                       : plan.id === "pro"
                         ? "Para publicar tu catálogo con tu link y sumar equipo."
                         : "Para un catálogo más grande y un equipo que crece.";
-                  const apagado = esDestacado ? "text-[#bfcfc3]" : "text-[#5c6258]";
-                  const valor = esDestacado ? "text-[#f4efe4]" : "text-[#14251f]";
+                  const apagado = esDestacado ? "text-[#e4eee7]" : "text-[#57534a]";
+                  const valor = esDestacado ? "text-[#f4f1e9]" : "text-[#191712]";
 
                   return (
                     <article
                       key={plan.id}
                       id={plan.id === "freemium" ? "freemium" : undefined}
                       className={cn(
-                        "flex flex-col rounded-[24px] border p-6 sm:p-7",
+                        "flex flex-col rounded-[16px] border p-6 sm:p-7",
                         esDestacado
-                          ? "border-[#14251f] bg-[#14251f] text-[#f4efe4] shadow-[8px_8px_0_#ff5a36]"
-                          : "border-[#d8cebb] bg-[#fffaf0] text-[#14251f]",
+                          ? "border-[#08402f] bg-[#08402f] text-[#f4f1e9] shadow-[0_18px_45px_-24px_rgba(8,64,47,0.55)]"
+                          : "border-[#ddd6c7] bg-[#fcfaf5] text-[#191712]",
                       )}
                     >
                       <div className="flex items-start justify-between gap-3">
@@ -903,7 +929,7 @@ export default async function InicioPage({
                           {plan.nombre}
                         </h3>
                         {esDestacado ? (
-                          <span className="shrink-0 rounded-full bg-[#ff5a36] px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.12em] text-[#14251f]">
+                          <span className="shrink-0 rounded-[4px] border border-[#9a5b06]/20 bg-[#f6e9ce] px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.12em] text-[#9a5b06]">
                             Recomendado
                           </span>
                         ) : null}
@@ -928,7 +954,7 @@ export default async function InicioPage({
                       {esPro && (contador || esOfertaPro) ? (
                         <div className={cn("mt-3 text-sm leading-[1.5]", apagado)}>
                           {contador ? (
-                            <p className={cn("font-bold", esDestacado ? "text-[#d8f36a]" : "text-[#176b4e]")}>
+                            <p className={cn("font-bold", esDestacado ? "text-[#f6e9ce]" : "text-[#0c5c46]")}>
                               Cupo {contador.siguienteCupo} · {contador.tramoEtiqueta}
                             </p>
                           ) : null}
@@ -967,7 +993,7 @@ export default async function InicioPage({
 
                       <Boton
                         href={destino}
-                        tono={esDestacado ? "lima" : "tinta"}
+                        tono={esDestacado ? "claro" : "principal"}
                         className="mt-auto w-full"
                       >
                         {esGratis ? "Empezar gratis" : `Elegir ${plan.nombre}`}{" "}
@@ -979,8 +1005,8 @@ export default async function InicioPage({
               </div>
             )}
 
-            <div className="mt-8 border-t border-[#14251f]/15 pt-4 text-sm leading-[1.7] text-[#5c6258]">
-              <b className="font-semibold text-[#14251f]">Todos los planes incluyen:</b>{" "}
+            <div className="mt-8 max-w-[68ch] border-t border-[#191712]/15 pt-4 text-sm leading-[1.7] text-[#57534a]">
+              <b className="font-semibold text-[#191712]">Todos los planes incluyen:</b>{" "}
               catálogo, ofertas y combos, link de venta por WhatsApp, cuotas,
               cobros y recibos, comisiones, cierre de caja, stock en
               consignación y devoluciones. El pago de planes se coordina por
@@ -988,26 +1014,26 @@ export default async function InicioPage({
               con tarjeta dentro de la app.{" "}
               <Link
                 href={suscripcionHref}
-                className="font-bold text-[#9b3a24] underline underline-offset-4"
+                className="font-bold text-[#0c5c46] underline underline-offset-4"
               >
                 Canjear código prepago
               </Link>
               .
             </div>
-            <p className="mt-4 text-sm text-[#5c6258]">
+            <p className="mt-4 max-w-[68ch] text-sm text-[#57534a]">
               Precio por negocio, no por persona. El plan Freemium es gratis y
               no pide tarjeta.
             </p>
-            <p className="mt-2 max-w-[900px] text-sm text-[#5c6258]">
+            <p className="mt-2 max-w-[68ch] text-sm text-[#57534a]">
               Empezá con el catálogo gratuito base de hasta 30 productos y la
               vista previa privada. Cuando quieras publicar tu landing y ampliar
               capacidad, activá directo el Plan Pro.
             </p>
             <details
               data-web-base="true"
-              className="mt-4 max-w-[900px] border-t border-[#14251f]/15 pt-3 text-sm text-[#5c6258]"
+              className="mt-4 max-w-[900px] border-t border-[#191712]/15 pt-3 text-sm text-[#57534a]"
             >
-              <summary className="focus-ring cursor-pointer font-semibold text-[#14251f]">
+              <summary className="focus-ring cursor-pointer font-semibold text-[#191712]">
                 Tu web oficial es una base configurable. La web a medida se cotiza aparte.
               </summary>
               <p className="mt-3">
@@ -1023,32 +1049,66 @@ export default async function InicioPage({
 
         <section
           id="seguridad"
-          className="scroll-mt-24 bg-[#eaf1e4] py-16 sm:py-20 lg:py-[92px]"
+          className="scroll-mt-24 bg-[#f0ece1] py-16 sm:py-20 lg:py-[92px]"
         >
-          <div className="mx-auto w-[min(860px,calc(100%-30px))] sm:w-[min(860px,calc(100%-48px))]">
-            <Etiqueta>Control y tranquilidad</Etiqueta>
-            <h2 className="mt-4 max-w-[700px] font-display text-[2.5rem] font-semibold leading-[0.97] tracking-[-0.045em] sm:text-[3.2rem] lg:text-[3.8rem]">
-              Tu información es tuya. Punto.
-            </h2>
-            <p className="mt-4 max-w-[680px] text-[1.04rem] leading-[1.65] text-[#4f594f]">
-              Cerrá la caja con números que cuadran y sabé quién te debe, sin
-              abrir una planilla.
-            </p>
-            <p className="mt-1.5 max-w-[680px] text-[1.04rem] leading-[1.65] text-[#4f594f]">
-              Cada negocio ve solo lo suyo. El soporte entra solo con tu
-              aprobación y queda registrado.
-            </p>
-
+          <div className="mx-auto grid w-[min(1200px,calc(100%-30px))] gap-8 sm:w-[min(1200px,calc(100%-48px))] lg:grid-cols-[0.86fr_1.14fr] lg:items-start lg:gap-16">
+            <div>
+              <Etiqueta>Control y tranquilidad</Etiqueta>
+              <h2 className="mt-4 max-w-[700px] font-display text-[2.5rem] font-semibold leading-[0.97] tracking-[-0.045em] sm:text-[3.2rem] lg:text-[3.8rem]">
+                Tu información es tuya. Punto.
+              </h2>
+              <p className="mt-4 max-w-[560px] text-[1.04rem] leading-[1.65] text-[#57534a]">
+                Cerrá la caja con números que cuadran y sabé quién te debe, sin
+                abrir una planilla.
+              </p>
+              <p className="mt-1.5 max-w-[560px] text-[1.04rem] leading-[1.65] text-[#57534a]">
+                Cada negocio ve solo lo suyo. El soporte entra solo con tu
+                aprobación y queda registrado.
+              </p>
+            </div>
+            <div className="space-y-3">
+              {[
+                {
+                  titulo: "Cada negocio, por separado.",
+                  texto:
+                    "La dueña, la empleada y la revendedora ven solo lo que les corresponde.",
+                },
+                {
+                  titulo: "Acceso administrativo protegido.",
+                  texto:
+                    "Las cuentas y la auditoría piden una verificación extra además de la sesión.",
+                },
+                {
+                  titulo: "Soporte que vos aprobás.",
+                  texto:
+                    "El acceso se pide, se autoriza y queda registrado. No entra nadie sin tu permiso.",
+                },
+              ].map((pista) => (
+                <div
+                  key={pista.titulo}
+                  className="rounded-[12px] border border-[#ddd6c7] bg-[#fcfaf5] p-4"
+                >
+                  <p className="font-display text-[1.15rem] font-semibold leading-tight text-[#191712]">
+                    {pista.titulo}
+                  </p>
+                  <p className="mt-1 text-sm leading-[1.6] text-[#57534a]">
+                    {pista.texto}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="mx-auto mt-6 w-[min(1200px,calc(100%-30px))] sm:w-[min(1200px,calc(100%-48px))]">
             <details
               aria-label="Prueba real verificable"
-              className="mt-6 max-w-[760px] border-t border-[#14251f]/20 pt-4 text-sm text-[#5c6258]"
+              className="border-t border-[#191712]/20 pt-4 text-sm text-[#57534a]"
             >
-              <summary className="focus-ring cursor-pointer font-semibold text-[#14251f]">
+              <summary className="focus-ring cursor-pointer font-semibold text-[#191712]">
                 Ver detalle: seguridad, soporte y uso sin conexión
               </summary>
-              <div className="mt-4 grid gap-3">
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                 <p>
-                  <strong className="text-[#14251f]">Cada negocio, por separado:</strong>{" "}
+                  <strong className="text-[#191712]">Cada negocio, por separado:</strong>{" "}
                   Cada negocio ve solo lo suyo. La dueña, la empleada y la
                   revendedora acceden únicamente a lo que les corresponde. El
                   costo y la caja quedan reservados a quien administra.
@@ -1076,19 +1136,19 @@ export default async function InicioPage({
                     <li key={item} className="flex items-start gap-2">
                       <Check
                         aria-hidden="true"
-                        className="mt-1 h-4 w-4 shrink-0 text-[#2f6b4f]"
+                        className="mt-1 h-4 w-4 shrink-0 text-[#0c5c46]"
                       />
                       {item}
                     </li>
                   ))}
                 </ul>
                 <p>
-                  <strong className="text-[#14251f]">Tu negocio es tuyo.</strong>{" "}
+                  <strong className="text-[#191712]">Tu negocio es tuyo.</strong>{" "}
                   Cada negocio mantiene sus propios clientes, ventas y números.
                   Además, podés exportar tu catálogo a Excel o CSV.
                 </p>
                 <p>
-                  <strong className="text-[#14251f]">Uso sin conexión:</strong>{" "}
+                  <strong className="text-[#191712]">Uso sin conexión:</strong>{" "}
                   requiere que la app ya esté abierta y la sesión vigente; el
                   acceso offline se conserva hasta 7 días. Al volver la conexión
                   se sincroniza lo pendiente; si cerraste la app, al reabrirla.
@@ -1103,28 +1163,30 @@ export default async function InicioPage({
 
         <section
           id="preguntas"
-          className="scroll-mt-24 bg-[#f4efe4] py-16 sm:py-20 lg:py-[92px]"
+          className="scroll-mt-24 bg-[#f4f1e9] py-16 sm:py-20 lg:py-[92px]"
         >
-          <div className="mx-auto grid w-[min(1200px,calc(100%-30px))] gap-10 sm:w-[min(1200px,calc(100%-48px))] lg:grid-cols-[0.68fr_1.32fr] lg:gap-16">
-            <div className="lg:sticky lg:top-28 lg:self-start">
-              <Etiqueta>Antes de empezar</Etiqueta>
-              <h2 className="mt-4 font-display text-[2.6rem] font-semibold leading-[0.95] tracking-[-0.045em] sm:text-[3.3rem] lg:text-[4rem]">
-                Preguntas que{" "}
-                <span className="text-[#d94726]">sí importan.</span>
-              </h2>
-              <p className="mt-4 max-w-[380px] text-[1.02rem] leading-[1.65] text-[#5c6258]">
-                Lo que necesitás saber antes de crear tu cuenta. Sin letra
-                chica.
-              </p>
+          <div className="mx-auto flex w-[min(1200px,calc(100%-30px))] flex-col gap-10 sm:w-[min(1200px,calc(100%-48px))] lg:grid lg:grid-cols-[0.68fr_1.32fr] lg:gap-16">
+            <div className="contents lg:block">
+              <div className="lg:sticky lg:top-28">
+                <Etiqueta>Antes de empezar</Etiqueta>
+                <h2 className="mt-4 font-display text-[2.6rem] font-semibold leading-[0.95] tracking-[-0.045em] sm:text-[3.3rem] lg:text-[4rem]">
+                  Preguntas que{" "}
+                  <span className="text-[#0c5c46]">sí importan.</span>
+                </h2>
+                <p className="mt-4 max-w-[380px] text-[1.02rem] leading-[1.65] text-[#57534a]">
+                  Lo que necesitás saber antes de crear tu cuenta. Sin letra
+                  chica.
+                </p>
+              </div>
 
               <div
                 id="carga-catalogo"
-                className="mt-7 max-w-[380px] rounded-[20px] border border-[#d8cebb] bg-[#fffaf0] p-5"
+                className="order-3 mt-7 max-w-[380px] rounded-[16px] border border-[#ddd6c7] bg-[#fcfaf5] p-5 lg:order-none"
               >
                 <h3 className="font-display text-[1.35rem] font-semibold leading-tight">
                   ¿Preferís que lo carguemos nosotros?
                 </h3>
-                <p className="mt-2 text-sm leading-[1.6] text-[#5c6258]">
+                <p className="mt-2 text-sm leading-[1.6] text-[#57534a]">
                   Es opcional y se cotiza aparte: remota o con visita al local,
                   según cantidad y ubicación. No tiene precio fijo ni plazo
                   prometido en la app.
@@ -1135,59 +1197,64 @@ export default async function InicioPage({
               </div>
             </div>
 
-            <div>
+            <div className="order-2 lg:order-none">
+              <p className="mb-3 text-xs font-medium text-[#57534a]">
+                Tocá una pregunta para abrir la respuesta.
+              </p>
+              <div className="overflow-hidden rounded-[16px] border border-[#ddd6c7] bg-[#fcfaf5]">
               {preguntas.map((item) => (
                 <details
                   key={item.pregunta}
                   data-faq-plegable="true"
-                  className="group border-b border-[#d8cebb] py-4 first:border-t first:border-[#d8cebb]"
+                  className="group border-b border-[#ddd6c7] last:border-b-0 group-open:border-l-2 group-open:border-l-[#0c5c46] group-open:bg-[#f4f1e9]"
                 >
-                  <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-5 rounded-sm font-display text-[1.08rem] font-semibold leading-snug text-[#14251f]">
-                    {item.pregunta}
-                    <span
-                      aria-hidden="true"
-                      className="shrink-0 font-sans text-[1.35rem] font-normal leading-none text-[#9b3a24] group-open:hidden"
-                    >
-                      +
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="hidden shrink-0 font-sans text-[1.35rem] font-normal leading-none text-[#9b3a24] group-open:inline"
-                    >
-                      −
+                  <summary className="focus-ring flex cursor-pointer list-none items-center justify-between gap-5 px-5 py-4 font-display text-[1.06rem] font-semibold leading-snug text-[#191712] [&::-webkit-details-marker]:hidden">
+                    <span>{item.pregunta}</span>
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#ddd6c7] bg-[#f4f1e9] text-[#0c5c46]">
+                      <span
+                        aria-hidden="true"
+                        className="font-sans text-[1.2rem] font-normal leading-none group-open:hidden"
+                      >
+                        +
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="hidden font-sans text-[1.2rem] font-normal leading-none group-open:inline"
+                      >
+                        −
+                      </span>
                     </span>
                   </summary>
-                  <p className="mt-3 max-w-[750px] text-[#5c6258]">{item.respuesta}</p>
+                  <p className="max-w-[64ch] px-5 pb-4 text-sm leading-[1.65] text-[#57534a] sm:text-[0.97rem]">
+                    {item.respuesta}
+                  </p>
                 </details>
               ))}
+              </div>
             </div>
           </div>
         </section>
 
         <section
           id="cierre"
-          className="relative scroll-mt-24 overflow-hidden bg-[#ff5a36] py-16 text-[#14251f] sm:py-20 lg:py-[100px]"
+          className="relative scroll-mt-24 overflow-hidden border-t border-[#e4eee7]/15 bg-[#08402f] py-16 text-[#f4f1e9] sm:py-20 lg:py-[100px]"
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-28 -top-36 h-[420px] w-[420px] rounded-full border-[36px] border-[#14251f]/10"
-          />
           <div className="relative mx-auto flex w-[min(1200px,calc(100%-30px))] flex-col items-start justify-between gap-8 sm:w-[min(1200px,calc(100%-48px))] lg:flex-row lg:items-end">
             <div>
-              <p className="inline-flex items-center gap-2 text-[0.72rem] font-bold uppercase tracking-[0.18em] text-[#14251f]">
-                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#14251f]" />
+              <p className="inline-flex items-center gap-2.5 text-[0.72rem] font-bold uppercase tracking-[0.16em] text-[#e4eee7]">
+                <span aria-hidden="true" className="h-px w-5 bg-[#f6e9ce]" />
                 Tu próximo cierre
               </p>
               <h2 className="mt-4 max-w-[720px] font-display text-[2.8rem] font-semibold leading-[0.9] tracking-[-0.05em] sm:text-[4rem] lg:text-[4.9rem]">
                 El próximo cierre
-                <span className="block">puede ser distinto.</span>
+                <span className="block text-[#f6e9ce]">puede ser distinto.</span>
               </h2>
-              <p className="mt-4 max-w-[560px] text-[1.05rem] leading-[1.6] text-[#14251f]">
+              <p className="mt-4 max-w-[560px] text-[1.05rem] leading-[1.6] text-[#e4eee7]">
                 Creá tu cuenta gratis, cargá tus primeros productos y empezá a
                 vender con todo en orden.
               </p>
             </div>
-            <Boton href={registroHref} tono="tinta" className="shrink-0">
+            <Boton href={registroHref} tono="claro" className="shrink-0">
               Crear mi cuenta gratis{" "}
               <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
             </Boton>
@@ -1195,16 +1262,16 @@ export default async function InicioPage({
         </section>
       </main>
 
-      <footer className="bg-[#f4efe4] pb-28 pt-8 text-sm text-[#5c6258] md:pb-10">
+      <footer className="border-t border-[#ddd6c7] bg-[#f4f1e9] pb-28 pt-8 text-sm text-[#57534a] md:pb-10">
         <div className="mx-auto flex w-[min(1200px,calc(100%-30px))] flex-col justify-between gap-5 sm:w-[min(1200px,calc(100%-48px))] md:flex-row md:items-center">
           <div>
             <Link
               href="#inicio"
-              className="focus-ring inline-flex items-center gap-2 rounded-md font-display font-semibold text-[#14251f]"
+              className="focus-ring inline-flex items-center gap-2 rounded-md font-display font-semibold text-[#191712]"
             >
               <LogoGadu alt="" className="h-7 w-auto" />
               GADU{" "}
-              <span className="font-sans text-[0.85rem] font-medium text-[#6c6c5f]">
+              <span className="font-sans text-[0.85rem] font-medium text-[#57534a]">
                 Control
               </span>
             </Link>
@@ -1214,16 +1281,16 @@ export default async function InicioPage({
             aria-label="Enlaces del sitio"
             className="flex flex-wrap items-center gap-x-5 gap-y-1"
           >
-            <Link href={hrefConOrigen("/terminos")} className="hover:text-[#14251f] hover:underline">
+            <Link href={hrefConOrigen("/terminos")} className="hover:text-[#08402f] hover:underline">
               Términos
             </Link>
-            <Link href={hrefConOrigen("/privacidad")} className="hover:text-[#14251f] hover:underline">
+            <Link href={hrefConOrigen("/privacidad")} className="hover:text-[#08402f] hover:underline">
               Privacidad
             </Link>
-            <Link href={hrefConOrigen("/cookies")} className="hover:text-[#14251f] hover:underline">
+            <Link href={hrefConOrigen("/cookies")} className="hover:text-[#08402f] hover:underline">
               Cookies
             </Link>
-            <Link href={hrefConOrigen("/aviso-legal")} className="hover:text-[#14251f] hover:underline">
+            <Link href={hrefConOrigen("/aviso-legal")} className="hover:text-[#08402f] hover:underline">
               Aviso legal
             </Link>
             {MARCA.turnosUrl ? (
@@ -1232,22 +1299,22 @@ export default async function InicioPage({
                 href={urlTurnosDesdeControl(MARCA.turnosUrl) ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[#14251f] hover:underline"
+                className="hover:text-[#08402f] hover:underline"
               >
                 Conocer GADU Turnos
               </a>
             ) : null}
-            <Link href={loginHref} className="font-bold text-[#9b3a24] hover:underline">
+            <Link href={loginHref} className="font-bold text-[#0c5c46] hover:underline">
               Iniciar sesión
             </Link>
           </nav>
         </div>
       </footer>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#d8cebb] bg-[#fffaf0]/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#ddd6c7] bg-[#fcfaf5]/95 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md md:hidden">
         <Link
           href={registroHref}
-          className="focus-ring inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#14251f] px-5 py-3 text-sm font-bold text-[#fffaf0]"
+          className="focus-ring inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[10px] bg-[#0c5c46] px-5 py-3 text-sm font-bold text-[#fcfaf5]"
         >
           Empezar gratis{" "}
           <ArrowUpRight aria-hidden="true" className="h-4 w-4" />

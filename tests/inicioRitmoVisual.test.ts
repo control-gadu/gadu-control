@@ -9,9 +9,12 @@ const inicio = leer("src/app/inicio/page.tsx");
 const fuentes = leer("src/lib/fonts.ts");
 const demo = leer("src/components/landing/demo-pago-inicio.tsx");
 
-test("identidad editorial propia: papel cálido, tinta, coral y fuentes locales", () => {
-  for (const color of ["#f4efe4", "#14251f", "#ff5a36", "#d8f36a", "#d94726"]) {
+test("identidad editorial de la app: papel, tinta, verde tinta, ámbar y fuentes locales", () => {
+  for (const color of ["#f4f1e9", "#191712", "#0c5c46", "#08402f", "#e4eee7", "#f6e9ce"]) {
     assert.ok(inicio.includes(color), color);
+  }
+  for (const obsoleto of ["#f4efe4", "#14251f", "#ff5a36", "#d8f36a", "#d94726"]) {
+    assert.ok(!inicio.includes(obsoleto), `${obsoleto} no debería seguir en la landing`);
   }
   assert.match(inicio, /import \{ displayFont, sansFont \} from "@\/lib\/fonts";/);
   assert.match(inicio, /displayFont\.variable/);
@@ -21,22 +24,21 @@ test("identidad editorial propia: papel cálido, tinta, coral y fuentes locales"
   assert.doesNotMatch(inicio, /next\/font\/google|Manrope\(|DM_Sans\(/);
 });
 
-test("alternancia de bandas: hero papel, método tinta, cierre coral", () => {
-  assert.match(inicio, /<section className="relative overflow-hidden bg-\[#f4efe4\]/);
-  assert.match(inicio, /bg-\[#ff5a36\] text-\[#14251f\]/);
+test("alternancia de bandas: hero papel, método verde tinta, cierre verde tinta", () => {
+  assert.match(inicio, /<section className="relative overflow-hidden bg-\[#f4f1e9\]/);
   assert.match(
     inicio,
-    /id="como-funciona"[\s\S]{0,160}bg-\[#14251f\] py-16 text-\[#f4efe4\]/,
+    /id="como-funciona"[\s\S]{0,160}bg-\[#08402f\] py-16 text-\[#f4f1e9\]/,
   );
   assert.match(
     inicio,
-    /id="precios"\s+className="scroll-mt-24 bg-\[#f4efe4\]/,
+    /id="precios"\s+className="scroll-mt-24 bg-\[#f4f1e9\]/,
   );
   const cierre = inicio.slice(
     inicio.indexOf('id="cierre"'),
     inicio.indexOf("</section>", inicio.indexOf('id="cierre"')),
   );
-  assert.match(cierre, /bg-\[#ff5a36\]/);
+  assert.match(cierre, /bg-\[#08402f\]/);
   assert.match(inicio, /sticky top-0 z-40/);
 });
 
@@ -46,15 +48,11 @@ test("la oferta tiene un Pro destacado en tinta y CTA alineado", () => {
     inicio.indexOf('id="seguridad"'),
   );
   assert.match(precios, /grid items-stretch gap-5 lg:grid-cols-3/);
-  assert.match(
-    precios,
-    /bg-\[#14251f\] text-\[#f4efe4\] shadow-\[8px_8px_0_#ff5a36\]/,
-  );
-  assert.match(precios, /tono=\{esDestacado \? "lima" : "tinta"\}/);
+  assert.match(precios, /bg-\[#08402f\] text-\[#f4f1e9\]/);
+  assert.match(precios, /tono=\{esDestacado \? "claro" : "principal"\}/);
   assert.match(precios, /mt-auto w-full/);
   assert.match(precios, /Cupo \{contador\.siguienteCupo\} · \{contador\.tramoEtiqueta\}/);
   assert.match(precios, /Tarifa estándar/);
-  assert.match(inicio, /shadow-\[8px_8px_0_#ff5a36\]/);
 });
 
 test("la seguridad queda en dos líneas criollas y el detalle técnico se pliega", () => {
