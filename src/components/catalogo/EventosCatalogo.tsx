@@ -17,6 +17,8 @@ interface EventosCatalogoProps {
    * Con `null` explícito tampoco se consulta: el bloque simplemente no aparece.
    */
   evento?: EventoPromocional | null;
+  /** La demo usa el lenguaje editorial; el catálogo real conserva el clásico. */
+  variante?: "clasico" | "editorial";
 }
 
 export function EventosCatalogo({
@@ -24,6 +26,7 @@ export function EventosCatalogo({
   maxItems = 4,
   productosCatalogo = [],
   evento: eventoDado,
+  variante = "clasico",
 }: EventosCatalogoProps) {
   // Sin evento por prop se lee el catálogo real; con prop, no se toca la red.
   const delCatalogo = useCatalogoPublico(
@@ -61,48 +64,101 @@ export function EventosCatalogo({
   if (productosEvento.length === 0) return null;
 
   const visibles = productosEvento.slice(0, maxItems);
+  const editorial = variante === "editorial";
+  const abrirEventoCompleto = () => {
+    window.dispatchEvent(
+      new CustomEvent("evento:abrir-completo", {
+        detail: { evento, productosCatalogo },
+      }),
+    );
+  };
 
   return (
-    <section className="mb-6" aria-labelledby="evento-titulo">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <h2 id="evento-titulo" className="font-display text-lg text-ink">
-          {evento.nombre}
-          {evento.fecha_fin && (
-            <span className="block text-sm font-normal text-ink-2">
-              Vence el {evento.fecha_fin.split("-").reverse().join("/")}
-            </span>
-          )}
-        </h2>
-        <Badge tone="accent">{evento.tipo.replace("-", " ")}</Badge>
+    <section
+      className={editorial ? "min-w-0" : "mb-6"}
+      aria-labelledby="evento-titulo"
+    >
+      <div
+        className={
+          editorial
+            ? "mb-3 flex flex-wrap items-end justify-between gap-3"
+            : "mb-4 flex items-center justify-between gap-2"
+        }
+      >
+        <div>
+          {editorial ? (
+            <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#9b3a24]">
+              Evento activo
+            </p>
+          ) : null}
+          <h2
+            id="evento-titulo"
+            className={
+              editorial
+                ? "mt-1 font-display text-[1.7rem] font-semibold leading-none tracking-[-0.02em] text-[#14251f]"
+                : "font-display text-lg text-ink"
+            }
+          >
+            {evento.nombre}
+            {evento.fecha_fin && (
+              <span
+                className={
+                  editorial
+                    ? "mt-1 block text-sm font-normal text-[#5c6258]"
+                    : "block text-sm font-normal text-ink-2"
+                }
+              >
+                Vence el {evento.fecha_fin.split("-").reverse().join("/")}
+              </span>
+            )}
+          </h2>
+        </div>
+        {editorial ? (
+          <span className="shrink-0 rounded-full bg-[#14251f] px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-[0.1em] text-[#fffaf0]">
+            {evento.tipo.replace("-", " ")}
+          </span>
+        ) : (
+          <Badge tone="accent">{evento.tipo.replace("-", " ")}</Badge>
+        )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div
+        className={
+          editorial
+            ? "grid grid-cols-2 gap-4 sm:grid-cols-4"
+            : "grid grid-cols-2 gap-3 sm:grid-cols-3"
+        }
+      >
         {visibles.map((pe) => (
           <TarjetaEvento
             key={pe.producto_id}
             evento={evento}
             productoEvento={pe}
+            editorial={editorial}
           />
         ))}
       </div>
 
       {productosEvento.length > maxItems && (
-        <div className="mt-3 text-center">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              // Abrir modal/vista completa del evento
-              window.dispatchEvent(
-                new CustomEvent("evento:abrir-completo", {
-                  detail: { evento, productosCatalogo },
-                }),
-              );
-            }}
-          >
-            Ver todos los {productosEvento.length} productos de {evento.nombre}
-          </Button>
+        <div className={editorial ? "mt-4" : "mt-3 text-center"}>
+          {editorial ? (
+            <button
+              type="button"
+              onClick={abrirEventoCompleto}
+              className="focus-ring inline-flex min-h-[44px] items-center rounded-full border border-[#14251f]/25 px-4 text-sm font-bold text-[#14251f] transition-colors hover:border-[#14251f] hover:bg-[#f4efe4] motion-reduce:transition-none"
+            >
+              Ver todos los {productosEvento.length} productos de {evento.nombre}
+            </button>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={abrirEventoCompleto}
+            >
+              Ver todos los {productosEvento.length} productos de {evento.nombre}
+            </Button>
+          )}
         </div>
       )}
     </section>
@@ -112,9 +168,10 @@ export function EventosCatalogo({
 interface TarjetaEventoProps {
   evento: EventoPromocional;
   productoEvento: EventoProducto & { producto: ProductoCatalogo };
+  editorial?: boolean;
 }
 
-function TarjetaEvento({ evento, productoEvento }: TarjetaEventoProps) {
+function TarjetaEvento({ evento, productoEvento, editorial = false }: TarjetaEventoProps) {
   const producto = productoEvento.producto;
   const precioBase = producto.precio_venta;
   const precioPromo =
@@ -124,8 +181,20 @@ function TarjetaEvento({ evento, productoEvento }: TarjetaEventoProps) {
       : null);
 
   return (
-    <article className="rounded-lg border border-line bg-surface p-3 flex flex-col">
-      <div className="relative h-24 w-full rounded-md bg-surface-2 overflow-hidden">
+    <article
+      className={
+        editorial
+          ? "flex flex-col overflow-hidden rounded-[16px] border border-[#d8cebb] bg-[#fffdf7] p-2.5"
+          : "rounded-lg border border-line bg-surface p-3 flex flex-col"
+      }
+    >
+      <div
+        className={
+          editorial
+            ? "relative aspect-[4/3] w-full overflow-hidden rounded-[10px] bg-[#f0e9db]"
+            : "relative h-24 w-full rounded-md bg-surface-2 overflow-hidden"
+        }
+      >
         {producto.imagen_url ? (
           <img
             src={producto.imagen_url}
@@ -135,42 +204,96 @@ function TarjetaEvento({ evento, productoEvento }: TarjetaEventoProps) {
             decoding="async"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-ink-3 text-lg">
+          <div
+            className={
+              editorial
+                ? "flex h-full w-full items-center justify-center font-display text-2xl text-[#d94726]/25"
+                : "flex h-full w-full items-center justify-center text-ink-3 text-lg"
+            }
+          >
             {producto.nombre.slice(0, 1).toUpperCase()}
           </div>
         )}
         {evento.porcentaje_descuento && (
-          <span className="absolute left-2 top-2 z-10">
-            <Badge tone="accent" className="text-xs">
+          editorial ? (
+            <span className="absolute left-2 top-2 z-10 rounded-full bg-[#ff5a36] px-2 py-0.5 text-[0.65rem] font-bold text-[#14251f]">
               -{evento.porcentaje_descuento}%
-            </Badge>
-          </span>
+            </span>
+          ) : (
+            <span className="absolute left-2 top-2 z-10">
+              <Badge tone="accent" className="text-xs">
+                -{evento.porcentaje_descuento}%
+              </Badge>
+            </span>
+          )
         )}
       </div>
-      <div className="mt-2 flex-1 min-w-0 flex flex-col">
-        <h3 className="font-display text-sm text-ink line-clamp-1">
+      <div
+        className={
+          editorial
+            ? "mt-2.5 flex min-w-0 flex-1 flex-col"
+            : "mt-2 flex-1 min-w-0 flex flex-col"
+        }
+      >
+        <h3
+          className={
+            editorial
+              ? "line-clamp-1 font-display text-[1.05rem] font-semibold leading-snug text-[#14251f]"
+              : "font-display text-sm text-ink line-clamp-1"
+          }
+        >
           {producto.nombre}
         </h3>
-        <div className="mt-auto flex items-baseline gap-1.5">
+        <div
+          className={
+            editorial
+              ? "mt-auto flex flex-wrap items-baseline gap-1.5 pt-1"
+              : "mt-auto flex items-baseline gap-1.5"
+          }
+        >
           {precioPromo != null && precioPromo < precioBase && (
             <>
-              <span className="text-xs text-ink-2 line-through">
+              <span
+                className={
+                  editorial
+                    ? "text-sm text-[#6c6c5f] line-through"
+                    : "text-xs text-ink-2 line-through"
+                }
+              >
                 {precioCatalogo(precioBase)}
               </span>
-              <span className="font-display text-sm text-ink">
+              <span
+                className={
+                  editorial
+                    ? "font-display text-[1.25rem] font-semibold leading-none text-[#14251f]"
+                    : "font-display text-sm text-ink"
+                }
+              >
                 {precioCatalogo(precioPromo)}
               </span>
             </>
           )}
           {precioPromo == null && (
-            <span className="font-display text-sm text-ink">
+            <span
+              className={
+                editorial
+                  ? "font-display text-[1.25rem] font-semibold leading-none text-[#14251f]"
+                  : "font-display text-sm text-ink"
+              }
+            >
               {precioCatalogo(precioBase)}
             </span>
           )}
           {evento.porcentaje_descuento && (
-            <Badge tone="accent" className="text-xs">
-              -{evento.porcentaje_descuento}%
-            </Badge>
+            editorial ? (
+              <span className="rounded-full bg-[#ffe3ca] px-2 py-0.5 text-[0.65rem] font-bold text-[#7d3c18]">
+                -{evento.porcentaje_descuento}%
+              </span>
+            ) : (
+              <Badge tone="accent" className="text-xs">
+                -{evento.porcentaje_descuento}%
+              </Badge>
+            )
           )}
         </div>
       </div>

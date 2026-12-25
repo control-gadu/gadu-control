@@ -15,8 +15,6 @@ import {
   X,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { ImagenConRespaldo } from "@/components/catalogo/imagen-con-respaldo";
 import {
@@ -60,7 +58,7 @@ import { DemoConsulta, type DestinatarioDemo } from "./demo-consulta";
 
 function FotoDemo() {
   return (
-    <span className="pointer-events-none absolute right-2 top-2 rounded-sm border border-line bg-surface/95 px-2 py-0.5 text-sm font-semibold uppercase tracking-wide text-ink-2">
+    <span className="pointer-events-none absolute bottom-2 right-2 rounded-full border border-[#14251f]/20 bg-[#fffaf0]/95 px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-[0.1em] text-[#5c6258]">
       Foto demo
     </span>
   );
@@ -84,8 +82,8 @@ function TarjetaDemo({
   const stock = Math.max(0, Math.trunc(Number(producto.stock_actual) || 0));
 
   return (
-    <article className="group flex flex-col overflow-hidden border-t border-line pt-2">
-      <div className="relative aspect-[4/5] overflow-hidden bg-surface-2">
+    <article className="group flex flex-col overflow-hidden rounded-[18px] border border-[#d8cebb] bg-[#fffdf7] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(20,37,31,0.08)] motion-reduce:transition-none">
+      <div className="relative aspect-[4/5] overflow-hidden bg-[#f0e9db]">
         <button
           type="button"
           onClick={() => onAbrir(producto)}
@@ -96,62 +94,67 @@ function TarjetaDemo({
             src={producto.imagen_url ?? ""}
             alt={producto.nombre}
             respaldo={producto.nombre.slice(0, 1)}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
-            respaldoClassName="flex h-full w-full items-center justify-center font-display text-4xl text-accent/30"
+            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02] motion-reduce:transition-none"
+            respaldoClassName="flex h-full w-full items-center justify-center font-display text-4xl text-[#d94726]/25"
           />
         </button>
         <div className="pointer-events-none absolute left-2 top-2 flex flex-wrap gap-1">
-          {precios.oferta ? <Badge tone="amber">Oferta</Badge> : null}
+          {precios.oferta ? (
+            <span className="rounded-full bg-[#ff5a36] px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-[#14251f]">
+              Oferta
+            </span>
+          ) : null}
           {stock <= 2 ? (
-            <Badge tone="neutral">
+            <span className="rounded-full bg-[#fffaf0] px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-[#14251f]">
               {stock === 1 ? "Última unidad" : `Últimas ${stock}`}
-            </Badge>
+            </span>
           ) : null}
         </div>
         <FotoDemo />
       </div>
 
-      <div className="flex flex-1 flex-col gap-1 p-2.5">
-        <p className="text-sm uppercase tracking-[0.12em] text-ink-2">
+      <div className="flex flex-1 flex-col p-3.5">
+        <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#6c6c5f]">
           {producto.categoria}
         </p>
         <button
           type="button"
           onClick={() => onAbrir(producto)}
-          className="focus-ring line-clamp-2 text-left text-sm font-medium leading-snug text-ink hover:underline hover:underline-offset-2"
+          className="focus-ring mt-1 line-clamp-2 text-left font-display text-[1.15rem] font-semibold leading-[1.12] text-[#14251f] hover:underline hover:underline-offset-2"
         >
           {producto.nombre}
         </button>
-        <p className="mt-0.5 flex flex-wrap items-baseline gap-1.5">
+        <p className="mt-2 flex flex-wrap items-baseline gap-1.5">
           {precios.oferta ? (
-            <span className="text-sm text-ink-2 line-through">
+            <span className="text-sm text-[#6c6c5f] line-through">
               {formatMoney(precios.contado)}
             </span>
           ) : null}
-          <span className="font-display text-lg text-ink">
+          <span className="font-display text-[1.35rem] font-semibold leading-none text-[#14251f]">
             {formatMoney(precios.contadoVigente)}
           </span>
         </p>
         {precios.resumenCuotas ? (
-          <p className="text-sm text-ink-2">{precios.resumenCuotas}</p>
+          <p className="mt-1 text-[0.8rem] leading-snug text-[#5c6258]">
+            {precios.resumenCuotas}
+          </p>
         ) : null}
         {etiquetas.length > 0 ? (
-          <div className="mt-1 flex flex-wrap gap-1">
-            {etiquetas.map((etiqueta) => (
-              <Badge key={etiqueta} tone="outline">
-                {etiqueta}
-              </Badge>
-            ))}
-          </div>
+          <p className="mt-2 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-[#9b3a24]">
+            {etiquetas.join(" · ")}
+          </p>
         ) : null}
 
-        <Button
+        <button
           type="button"
-          variant={agregado ? "success" : "secondary"}
-          size="sm"
           onClick={() => onAgregar(producto)}
-          className="mt-auto w-full gap-1.5"
           aria-label={`Agregar ${producto.nombre} a la consulta`}
+          className={cn(
+            "focus-ring mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-bold transition-colors motion-reduce:transition-none",
+            agregado
+              ? "border-[#14251f] bg-[#d8f36a] text-[#14251f]"
+              : "border-[#14251f]/25 bg-transparent text-[#14251f] hover:border-[#14251f] hover:bg-[#f4efe4]",
+          )}
         >
           {agregado ? (
             <>
@@ -164,7 +167,7 @@ function TarjetaDemo({
               Agregar
             </>
           )}
-        </Button>
+        </button>
       </div>
     </article>
   );
@@ -200,13 +203,13 @@ function DetalleDemo({
       size="md"
     >
       <div className="space-y-4">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-lg border border-line bg-surface-2">
+        <div className="relative aspect-[4/5] overflow-hidden rounded-[18px] border border-[#d8cebb] bg-[#f0e9db]">
           <ImagenConRespaldo
             src={producto.imagen_url ?? ""}
             alt={producto.nombre}
             respaldo={producto.nombre.slice(0, 1)}
             className="h-full w-full object-cover"
-            respaldoClassName="flex h-full w-full items-center justify-center font-display text-5xl text-accent/30"
+            respaldoClassName="flex h-full w-full items-center justify-center font-display text-5xl text-[#d94726]/25"
           />
           <FotoDemo />
         </div>
@@ -214,40 +217,40 @@ function DetalleDemo({
         <div>
           <p className="flex flex-wrap items-baseline gap-2">
             {precios.oferta ? (
-              <span className="text-sm text-ink-2 line-through">
+              <span className="text-sm text-[#6c6c5f] line-through">
                 {formatMoney(precios.contado)}
               </span>
             ) : null}
-            <span className="font-display text-3xl text-ink">
+            <span className="font-display text-[2.3rem] font-semibold leading-none text-[#14251f]">
               {formatMoney(precios.contadoVigente)}
             </span>
           </p>
           {precios.resumenCuotas ? (
-            <p className="text-sm text-ink-2">{precios.resumenCuotas}</p>
+            <p className="mt-1 text-sm text-[#5c6258]">{precios.resumenCuotas}</p>
           ) : null}
         </div>
 
         {producto.descripcion ? (
-          <p className="text-sm leading-relaxed text-ink-2">
+          <p className="text-sm leading-[1.65] text-[#5c6258]">
             {producto.descripcion}
           </p>
         ) : null}
 
         {etiquetas.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {etiquetas.map((etiqueta) => (
-              <Badge key={etiqueta} tone="outline">
-                {etiqueta}
-              </Badge>
-            ))}
-          </div>
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.1em] text-[#9b3a24]">
+            {etiquetas.join(" · ")}
+          </p>
         ) : null}
 
-        <Button
+        <button
           type="button"
-          variant={agregado ? "success" : "primary"}
           onClick={() => onAgregar(producto)}
-          className="w-full gap-2"
+          className={cn(
+            "focus-ring inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold transition-colors motion-reduce:transition-none",
+            agregado
+              ? "bg-[#d8f36a] text-[#14251f]"
+              : "bg-[#14251f] text-[#fffaf0] hover:bg-[#1f3b31]",
+          )}
         >
           {agregado ? (
             <>
@@ -260,9 +263,9 @@ function DetalleDemo({
               Agregar a tu consulta
             </>
           )}
-        </Button>
+        </button>
 
-        <p className="text-sm text-ink-2">
+        <p className="text-sm text-[#5c6258]">
           Vista de ejemplo: no se cobra ni se reserva stock.
         </p>
       </div>
@@ -464,21 +467,31 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
   }
 
   return (
-    <section aria-label="Catálogo vivo de la demo" className={cn("space-y-4", items.length > 0 && "pb-24")}>
+    <section
+      aria-label="Catálogo vivo de la demo"
+      className={cn("space-y-6", items.length > 0 && "pb-24")}
+    >
       {/* Escenario --------------------------------------------------------- */}
-      <div className="border-y border-line py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="inline-flex items-center gap-1.5 text-sm font-semibold uppercase tracking-[0.14em] text-ink-2">
-            <CalendarDays aria-hidden="true" className="h-3.5 w-3.5" />
-            Fecha simulada
-          </p>
-          <p className="text-sm text-ink-2">
-            {formatearFechaDemo(escenario.fechaISO)} · {escenario.nota}
+      <div className="rounded-[22px] border border-[#d8cebb] bg-[#f4efe4] p-4 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="inline-flex items-center gap-2 text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#9b3a24]">
+              <CalendarDays aria-hidden="true" className="h-3.5 w-3.5" />
+              Fecha simulada
+            </p>
+            <p className="mt-1.5 font-display text-[1.8rem] font-semibold leading-none tracking-[-0.025em] text-[#14251f]">
+              {formatearFechaDemo(escenario.fechaISO)}
+            </p>
+            <p className="mt-1 text-sm text-[#5c6258]">{escenario.nota}</p>
+          </div>
+          <p className="max-w-[390px] text-sm leading-[1.55] text-[#5c6258]">
+            Datos e imágenes de ejemplo: no se guarda nada y el calendario es
+            simulado para mostrar cómo se ordena el catálogo en cada campaña.
           </p>
         </div>
 
         <div
-          className="mt-2 flex gap-1.5 overflow-x-auto pb-1"
+          className="mt-4 flex gap-2 overflow-x-auto pb-1"
           role="group"
           aria-label="Elegir escenario de la demo"
         >
@@ -491,10 +504,10 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                 aria-pressed={activo}
                 onClick={() => cambiarEscenario(opcion.id)}
                 className={cn(
-                  "focus-ring min-h-[44px] shrink-0 rounded-full border px-3 text-sm font-medium transition",
+                  "focus-ring min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-bold transition-colors motion-reduce:transition-none",
                   activo
-                    ? "border-ink bg-ink text-paper"
-                    : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink",
+                    ? "border-[#14251f] bg-[#14251f] text-[#fffaf0]"
+                    : "border-[#d8cebb] bg-[#fffdf7] text-[#3f5147] hover:border-[#14251f]",
                 )}
               >
                 {opcion.etiqueta}
@@ -502,373 +515,402 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
             );
           })}
         </div>
-        <p className="mt-2 text-sm leading-snug text-ink-2">
-          Datos e imágenes de ejemplo: no se guarda nada y el calendario es
-          simulado para mostrar cómo se ordena el catálogo en cada campaña.
-        </p>
       </div>
 
-      {/* Ocasión ----------------------------------------------------------- */}
-      <div className="border-t border-line pt-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-accent">
-              Catálogo vivo
-            </p>
-            <h3 className="mt-1 font-display text-xl leading-tight text-ink">
-              {resultado.ocasion
-                ? `${resultado.ocasion.etiqueta} · ${
-                    resultado.ocasion.diasRestantes === 0
-                      ? "es hoy"
-                      : `faltan ${resultado.ocasion.diasRestantes} ${
-                          resultado.ocasion.diasRestantes === 1 ? "día" : "días"
-                        }`
-                  }`
-                : `Temporada ${resultado.temporada.etiqueta}`}
-            </h3>
-            <p className="mt-1 max-w-prose text-sm text-ink-2">
-              {resultado.ocasion
-                ? "Los productos de la ocasión se acomodan primero; el resto sigue disponible."
-                : "Sin campaña activa, el orden rota por temporada y categoría."}
-            </p>
-          </div>
-          <Badge stamp tone="accent" tilt className="shrink-0">
-            Ordenado solo
-          </Badge>
-        </div>
-      </div>
-
-      {/* Promo relámpago --------------------------------------------------- */}
-      {promoProducto && promoAplicada && promoDescuento && promoCuenta && !promoCuenta.vencida ? (
-        <div className="border-y border-amber/40 py-3">
-          <div className="grid gap-3 p-3 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:p-4">
-            <div className="relative aspect-[16/10] overflow-hidden rounded-lg border border-line bg-surface-2 sm:aspect-[4/5]">
-              <ImagenConRespaldo
-                src={promoProducto.imagen_url ?? ""}
-                alt={promoProducto.nombre}
-                respaldo={promoProducto.nombre.slice(0, 1)}
-                className="h-full w-full object-cover"
-                respaldoClassName="flex h-full w-full items-center justify-center font-display text-3xl text-accent/30"
-              />
-              <FotoDemo />
-            </div>
-            <div className="min-w-0">
-              <Badge tone="amber" className="gap-1">
-                <Flame aria-hidden="true" className="h-3 w-3" />
-                Oferta relámpago
-              </Badge>
-              <h3 className="mt-1.5 font-display text-lg text-ink">
-                {promoProducto.nombre}
-              </h3>
-              <p className="text-sm text-ink-2">{DEMO_PROMO.mensaje}</p>
-              <p className="mt-1.5 flex flex-wrap items-baseline gap-2">
-                <span className="font-display text-2xl text-ink">
-                  {formatMoney(promoDescuento.promocional)}
-                </span>
-                <span className="text-sm text-ink-2 line-through">
-                  {formatMoney(promoDescuento.normal)}
-                </span>
-                <Badge tone="accent">-{promoDescuento.porcentaje}%</Badge>
-              </p>
-              <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-ink-2">
-                <Clock3 aria-hidden="true" className="h-3.5 w-3.5" />
-                Termina en {promoCuenta.texto} · contador de ejemplo
-              </p>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => agregar(promoAplicada)}
-                className="mt-2.5 gap-1.5"
+      <div className="grid gap-8 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-10">
+        {/* Controles ------------------------------------------------------- */}
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+          <div className="space-y-5">
+            <div>
+              <label
+                htmlFor="demo-busqueda"
+                className="mb-1.5 block text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6c6c5f]"
               >
-                <Plus aria-hidden="true" className="h-4 w-4" />
-                Agregar a la consulta
-              </Button>
+                Buscar en el catálogo
+              </label>
+              <div className="relative">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6c6c5f]"
+                />
+                <input
+                  id="demo-busqueda"
+                  type="search"
+                  value={texto}
+                  onChange={(evento) => setTexto(evento.target.value)}
+                  placeholder="¿Qué buscás? Ej. regalo, mamá…"
+                  className="focus-ring min-h-[48px] w-full appearance-none rounded-[16px] border border-[#d8cebb] bg-[#fffdf7] py-2.5 pl-10 pr-10 text-sm text-[#14251f] placeholder:text-[#746f62] [&::-webkit-search-cancel-button]:hidden"
+                />
+                {texto ? (
+                  <button
+                    type="button"
+                    onClick={() => setTexto("")}
+                    aria-label="Limpiar búsqueda"
+                    className="focus-ring absolute right-1.5 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-[#5c6258] hover:bg-[#f0e9db] hover:text-[#14251f]"
+                  >
+                    <X aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="mt-2 min-h-5">
+                {resultado.etiquetaIntencion ? (
+                  <p
+                    aria-live="polite"
+                    className="inline-flex flex-wrap items-center gap-1.5 text-sm text-[#9b3a24]"
+                  >
+                    <Tag aria-hidden="true" className="h-3.5 w-3.5" />
+                    Detectamos:{" "}
+                    <strong>{resultado.etiquetaIntencion}</strong> ·{" "}
+                    {resultado.visibles.length} productos
+                  </p>
+                ) : filtrando ? (
+                  <p className="text-sm text-[#5c6258]" aria-live="polite">
+                    {resultado.visibles.length} de {resultado.total} productos
+                  </p>
+                ) : (
+                  <p className="text-sm leading-[1.5] text-[#5c6258]">
+                    Probá escribir una ocasión o un regalo: el catálogo se
+                    ordena solo.
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
-        </div>
-      ) : null}
 
-      {/* Eventos Promocionales (solo si hay evento vigente) --------------
-          El evento sale del borrador (`promo.evento`) o se deriva del
-          catálogo; el bloque recibe la lista COMPLETA para no perder ítems
-          por el filtro de escenario o la búsqueda. */}
-      <EventosCatalogo
-        evento={eventoDemo}
-        maxItems={4}
-        productosCatalogo={productos}
-      />
+            <div>
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6c6c5f]">
+                Por ocasión
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {OCASIONES_RAPIDAS.slice(0, 5).map((ocasion) => (
+                  <button
+                    key={ocasion.etiqueta}
+                    type="button"
+                    onClick={() => {
+                      setTexto(ocasion.texto);
+                      setCategoria(null);
+                    }}
+                    className="focus-ring min-h-[44px] rounded-full border border-[#d8cebb] bg-[#fffdf7] px-3 text-sm font-medium text-[#3f5147] transition-colors hover:border-[#14251f] hover:text-[#14251f] motion-reduce:transition-none"
+                  >
+                    {ocasion.etiqueta}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-      {/* Búsqueda por intención ------------------------------------------- */}
-      <div>
-        <div className="relative">
-          <label htmlFor="demo-busqueda" className="sr-only">
-            Buscar por intención u ocasión
-          </label>
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-2"
-          />
-          <input
-            id="demo-busqueda"
-            type="search"
-            value={texto}
-            onChange={(evento) => setTexto(evento.target.value)}
-            placeholder="¿Qué buscás? Ej. regalo para mamá, algo para la casa…"
-            className="focus-ring min-h-[44px] w-full rounded-full border border-line bg-surface py-2.5 pl-10 pr-10 text-sm text-ink placeholder:text-ink-2"
-          />
-          {texto ? (
-            <button
-              type="button"
-              onClick={() => setTexto("")}
-              aria-label="Limpiar búsqueda"
-              className="focus-ring absolute right-2 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink"
-            >
-              <X aria-hidden="true" className="h-4 w-4" />
-            </button>
-          ) : null}
-        </div>
+            <div>
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6c6c5f]">
+                Preferencias
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {PREFERENCIAS_DEMO.map((preferencia) => {
+                  const activa = preferencias.includes(preferencia.id);
+                  return (
+                    <button
+                      key={preferencia.id}
+                      type="button"
+                      aria-pressed={activa}
+                      onClick={() => alternarPreferencia(preferencia.id)}
+                      className={cn(
+                        "focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors motion-reduce:transition-none",
+                        activa
+                          ? "border-[#14251f] bg-[#d8f36a] text-[#14251f]"
+                          : "border-[#d8cebb] bg-[#fffdf7] text-[#3f5147] hover:border-[#14251f]",
+                      )}
+                    >
+                      <Gift aria-hidden="true" className="h-3.5 w-3.5" />
+                      {preferencia.etiqueta}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-        <div className="mt-2 min-h-5">
-          {resultado.etiquetaIntencion ? (
-            <p
-              aria-live="polite"
-              className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-3 py-1 text-sm text-accent"
-            >
-              <Tag aria-hidden="true" className="h-3.5 w-3.5" />
-              Detectamos: <strong>{resultado.etiquetaIntencion}</strong> ·{" "}
-              {resultado.visibles.length} productos
-            </p>
-          ) : filtrando ? (
-            <p className="text-sm text-ink-2" aria-live="polite">
-              {resultado.visibles.length} de {resultado.total} productos
-            </p>
-          ) : (
-            <p className="text-sm text-ink-2">
-              Probá escribir una ocasión o un regalo: el catálogo se ordena
-              solo.
-            </p>
-          )}
-        </div>
+            <div>
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6c6c5f]">
+                Filtros rápidos
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {resultado.conteos.map((opcionFiltro) => {
+                  const activo = filtro === opcionFiltro.valor;
+                  const vacio = opcionFiltro.cantidad === 0 && !activo;
+                  return (
+                    <button
+                      key={opcionFiltro.etiqueta}
+                      type="button"
+                      aria-pressed={activo}
+                      disabled={vacio}
+                      onClick={() =>
+                        setFiltro(
+                          activo
+                            ? null
+                            : (opcionFiltro.valor as FiltroPromocion),
+                        )
+                      }
+                      className={cn(
+                        "focus-ring min-h-[44px] rounded-full border px-3 text-sm font-medium transition-colors motion-reduce:transition-none",
+                        activo
+                          ? "border-[#14251f] bg-[#14251f] text-[#fffaf0]"
+                          : "border-[#d8cebb] bg-[#fffdf7] text-[#3f5147] hover:border-[#14251f]",
+                        vacio && "cursor-not-allowed opacity-40",
+                      )}
+                    >
+                      {opcionFiltro.etiqueta} ({opcionFiltro.cantidad})
+                    </button>
+                  );
+                })}
+              </div>
+              {filtro ? (
+                <p aria-live="polite" className="mt-2 text-sm leading-[1.55] text-[#5c6258]">
+                  Filtro activo:{" "}
+                  <strong className="font-semibold text-[#14251f]">
+                    {FILTROS_DEMO.find((opcion) => opcion.valor === filtro)
+                      ?.etiqueta ?? filtro}
+                  </strong>{" "}
+                  · {resultado.visibles.length} de {resultado.total}{" "}
+                  productos. Tocá el filtro de nuevo para quitarlo.
+                </p>
+              ) : null}
+            </div>
 
-        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
-          {OCASIONES_RAPIDAS.slice(0, 5).map((ocasion) => (
-            <button
-              key={ocasion.etiqueta}
-              type="button"
-              onClick={() => {
-                setTexto(ocasion.texto);
-                setCategoria(null);
-              }}
-              className="focus-ring min-h-[44px] shrink-0 rounded-full border border-line bg-surface px-3 text-sm text-ink-2 hover:border-line-strong hover:text-ink"
-            >
-              {ocasion.etiqueta}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Preferencias + filtros ------------------------------------------- */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-ink-2">
-            Preferencias
-          </p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {PREFERENCIAS_DEMO.map((preferencia) => {
-              const activa = preferencias.includes(preferencia.id);
-              return (
+            <div>
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6c6c5f]">
+                Categorías
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
                 <button
-                  key={preferencia.id}
                   type="button"
-                  aria-pressed={activa}
-                  onClick={() => alternarPreferencia(preferencia.id)}
+                  onClick={() => setCategoria(null)}
+                  aria-pressed={categoria === null}
                   className={cn(
-                    "focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full border px-3 text-sm",
-                    activa
-                      ? "border-accent bg-accent-soft text-accent"
-                      : "border-line bg-surface text-ink-2 hover:border-line-strong",
+                    "focus-ring min-h-[44px] rounded-full border px-3 text-sm font-medium transition-colors motion-reduce:transition-none",
+                    categoria === null
+                      ? "border-[#14251f] bg-[#14251f] text-[#fffaf0]"
+                      : "border-[#d8cebb] bg-[#fffdf7] text-[#3f5147] hover:border-[#14251f]",
                   )}
                 >
-                  <Gift aria-hidden="true" className="h-3.5 w-3.5" />
-                  {preferencia.etiqueta}
+                  Todas
                 </button>
-              );
-            })}
-          </div>
-        </div>
+                {resultado.categorias.map((nombre) => (
+                  <button
+                    key={nombre}
+                    type="button"
+                    onClick={() => setCategoria(nombre)}
+                    aria-pressed={categoria === nombre}
+                    className={cn(
+                      "focus-ring min-h-[44px] rounded-full border px-3 text-sm font-medium transition-colors motion-reduce:transition-none",
+                      categoria === nombre
+                        ? "border-[#14251f] bg-[#14251f] text-[#fffaf0]"
+                        : "border-[#d8cebb] bg-[#fffdf7] text-[#3f5147] hover:border-[#14251f]",
+                    )}
+                  >
+                    {nombre}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-ink-2">
-            Filtros rápidos
-          </p>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {resultado.conteos.map((opcionFiltro) => {
-              const activo = filtro === opcionFiltro.valor;
-              const vacio = opcionFiltro.cantidad === 0 && !activo;
-              return (
-                <button
-                  key={opcionFiltro.etiqueta}
-                  type="button"
-                  aria-pressed={activo}
-                  disabled={vacio}
-                  onClick={() =>
-                    setFiltro(activo ? null : (opcionFiltro.valor as FiltroPromocion))
-                  }
-                  className={cn(
-                    "focus-ring min-h-[44px] rounded-full border px-3 text-sm",
-                    activo
-                      ? "border-ink bg-ink text-paper"
-                      : "border-line bg-surface text-ink-2 hover:border-line-strong",
-                    vacio && "cursor-not-allowed opacity-40",
-                  )}
-                >
-                  {opcionFiltro.etiqueta} ({opcionFiltro.cantidad})
-                </button>
-              );
-            })}
+            {filtrando ? (
+              <button
+                type="button"
+                onClick={limpiar}
+                className="focus-ring inline-flex min-h-[44px] items-center rounded-full border border-[#14251f]/25 px-4 text-sm font-bold text-[#14251f] transition-colors hover:border-[#14251f] hover:bg-[#fffaf0] motion-reduce:transition-none"
+              >
+                Limpiar filtros
+              </button>
+            ) : null}
           </div>
-          {filtro ? (
-            <p
-              aria-live="polite"
-              className="mt-2 text-sm text-ink-2"
-            >
-              Filtro activo:{" "}
-              <strong className="font-semibold text-ink">
-                {FILTROS_DEMO.find((opcion) => opcion.valor === filtro)
-                  ?.etiqueta ?? filtro}
-              </strong>{" "}
-              · {resultado.visibles.length} de {resultado.total} productos.
-              Tocá el filtro de nuevo para quitarlo.
-            </p>
+        </aside>
+
+        {/* Escaparate ------------------------------------------------------ */}
+        <div className="min-w-0 space-y-7">
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#14251f]/15 pb-5">
+            <div className="min-w-0">
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#9b3a24]">
+                Catálogo vivo
+              </p>
+              <h3 className="mt-1.5 font-display text-[2.1rem] font-semibold leading-[1.02] tracking-[-0.03em] text-[#14251f] sm:text-[2.7rem]">
+                {resultado.ocasion
+                  ? `${resultado.ocasion.etiqueta} · ${
+                      resultado.ocasion.diasRestantes === 0
+                        ? "es hoy"
+                        : `faltan ${resultado.ocasion.diasRestantes} ${
+                            resultado.ocasion.diasRestantes === 1
+                              ? "día"
+                              : "días"
+                          }`
+                    }`
+                  : `Temporada ${resultado.temporada.etiqueta}`}
+              </h3>
+              <p className="mt-2 max-w-[600px] text-sm leading-[1.6] text-[#5c6258]">
+                {resultado.ocasion
+                  ? "Los productos de la ocasión se acomodan primero; el resto sigue disponible."
+                  : "Sin campaña activa, el orden rota por temporada y categoría."}
+              </p>
+            </div>
+            <span className="shrink-0 -rotate-2 rounded-[4px] border-2 border-[#14251f] px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-[#14251f]">
+              Ordenado solo
+            </span>
+          </div>
+
+          {/* Promo relámpago --------------------------------------------- */}
+          {promoProducto &&
+          promoAplicada &&
+          promoDescuento &&
+          promoCuenta &&
+          !promoCuenta.vencida ? (
+            <div className="rounded-[22px] border-2 border-[#14251f] bg-[#d8f36a] p-4 text-[#14251f] sm:p-5">
+              <div className="grid gap-4 sm:grid-cols-[8rem_minmax(0,1fr)]">
+                <div className="relative aspect-[16/10] overflow-hidden rounded-[16px] border border-[#14251f]/20 bg-[#fffaf0] sm:aspect-[4/5]">
+                  <ImagenConRespaldo
+                    src={promoProducto.imagen_url ?? ""}
+                    alt={promoProducto.nombre}
+                    respaldo={promoProducto.nombre.slice(0, 1)}
+                    className="h-full w-full object-cover"
+                    respaldoClassName="flex h-full w-full items-center justify-center font-display text-3xl text-[#d94726]/25"
+                  />
+                  <FotoDemo />
+                </div>
+                <div className="min-w-0">
+                  <p className="inline-flex items-center gap-1.5 text-[0.66rem] font-bold uppercase tracking-[0.15em] text-[#14251f]">
+                    <Flame aria-hidden="true" className="h-3.5 w-3.5" />
+                    Oferta relámpago
+                  </p>
+                  <h3 className="mt-1.5 font-display text-[1.8rem] font-semibold leading-none tracking-[-0.02em]">
+                    {promoProducto.nombre}
+                  </h3>
+                  <p className="mt-1.5 max-w-[520px] text-sm leading-[1.55] text-[#3b4d2a]">
+                    {DEMO_PROMO.mensaje}
+                  </p>
+                  <p className="mt-2 flex flex-wrap items-baseline gap-2">
+                    <span className="font-display text-[2rem] font-semibold leading-none tabular-nums">
+                      {formatMoney(promoDescuento.promocional)}
+                    </span>
+                    <span className="text-sm text-[#3b4d2a] line-through">
+                      {formatMoney(promoDescuento.normal)}
+                    </span>
+                    <span className="rounded-full bg-[#14251f] px-2 py-0.5 text-[0.68rem] font-bold text-[#d8f36a]">
+                      -{promoDescuento.porcentaje}%
+                    </span>
+                  </p>
+                  <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm text-[#3b4d2a]">
+                    <Clock3 aria-hidden="true" className="h-3.5 w-3.5" />
+                    Termina en {promoCuenta.texto} · contador de ejemplo
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => agregar(promoAplicada)}
+                    className="focus-ring mt-3 flex min-h-[44px] w-fit items-center justify-center gap-1.5 rounded-full bg-[#14251f] px-4 py-2.5 text-sm font-bold text-[#fffaf0] transition-colors hover:bg-[#1f3b31] motion-reduce:transition-none"
+                  >
+                    <Plus aria-hidden="true" className="h-4 w-4" />
+                    Agregar a la consulta
+                  </button>
+                </div>
+              </div>
+            </div>
           ) : null}
-        </div>
-      </div>
 
-      {/* Categorías -------------------------------------------------------- */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        <button
-          type="button"
-          onClick={() => setCategoria(null)}
-          aria-pressed={categoria === null}
-          className={cn(
-            "focus-ring min-h-[44px] shrink-0 rounded-full border px-3 text-sm",
-            categoria === null
-              ? "border-ink bg-ink text-paper"
-              : "border-line bg-surface text-ink-2 hover:border-line-strong",
-          )}
-        >
-          Todas
-        </button>
-        {resultado.categorias.map((nombre) => (
-          <button
-            key={nombre}
-            type="button"
-            onClick={() => setCategoria(nombre)}
-            aria-pressed={categoria === nombre}
-            className={cn(
-              "focus-ring min-h-[44px] shrink-0 rounded-full border px-3 text-sm",
-              categoria === nombre
-                ? "border-ink bg-ink text-paper"
-                : "border-line bg-surface text-ink-2 hover:border-line-strong",
+          <EventosCatalogo
+            evento={eventoDemo}
+            maxItems={4}
+            productosCatalogo={productos}
+            variante="editorial"
+          />
+
+          {/* Destacados -------------------------------------------------- */}
+          {resultado.destacados.length > 0 ? (
+            <div>
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="font-display text-[1.65rem] font-semibold leading-none tracking-[-0.02em] text-[#14251f]">
+                  Destacados para{" "}
+                  {resultado.ocasion?.etiqueta ?? "la temporada"}
+                </h3>
+                <p className="text-sm text-[#5c6258]">Se ordenan solos</p>
+              </div>
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                {resultado.destacados.map((producto) => (
+                  <TarjetaDemo
+                    key={producto.id}
+                    producto={producto}
+                    onAgregar={agregar}
+                    onAbrir={setDetalle}
+                    agregado={agregado === producto.id}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {/* Grilla ------------------------------------------------------ */}
+          <div>
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h3 className="font-display text-[1.65rem] font-semibold leading-none tracking-[-0.02em] text-[#14251f]">
+                  {filtrando ? "Resultados" : "Todo el catálogo"}
+                </h3>
+                <p className="mt-1.5 text-sm text-[#5c6258]">
+                  {resultado.visibles.length} de {resultado.total} productos
+                </p>
+              </div>
+            </div>
+
+            {resultado.visibles.length === 0 ? (
+              <div className="rounded-[20px] border border-dashed border-[#14251f]/25 px-4 py-10 text-center">
+                <p className="font-display text-[1.45rem] font-semibold text-[#14251f]">
+                  No encontramos productos con ese filtro.
+                </p>
+                <p className="mt-1 text-sm text-[#5c6258]">
+                  Probá con otra ocasión o mirá el catálogo completo.
+                </p>
+                <button
+                  type="button"
+                  onClick={limpiar}
+                  className="focus-ring mt-3 inline-flex min-h-[44px] items-center rounded-full border border-[#14251f]/25 px-4 text-sm font-bold text-[#14251f] hover:border-[#14251f] hover:bg-[#f4efe4]"
+                >
+                  Limpiar filtros
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+                {resultado.visibles.map((producto) => (
+                  <TarjetaDemo
+                    key={producto.id}
+                    producto={producto}
+                    onAgregar={agregar}
+                    onAbrir={setDetalle}
+                    agregado={agregado === producto.id}
+                  />
+                ))}
+              </div>
             )}
-          >
-            {nombre}
-          </button>
-        ))}
-      </div>
-
-      {/* Destacados -------------------------------------------------------- */}
-      {resultado.destacados.length > 0 ? (
-        <div>
-          <div className="flex items-baseline justify-between gap-2">
-            <h3 className="font-display text-lg text-ink">
-              Destacados para {resultado.ocasion?.etiqueta ?? "la temporada"}
-            </h3>
-            <p className="text-sm text-ink-2">Se ordenan solos</p>
-          </div>
-          <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {resultado.destacados.map((producto) => (
-              <TarjetaDemo
-                key={producto.id}
-                producto={producto}
-                onAgregar={agregar}
-                onAbrir={setDetalle}
-                agregado={agregado === producto.id}
-              />
-            ))}
           </div>
         </div>
-      ) : null}
-
-      {/* Grilla ------------------------------------------------------------ */}
-      <div>
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className="font-display text-lg text-ink">
-            {filtrando ? "Resultados" : "Todo el catálogo"}
-          </h3>
-          <p className="text-sm text-ink-2">
-            {resultado.visibles.length} de {resultado.total}
-          </p>
-        </div>
-
-        {resultado.visibles.length === 0 ? (
-          <div className="mt-3 rounded-lg border border-dashed border-line px-4 py-8 text-center">
-            <p className="font-semibold text-ink">
-              No encontramos productos con ese filtro.
-            </p>
-            <p className="mt-1 text-sm text-ink-2">
-              Probá con otra ocasión o mirá el catálogo completo.
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={limpiar}
-              className="mt-3"
-            >
-              Limpiar filtros
-            </Button>
-          </div>
-        ) : (
-          <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-            {resultado.visibles.map((producto) => (
-              <TarjetaDemo
-                key={producto.id}
-                producto={producto}
-                onAgregar={agregar}
-                onAbrir={setDetalle}
-                agregado={agregado === producto.id}
-              />
-            ))}
-          </div>
-        )}
       </div>
 
-      {/* Barra de consulta ------------------------------------------------- */}
+      {/* Barra de consulta ------------------------------------------------ */}
       {items.length > 0 ? (
         <div className="sticky bottom-3 z-20">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/30 bg-ink p-3 text-paper shadow-sheet">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border-2 border-[#14251f] bg-[#14251f] p-3 pr-4 text-[#fffaf0] shadow-[6px_6px_0_#ff5a36]">
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-sm font-semibold">
                 <ShoppingBag aria-hidden="true" className="h-4 w-4" />
                 Tu consulta · {resumen.items}{" "}
                 {resumen.items === 1 ? "producto" : "productos"}
               </p>
-              <p className="text-sm text-paper/70">
+              <p className="text-sm text-[#bfcfc3]">
                 {resumen.unidades}{" "}
                 {resumen.unidades === 1 ? "unidad" : "unidades"} ·{" "}
                 {formatMoney(resumen.total)}
               </p>
             </div>
-            <Button
+            <button
               type="button"
-              variant="primary"
               onClick={abrirConsulta}
-              className="gap-1.5"
+              className="focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#d8f36a] px-4 py-2 text-sm font-bold text-[#14251f] transition-colors hover:bg-[#e6fa8b] motion-reduce:transition-none"
             >
               Ver consulta
               <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </Button>
+            </button>
           </div>
         </div>
       ) : null}

@@ -238,7 +238,7 @@ test("las fotos de ejemplo llevan rótulo demo sin tocar el carrito ni la consul
 
   assert.match(catalogoDemoUi, /function FotoDemo\(\)/);
   assert.ok((catalogoDemoUi.match(/<FotoDemo \/>/g) ?? []).length >= 3);
-  assert.match(catalogoDemoUi, /pointer-events-none absolute right-2 top-2/);
+  assert.match(catalogoDemoUi, /pointer-events-none absolute bottom-2 right-2/);
   assert.match(catalogoDemoUi, /onClick=\{\(\) => onAgregar\(producto\)\}/);
   assert.match(catalogoDemoUi, /<DemoConsulta[\s\S]*onCantidad=/);
   assert.match(catalogoDemoUi, /Datos e imágenes de ejemplo/);

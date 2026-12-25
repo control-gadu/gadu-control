@@ -10,17 +10,31 @@ const panel = leer("src/components/demo/demo-panel.tsx");
 const catalogo = leer("src/components/demo/demo-catalogo.tsx");
 const consulta = leer("src/components/demo/demo-consulta.tsx");
 
-test("/demo deja el relieve y las migas de 11px; pestañas con subrayado", () => {
-  for (const fuente of [page, panel, catalogo, consulta]) {
-    assert.doesNotMatch(fuente, /neu-|data-neu/);
-    assert.doesNotMatch(fuente, /text-\[|text-xs/);
+test("/demo usa la nueva identidad editorial y un marco propio de demo", () => {
+  const sistema = [page, panel, catalogo, consulta].join("\n");
+  for (const color of ["#f4efe4", "#14251f", "#ff5a36", "#d8f36a", "#d94726"]) {
+    assert.ok(sistema.includes(color), color);
   }
-  assert.match(panel, /border-b-2/);
-  assert.match(panel, /border-transparent/);
-  assert.doesNotMatch(panel, /rounded-full/);
+  assert.match(page, /font-display/);
+  assert.match(page, /<LogoGadu/);
+  assert.match(page, /sticky top-0 z-40/);
+  assert.match(page, /Probalo como cliente\./);
+  assert.match(page, /Entendelo como dueño\./);
+  assert.match(panel, /border-2 border-\[#14251f\]/);
+  assert.match(panel, /shadow-\[10px_10px_0_#ff5a36\]/);
+  assert.doesNotMatch(page, /buttonVariants/);
+  assert.doesNotMatch(panel, /buttonVariants/);
 });
 
-test("Ventas reemplaza tarjetas por totales tabulares y tabla que se adapta en móvil", () => {
+test("el panel tiene tabs segmentadas y Ventas con totales coherentes y tabla adaptable", () => {
+  assert.match(panel, /role="tablist"/);
+  assert.match(panel, /aria-label="Secciones de la demo"/);
+  assert.match(panel, /bg-\[#f0e9db\]/);
+  assert.match(panel, /Ventas del día/);
+  assert.match(panel, /Efectivo/);
+  assert.match(panel, /Transferencias/);
+  assert.match(panel, /Movimientos de ejemplo/);
+  assert.doesNotMatch(panel, /Ticket promedio/);
   assert.match(panel, /<table className="w-full text-left text-sm">/);
   assert.match(panel, /tabular whitespace-nowrap/);
   assert.match(panel, /sm:table-cell/);
@@ -28,10 +42,36 @@ test("Ventas reemplaza tarjetas por totales tabulares y tabla que se adapta en m
   assert.doesNotMatch(panel, /min-w-\[620px\]/);
 });
 
-test("Caja se pliega en filas planas y la barra sticky reserva espacio inferior", () => {
-  assert.match(panel, /<dl className="border-y border-line">/);
-  assert.match(panel, /tabular font-display text-title text-ink/);
+test("Caja mantiene el cierre en tarjeta tinta y la demo conserva solo lectura", () => {
+  assert.match(panel, /bg-\[#14251f\] p-5 text-\[#f4efe4\]/);
+  assert.match(panel, /Cierre de caja/);
+  assert.match(panel, /DEMO_CAJA\.saldo/);
+  assert.match(panel, /DEMO_CAJA\.gastos/);
+  assert.match(panel, /Cifras de ejemplo para mostrar el cierre/);
+  assert.match(panel, /No se guardan cambios ni se escribe en\s+la base real/);
+});
+
+test("el catálogo separa controles y escaparate, con tarjetas y barra de consulta nuevas", () => {
+  assert.match(catalogo, /lg:grid-cols-\[250px_minmax\(0,1fr\)\]/);
+  assert.match(catalogo, /lg:sticky lg:top-24/);
+  assert.match(catalogo, /id="demo-busqueda"/);
+  assert.match(catalogo, /rounded-\[22px\] border border-\[#d8cebb\] bg-\[#f4efe4\]/);
+  assert.match(catalogo, /rounded-\[18px\] border border-\[#d8cebb\] bg-\[#fffdf7\]/);
+  assert.match(catalogo, /bg-\[#d8f36a\]/);
+  assert.match(catalogo, /variante="editorial"/);
   assert.match(catalogo, /items\.length > 0 && "pb-24"/);
   assert.match(catalogo, /sticky bottom-3/);
-  assert.match(catalogo, /className="group flex flex-col overflow-hidden border-t border-line pt-2"/);
+  assert.match(catalogo, /shadow-\[6px_6px_0_#ff5a36\]/);
+  assert.match(consulta, /rounded-\[18px\] border border-\[#d8cebb\]/);
+  assert.match(consulta, /bg-\[#d8f36a\]/);
+  assert.match(consulta, /bg-\[#fffdf7\]/);
+});
+
+test("la banda de cierre conecta con registro y planes, sin comisión", () => {
+  assert.match(page, /id="demo-cierre-titulo"/);
+  assert.match(page, /Tu negocio también puede verse así de ordenado\./);
+  assert.match(page, /href=\{registroHref\}/);
+  assert.match(page, /href=\{preciosHref\}/);
+  assert.match(page, /Volver a los planes/);
+  assert.doesNotMatch(page, /0% comisión|comisión por venta/);
 });

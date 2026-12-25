@@ -53,7 +53,10 @@ test("/demo vuelve a /inicio#precios conservando ?origen=turnos", () => {
   assert.match(page, /href=\{inicioHref\}/);
   assert.match(page, /href=\{loginHref\}/);
   assert.match(page, /href=\{registroHref\}/);
-  assert.match(page, /<DemoPanel demoPublicado=\{demoPublicado\} registroHref=\{registroHref\} \/>/);
+  assert.match(
+    page,
+    /<DemoPanel\s+demoPublicado=\{demoPublicado\}\s+registroHref=\{registroHref\}\s*\/>/,
+  );
   assert.match(page, /etiquetaOrigen\(origen\)/);
   assert.doesNotMatch(page, /href="\/(?:inicio|login|registro)/);
   assert.match(panel, /registroHref\?: string;/);
@@ -70,10 +73,9 @@ test("/demo unifica sus CTA a Crear mi cuenta gratis", () => {
 });
 
 test("/demo encuadra la vista y cierra con CTA a registro", () => {
-  assert.match(
-    page,
-    /Así lo ve tu cliente\. En Ventas y Caja ves lo que verías vos\./,
-  );
+  assert.match(page, /Probalo como cliente\./);
+  assert.match(page, /Entendelo como dueño\./);
+  assert.match(page, /En Ventas y Caja ves el\s+mismo día desde tu lado\./);
   assert.match(page, /Crear mi cuenta gratis/);
   assert.doesNotMatch(page, /0% comisión|comisión por venta/);
 });
@@ -81,7 +83,8 @@ test("/demo encuadra la vista y cierra con CTA a registro", () => {
 test("la demo mantiene las fotos rotuladas y el tono neutral", () => {
   assert.match(page, /Demo para comercios/);
   assert.match(page, /Solo lectura · fotos y datos de ejemplo/);
-  assert.match(page, /Así vende un comercio con catálogo vivo\./);
+  assert.match(page, /Probalo como cliente\./);
+  assert.match(page, /Entendelo como dueño\./);
   assert.match(page, /Probá el catálogo como cliente/);
   assert.match(panel, /Fotos y datos de ejemplo/);
   assert.match(catalogo, /function FotoDemo\(\)/);
