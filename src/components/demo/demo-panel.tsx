@@ -78,11 +78,11 @@ export function DemoPanel({
     demoPublicado?.negocio?.nombre_negocio || DEMO_NEGOCIO.nombre_negocio;
 
   return (
-    <div className="overflow-hidden rounded-[26px] border-2 border-[#14251f] bg-[#fffdf7] shadow-[10px_10px_0_#ff5a36]">
+    <div className="overflow-hidden rounded-[26px] border-2 border-[#14251f] bg-[#fffdf7] shadow-[10px_10px_0_#2d4fe3]">
       <div className="border-b border-[#14251f]/15 px-4 pb-3 pt-5 sm:px-6 sm:pt-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#9b3a24]">
+            <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#2442b8]">
               Estás probando
             </p>
             <h2 className="mt-1 font-display text-[1.8rem] font-semibold leading-none tracking-[-0.025em] text-[#14251f] sm:text-[2.2rem]">
@@ -118,7 +118,7 @@ export function DemoPanel({
               className={cn(
                 "focus-ring inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-full px-2 text-[0.72rem] font-bold transition motion-reduce:transition-none sm:shrink-0 sm:px-4 sm:text-sm",
                 pestana === id
-                  ? "bg-[#14251f] text-[#fffaf0]"
+                  ? "bg-[#2d4fe3] text-[#fffaf0]"
                   : "text-[#3f5147] hover:bg-[#fffaf0] hover:text-[#14251f]",
               )}
             >
@@ -221,7 +221,7 @@ export function DemoPanel({
                             "inline-flex rounded-full px-2 py-0.5 text-[0.68rem] font-bold",
                             venta.estado === "Pagada"
                               ? "bg-[#d8f36a] text-[#14251f]"
-                              : "bg-[#ffe3ca] text-[#7d3c18]",
+                              : "bg-[#e5ebff] text-[#2442b8]",
                           )}
                         >
                           {venta.estado}

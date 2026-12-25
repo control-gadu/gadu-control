@@ -183,7 +183,7 @@ export function DemoConsulta({
         {errorCopia ? (
           <p
             role="alert"
-            className="rounded-[14px] border border-[#e3b58e] bg-[#fff0e4] px-3 py-2 text-sm text-[#7d3c18]"
+            className="rounded-[14px] border border-[#e7b7b1] bg-[#fdecea] px-3 py-2 text-sm text-[#b42318]"
           >
             El navegador no nos dio permiso para copiar. Seleccioná el texto y
             copialo a mano.
@@ -191,7 +191,7 @@ export function DemoConsulta({
         ) : null}
 
         <div className="rounded-[18px] border border-[#d8cebb] bg-[#f4efe4] p-4">
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#9b3a24]">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#2442b8]">
             ¿Quién recibe la consulta?
           </p>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -257,7 +257,7 @@ export function DemoConsulta({
                       alt={`Foto demo: ${item.producto.nombre}`}
                       respaldo={item.producto.nombre.slice(0, 1)}
                       className="h-full w-full object-cover"
-                      respaldoClassName="flex h-full w-full items-center justify-center font-display text-xl text-[#d94726]/30"
+                      respaldoClassName="flex h-full w-full items-center justify-center font-display text-xl text-[#2d4fe3]/30"
                     />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -301,7 +301,7 @@ export function DemoConsulta({
                         type="button"
                         onClick={() => onQuitar(item.producto.id)}
                         aria-label={`Quitar ${item.producto.nombre} de la consulta`}
-                        className="focus-ring ml-auto inline-flex h-10 w-10 items-center justify-center rounded-full text-[#9b3a24] hover:bg-[#fff0e4]"
+                        className="focus-ring ml-auto inline-flex h-10 w-10 items-center justify-center rounded-full text-[#b42318] hover:bg-[#fdecea]"
                       >
                         <Trash2 aria-hidden="true" className="h-4 w-4" />
                       </button>
@@ -400,7 +400,7 @@ export function DemoConsulta({
             <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6c6c5f]">
               Vista previa del mensaje
             </p>
-            <span className="rounded-full bg-[#ff5a36] px-2.5 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.1em] text-[#14251f]">
+            <span className="rounded-full bg-[#2d4fe3] px-2.5 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.1em] text-[#fffaf0]">
               Ejemplo
             </span>
           </div>
@@ -432,7 +432,7 @@ export function DemoConsulta({
             type="button"
             onClick={onVaciar}
             disabled={items.length === 0}
-            className="focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-2 text-sm font-bold text-[#9b3a24] transition-colors hover:bg-[#fff0e4] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+            className="focus-ring inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-2 text-sm font-bold text-[#b42318] transition-colors hover:bg-[#fdecea] disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
           >
             <Trash2 aria-hidden="true" className="h-4 w-4" />
             Vaciar consulta

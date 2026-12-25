@@ -121,7 +121,7 @@ export default async function DemoPage({
       {etiquetaOrigen(origen) ? (
         <p
           role="status"
-          className="border-b border-[#14251f] bg-[#ff5a36] px-4 py-2 text-center text-sm font-semibold text-[#14251f]"
+          className="border-b border-[#14251f]/20 bg-[#2d4fe3] px-4 py-2 text-center text-sm font-semibold text-[#fffaf0]"
         >
           {etiquetaOrigen(origen)}
         </p>
@@ -132,7 +132,7 @@ export default async function DemoPage({
           <div className="mx-auto grid w-[min(1200px,calc(100%-30px))] gap-9 pb-10 sm:w-[min(1200px,calc(100%-48px))] sm:pb-12 lg:grid-cols-[1.04fr_0.96fr] lg:items-end lg:gap-12 lg:pb-14">
             <div>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold">
-                <span className="inline-flex items-center gap-1.5 text-[#9b3a24]">
+                <span className="inline-flex items-center gap-1.5 text-[#2442b8]">
                   <Store aria-hidden="true" className="h-4 w-4" />
                   Demo para comercios
                 </span>
@@ -144,7 +144,7 @@ export default async function DemoPage({
 
               <h1 className="mt-5 max-w-[740px] font-display text-[2.8rem] font-semibold leading-[0.92] tracking-[-0.05em] text-[#14251f] sm:text-[3.6rem] lg:text-[3.9rem] xl:text-[4.15rem]">
                 Probalo como cliente.{" "}
-                <span className="block text-[#d94726]">
+                <span className="block text-[#2d4fe3]">
                   Entendelo como dueño.
                 </span>
               </h1>
@@ -161,7 +161,7 @@ export default async function DemoPage({
             </div>
 
             <div className="hidden border-t border-[#14251f]/20 pt-4 lg:block lg:w-[370px] lg:justify-self-end">
-              <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#9b3a24]">
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#2442b8]">
                 Tu recorrido
               </p>
               <ol className="mt-3 grid gap-3.5">
@@ -183,7 +183,7 @@ export default async function DemoPage({
                   ],
                 ].map(([numero, titulo, texto]) => (
                   <li key={numero} className="flex gap-3">
-                    <span className="w-7 shrink-0 font-display text-[1.55rem] font-semibold leading-none text-[#d94726]">
+                    <span className="w-7 shrink-0 font-display text-[1.55rem] font-semibold leading-none text-[#2d4fe3]">
                       {numero}
                     </span>
                     <div>
@@ -214,16 +214,16 @@ export default async function DemoPage({
 
       <section
         aria-labelledby="demo-cierre-titulo"
-        className="relative overflow-hidden bg-[#ff5a36] py-14 text-[#14251f] sm:py-16 lg:py-20"
+        className="relative overflow-hidden bg-[#2d4fe3] py-14 text-[#fffaf0] sm:py-16 lg:py-20"
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-28 -top-40 h-[380px] w-[380px] rounded-full border-[32px] border-[#14251f]/10"
+          className="pointer-events-none absolute -right-28 -top-40 h-[380px] w-[380px] rounded-full border-[32px] border-[#fffaf0]/15"
         />
         <div className="relative mx-auto grid w-[min(1200px,calc(100%-30px))] gap-8 sm:w-[min(1200px,calc(100%-48px))] lg:grid-cols-[1fr_auto] lg:items-end lg:gap-12">
           <div>
-            <p className="inline-flex items-center gap-2 text-[0.72rem] font-bold uppercase tracking-[0.18em] text-[#14251f]">
-              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#14251f]" />
+            <p className="inline-flex items-center gap-2 text-[0.72rem] font-bold uppercase tracking-[0.18em] text-[#fffaf0]">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#d8f36a]" />
               ¿Te gustó lo que viste?
             </p>
             <h2
@@ -232,7 +232,7 @@ export default async function DemoPage({
             >
               Tu negocio también puede verse así de ordenado.
             </h2>
-            <p className="mt-4 max-w-[680px] text-[1.02rem] leading-[1.65] text-[#14251f]">
+            <p className="mt-4 max-w-[680px] text-[1.02rem] leading-[1.65] text-[#eef1ff]">
               {planFreemium && planPro ? (
                 <>
                   Plan Freemium gratis: {planFreemium.limiteProductos} productos,{" "}
@@ -246,7 +246,7 @@ export default async function DemoPage({
               )}
             </p>
             {contador && planPro ? (
-              <p className="mt-1.5 text-sm font-semibold text-[#14251f]">
+              <p className="mt-1.5 text-sm font-semibold text-[#eef1ff]">
                 Cupo {contador.siguienteCupo} · {contador.tramoEtiqueta}
                 {precioPro !== null && precioPro < planPro.precioArs
                   ? ` · Tarifa estándar ${formatMoney(planPro.precioArs)}/mes`
@@ -258,7 +258,7 @@ export default async function DemoPage({
           <div className="flex flex-col-reverse gap-3 sm:flex-row lg:flex-col lg:items-stretch">
             <Link
               href={preciosHref}
-              className="focus-ring inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border border-[#14251f]/40 px-5 py-3 text-sm font-bold text-[#14251f] transition-colors hover:border-[#14251f] hover:bg-[#fffaf0]/50 motion-reduce:transition-none"
+              className="focus-ring inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border border-[#fffaf0]/50 px-5 py-3 text-sm font-bold text-[#fffaf0] transition-colors hover:border-[#fffaf0] hover:bg-[#fffaf0]/10 motion-reduce:transition-none"
             >
               <ArrowLeft aria-hidden="true" className="h-4 w-4" />
               Volver a los planes

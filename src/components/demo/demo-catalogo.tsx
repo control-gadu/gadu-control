@@ -95,12 +95,12 @@ function TarjetaDemo({
             alt={producto.nombre}
             respaldo={producto.nombre.slice(0, 1)}
             className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02] motion-reduce:transition-none"
-            respaldoClassName="flex h-full w-full items-center justify-center font-display text-4xl text-[#d94726]/25"
+            respaldoClassName="flex h-full w-full items-center justify-center font-display text-4xl text-[#2d4fe3]/25"
           />
         </button>
         <div className="pointer-events-none absolute left-2 top-2 flex flex-wrap gap-1">
           {precios.oferta ? (
-            <span className="rounded-full bg-[#ff5a36] px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-[#14251f]">
+            <span className="rounded-full bg-[#2d4fe3] px-2 py-0.5 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-[#fffaf0]">
               Oferta
             </span>
           ) : null}
@@ -120,7 +120,7 @@ function TarjetaDemo({
         <button
           type="button"
           onClick={() => onAbrir(producto)}
-          className="focus-ring mt-1 line-clamp-2 text-left font-display text-[1.15rem] font-semibold leading-[1.12] text-[#14251f] hover:underline hover:underline-offset-2"
+                  className="focus-ring mt-1 line-clamp-2 text-left font-display text-[1.05rem] font-semibold leading-[1.12] text-[#14251f] hover:underline hover:underline-offset-2 sm:text-[1.15rem]"
         >
           {producto.nombre}
         </button>
@@ -140,7 +140,7 @@ function TarjetaDemo({
           </p>
         ) : null}
         {etiquetas.length > 0 ? (
-          <p className="mt-2 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-[#9b3a24]">
+          <p className="mt-2 text-[0.62rem] font-bold uppercase tracking-[0.08em] text-[#2442b8]">
             {etiquetas.join(" · ")}
           </p>
         ) : null}
@@ -209,7 +209,7 @@ function DetalleDemo({
             alt={producto.nombre}
             respaldo={producto.nombre.slice(0, 1)}
             className="h-full w-full object-cover"
-            respaldoClassName="flex h-full w-full items-center justify-center font-display text-5xl text-[#d94726]/25"
+            respaldoClassName="flex h-full w-full items-center justify-center font-display text-5xl text-[#2d4fe3]/25"
           />
           <FotoDemo />
         </div>
@@ -237,7 +237,7 @@ function DetalleDemo({
         ) : null}
 
         {etiquetas.length > 0 ? (
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.1em] text-[#9b3a24]">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.1em] text-[#2442b8]">
             {etiquetas.join(" · ")}
           </p>
         ) : null}
@@ -375,6 +375,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
     useState<DestinatarioDemo>("duena");
   const [agregado, setAgregado] = useState<string | null>(null);
   const [detalle, setDetalle] = useState<ProductoCatalogo | null>(null);
+  const [filtrosMovilesAbiertos, setFiltrosMovilesAbiertos] = useState(false);
   const resumen = resumenCarrito(items, modalidad);
 
   // Reloj simulado: arranca al mediodía del escenario y avanza con la sesión.
@@ -426,6 +427,8 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
     Boolean(categoria) ||
     Boolean(filtro) ||
     preferencias.length > 0;
+  const filtrosExtraActivos =
+    preferencias.length + (filtro ? 1 : 0) + (categoria ? 1 : 0);
 
   function cambiarEscenario(id: EscenarioId) {
     setEscenarioId(id);
@@ -475,7 +478,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
       <div className="rounded-[22px] border border-[#d8cebb] bg-[#f4efe4] p-4 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="inline-flex items-center gap-2 text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#9b3a24]">
+            <p className="inline-flex items-center gap-2 text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#2442b8]">
               <CalendarDays aria-hidden="true" className="h-3.5 w-3.5" />
               Fecha simulada
             </p>
@@ -557,7 +560,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                 {resultado.etiquetaIntencion ? (
                   <p
                     aria-live="polite"
-                    className="inline-flex flex-wrap items-center gap-1.5 text-sm text-[#9b3a24]"
+                    className="inline-flex flex-wrap items-center gap-1.5 text-sm text-[#2442b8]"
                   >
                     <Tag aria-hidden="true" className="h-3.5 w-3.5" />
                     Detectamos:{" "}
@@ -598,6 +601,36 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
               </div>
             </div>
 
+            <button
+              type="button"
+              aria-expanded={filtrosMovilesAbiertos}
+              aria-controls="demo-mas-filtros"
+              onClick={() => setFiltrosMovilesAbiertos((abierto) => !abierto)}
+              className="focus-ring flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[14px] border border-[#d8cebb] bg-[#fffdf7] px-4 text-left text-sm font-bold text-[#14251f] transition-colors hover:border-[#14251f] lg:hidden"
+            >
+              <span>
+                {filtrosMovilesAbiertos ? "Ocultar filtros" : "Más filtros"}
+                {filtrosExtraActivos > 0
+                  ? ` · ${filtrosExtraActivos} ${
+                      filtrosExtraActivos === 1 ? "activo" : "activos"
+                    }`
+                  : ""}
+              </span>
+              <span
+                aria-hidden="true"
+                className="font-display text-[1.3rem] font-normal leading-none"
+              >
+                {filtrosMovilesAbiertos ? "−" : "+"}
+              </span>
+            </button>
+
+            <div
+              id="demo-mas-filtros"
+              className={cn(
+                "space-y-5",
+                !filtrosMovilesAbiertos && "hidden lg:block",
+              )}
+            >
             <div>
               <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#6c6c5f]">
                 Preferencias
@@ -719,6 +752,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                 Limpiar filtros
               </button>
             ) : null}
+            </div>
           </div>
         </aside>
 
@@ -726,7 +760,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
         <div className="min-w-0 space-y-7">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#14251f]/15 pb-5">
             <div className="min-w-0">
-              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#9b3a24]">
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-[#2442b8]">
                 Catálogo vivo
               </p>
               <h3 className="mt-1.5 font-display text-[2.1rem] font-semibold leading-[1.02] tracking-[-0.03em] text-[#14251f] sm:text-[2.7rem]">
@@ -767,7 +801,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
                     alt={promoProducto.nombre}
                     respaldo={promoProducto.nombre.slice(0, 1)}
                     className="h-full w-full object-cover"
-                    respaldoClassName="flex h-full w-full items-center justify-center font-display text-3xl text-[#d94726]/25"
+                    respaldoClassName="flex h-full w-full items-center justify-center font-display text-3xl text-[#2d4fe3]/25"
                   />
                   <FotoDemo />
                 </div>
@@ -890,7 +924,7 @@ export function DemoCatalogo({ demoPublicado }: DemoCatalogoProps) {
       {/* Barra de consulta ------------------------------------------------ */}
       {items.length > 0 ? (
         <div className="sticky bottom-3 z-20">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border-2 border-[#14251f] bg-[#14251f] p-3 pr-4 text-[#fffaf0] shadow-[6px_6px_0_#ff5a36]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border-2 border-[#14251f] bg-[#14251f] p-3 pr-4 text-[#fffaf0] shadow-[6px_6px_0_#2d4fe3]">
             <div className="min-w-0">
               <p className="flex items-center gap-1.5 text-sm font-semibold">
                 <ShoppingBag aria-hidden="true" className="h-4 w-4" />
