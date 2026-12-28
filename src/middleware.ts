@@ -35,7 +35,8 @@ const PLACEHOLDER =
 /**
  * Rate limiting básico por IP.
  *
- * - 5 intentos cada 15 minutos para login/registro.
+ * - 5 mutaciones cada 15 minutos para login/registro. Las vistas, recargas,
+ *   prefetch y peticiones RSC hacia esas páginas no consumen este cupo.
  * - 60 peticiones por minuto para APIs.
  * - 600 peticiones por minuto para los endpoints máquina (Turnos/Cron), que se
  *   autentican con secreto/HMAC y no deben compartir el bucket de navegación.
@@ -81,12 +82,47 @@ function respuesta429(reintentarEnSegundos: number, mensaje: string) {
   );
 }
 
+/**
+ * ¿Esta petición a /login o /registro es una vista/navegación y no un intento
+ * de ingreso? Next pide estas páginas con GET (documento, RSC o prefetch), y
+ * una recarga o un link interno no deben gastar el cupo de autenticación.
+ *
+ * Devuelve `false` para mutaciones reales (por ejemplo una server action):
+ * esas sí pueden seguir limitadas por `limitadorAuth`.
+ */
+function esVistaOmitidaDelLimiteAuth(request: NextRequest): boolean {
+  const metodo = request.method.toUpperCase();
+  if (metodo === "GET" || metodo === "HEAD") return true;
+
+  const headers = request.headers;
+  if (headers.get("next-router-prefetch") === "1") return true;
+  if (headers.has("next-router-segment-prefetch")) return true;
+  if (headers.get("RSC") === "1") return true;
+
+  const proposito =
+    `${headers.get("sec-purpose") ?? ""} ${headers.get("purpose") ?? ""}`.toLowerCase();
+  if (proposito.includes("prefetch")) return true;
+
+  const destino = (headers.get("sec-fetch-dest") ?? "").toLowerCase();
+  if (destino === "document" || destino === "iframe" || destino === "frame") {
+    return true;
+  }
+  if ((headers.get("sec-fetch-mode") ?? "").toLowerCase() === "navigate") {
+    return true;
+  }
+
+  // Navegación HTML de un cliente que no manda las cabeceras Sec-Fetch-*.
+  return (headers.get("accept") ?? "").toLowerCase().includes("text/html");
+}
+
 /** Aplica el límite antes de tocar sesión, Supabase o cualquier dato. */
 function limitarPeticion(request: NextRequest): NextResponse | null {
   const { pathname } = request.nextUrl;
   const esAuth = pathname === "/login" || pathname === "/registro";
   const esApi = pathname.startsWith("/api/");
   if (!esAuth && !esApi) return null;
+
+  if (esAuth && esVistaOmitidaDelLimiteAuth(request)) return null;
 
   // Los endpoints máquina (Turnos/Cron) usan su propio bucket: 600/min en vez
   // del límite global de 60/min del navegador. Mantienen su auth propia.
