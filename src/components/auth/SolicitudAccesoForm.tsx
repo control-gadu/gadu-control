@@ -39,7 +39,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const TARJETA_FORM =
-  "rounded-[26px] border border-line bg-surface shadow-[8px_8px_0_rgb(var(--accent)/0.16)]";
+  "rounded-[6px] border border-line-strong bg-surface shadow-[10px_10px_0_#2d4fe3]";
 
 /**
  * Formulario previo al registro con Google (filtro de interesados).

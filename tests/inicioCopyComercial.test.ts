@@ -9,12 +9,10 @@ const inicio = leer("src/app/inicio/page.tsx");
 const modal = leer("src/components/landing/solicitud-catalogo-modal.tsx");
 const planes = leer("src/components/landing/planes-landing.tsx");
 
-test("hero con H1 nuevo, promesa de orden y prueba rápida", () => {
-  assert.match(inicio, /Vendé más\./);
-  assert.match(inicio, /Perseguí menos\./);
-  assert.match(inicio, /Dejá de perseguir\./);
-  assert.match(inicio, /Empezá a vender\./);
-  assert.match(inicio, /Cuadernos, chats y planillas te comen tiempo\./);
+test("hero Cierre de Caja, promesa y prueba rápida", () => {
+  assert.match(inicio, /Cerrá la caja\./);
+  assert.match(inicio, /Dormí tranquilo\./);
+  assert.match(inicio, /Ventas, cuotas y cobros en una sola\s+libreta\./);
   assert.match(inicio, /Gratis para empezar/);
   assert.match(inicio, /0% comisión por venta/);
   assert.match(inicio, /Cobro directo entre vos y tu cliente/);
@@ -26,22 +24,20 @@ test("hero con H1 nuevo, promesa de orden y prueba rápida", () => {
   assert.doesNotMatch(inicio, /\bclientas?\b/i);
 });
 
-test("el antes/después y el método aterrizan resultados concretos en criollo", () => {
+test("los tres resultados aterrizan el valor en criollo sin densidad", () => {
   for (const frase of [
-    "Buscás la cuota entre cuadernos y mensajes.",
-    "La ficha del cliente te dice cuánto debe y qué venció.",
-    "Tu catálogo está perdido entre chats.",
-    "Un solo link con productos, ofertas y combos.",
-    "El stock está repartido y nadie sabe cuánto hay.",
-    "Cada unidad tiene dueño, ubicación y movimiento.",
-    "La caja no cuadra y no sabés por qué.",
-    "Cierre diario, gastos y comisiones con historial.",
+    "Todo vendido.",
+    "Todo cobrado.",
+    "Todo cuadrado.",
+    "Catálogo, ofertas, cuotas y tu link de venta listo para compartir.",
+    "Cada cuota, cada pago y cada saldo en su lugar.",
+    "Ventas, gastos y saldo del día en una sola caja.",
   ]) {
     assert.ok(inicio.includes(frase), frase);
   }
-  assert.match(inicio, /Dejá de perseguir\./);
-  assert.match(inicio, /Tu día,\s*\n\s*<span className="block text-\[#f6e9ce\]">paso a paso\.<\/span>/);
-  assert.match(inicio, /No necesitás cambiar cómo vendés\./);
+  assert.match(inicio, /Lo que vendiste, quién te debe/);
+  assert.doesNotMatch(inicio, /Dejá de perseguir\./);
+  assert.doesNotMatch(inicio, /Cuadernos, chats y planillas te comen tiempo\./);
 });
 
 test("la prueba real verificable vive dentro de Seguridad", () => {
@@ -91,11 +87,11 @@ test("la web base sigue plegada; la carga de catálogo conserva modal y CTA", ()
   assert.equal((inicio.match(/pregunta:\s*(?:"|\n)/g) ?? []).length, 16);
 });
 
-test("el cierre es azul de marca, con CTA a registro y sin CTA de demo", () => {
+test("el cierre es azul noche, con CTA a registro y sin CTA de demo", () => {
   const ini = inicio.indexOf('id="cierre"');
   const fin = inicio.indexOf("</section>", ini);
   const cierre = inicio.slice(ini, fin);
-  assert.match(cierre, /bg-\[#233fb1\]/);
+  assert.match(cierre, /bg-\[#0f1e2e\]/);
   assert.doesNotMatch(cierre, /bg-\[#edf4e9\]/);
   assert.match(cierre, /Crear mi cuenta gratis/);
   assert.match(cierre, /<Boton href=\{registroHref\} tono="claro"/);

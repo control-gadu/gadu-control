@@ -73,9 +73,10 @@ test("/demo unifica sus CTA a Crear mi cuenta gratis", () => {
 });
 
 test("/demo encuadra la vista y cierra con CTA a registro", () => {
-  assert.match(page, /Probalo como cliente\./);
-  assert.match(page, /Entendelo como dueño\./);
-  assert.match(page, /En Ventas y Caja ves el\s+mismo día desde tu lado\./);
+  assert.match(page, /Probá la caja\./);
+  assert.match(page, /Desde adentro\./);
+  assert.match(page, /Catálogo, ventas y cierre en dos toques\./);
+  assert.match(page, /src="\/inicio\/capturas\/demo-ventas-390x520\.png"/);
   assert.match(page, /Crear mi cuenta gratis/);
   assert.doesNotMatch(page, /0% comisión|comisión por venta/);
 });
@@ -83,8 +84,8 @@ test("/demo encuadra la vista y cierra con CTA a registro", () => {
 test("la demo mantiene las fotos rotuladas y el tono neutral", () => {
   assert.match(page, /Demo para comercios/);
   assert.match(page, /Solo lectura · fotos y datos de ejemplo/);
-  assert.match(page, /Probalo como cliente\./);
-  assert.match(page, /Entendelo como dueño\./);
+  assert.match(page, /Probá la caja\./);
+  assert.match(page, /Desde adentro\./);
   assert.match(page, /Probá el catálogo como cliente/);
   assert.match(panel, /Fotos y datos de ejemplo/);
   assert.match(catalogo, /function FotoDemo\(\)/);

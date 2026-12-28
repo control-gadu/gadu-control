@@ -9,15 +9,14 @@ const inicio = leer("src/app/inicio/page.tsx");
 const fuentes = leer("src/lib/fonts.ts");
 const demo = leer("src/components/landing/demo-pago-inicio.tsx");
 
-test("identidad editorial Azul Libreta: papel, tinta, cobalto, ámbar y fuentes locales", () => {
-  for (const color of ["#f4f1e9", "#191712", "#2d4fe3", "#233fb1", "#e7e9f3", "#f6e9ce"]) {
+test("identidad Cierre de Caja: noche, papel, cobalto, lima y fuentes locales", () => {
+  for (const color of ["#f4f1e9", "#191712", "#2d4fe3", "#233fb1", "#0f1e2e", "#d8f36a"]) {
     assert.ok(inicio.includes(color), color);
   }
   for (const obsoleto of [
     "#f4efe4",
     "#14251f",
     "#ff5a36",
-    "#d8f36a",
     "#d94726",
     "#0c5c46",
     "#08402f",
@@ -33,11 +32,14 @@ test("identidad editorial Azul Libreta: papel, tinta, cobalto, ámbar y fuentes 
   assert.doesNotMatch(inicio, /next\/font\/google|Manrope\(|DM_Sans\(/);
 });
 
-test("alternancia de bandas: hero papel, método azul, cierre azul", () => {
-  assert.match(inicio, /<section className="relative overflow-hidden bg-\[#f4f1e9\]/);
+test("alternancia de bandas: hero noche, transición a papel, cierre noche", () => {
   assert.match(
     inicio,
-    /id="como-funciona"[\s\S]{0,160}bg-\[#233fb1\] py-16 text-\[#f4f1e9\]/,
+    /<section className="relative overflow-hidden bg-\[#0f1e2e\] text-\[#f4f1e9\]/,
+  );
+  assert.match(
+    inicio,
+    /id="como-funciona"[\s\S]{0,160}rounded-t-\[30px\] bg-\[#f4f1e9\]/,
   );
   assert.match(
     inicio,
@@ -47,7 +49,7 @@ test("alternancia de bandas: hero papel, método azul, cierre azul", () => {
     inicio.indexOf('id="cierre"'),
     inicio.indexOf("</section>", inicio.indexOf('id="cierre"')),
   );
-  assert.match(cierre, /bg-\[#233fb1\]/);
+  assert.match(cierre, /bg-\[#0f1e2e\]/);
   assert.match(inicio, /sticky top-0 z-40/);
 });
 
@@ -93,46 +95,21 @@ test("la seguridad queda en dos líneas criollas y el detalle técnico se pliega
   assert.match(detalle, /solo en escritura/i);
 });
 
-test("cuatro antes/después, cinco pasos y cuatro funciones en datos separados", () => {
-  const problema = inicio.slice(
-    inicio.indexOf("const ANTES_DESPUES = ["),
-    inicio.indexOf("const PASOS = ["),
-  );
-  assert.equal((problema.match(/\n    antes: "/g) ?? []).length, 4);
+test("tres resultados claros reemplazan la densidad anterior", () => {
   for (const frase of [
-    "Buscás la cuota entre cuadernos y mensajes.",
-    "Tu catálogo está perdido entre chats.",
-    "La caja no cuadra y no sabés por qué.",
+    "Lo que vendiste, quién te debe",
+    "y cuánto te queda.",
+    "Todo vendido.",
+    "Todo cobrado.",
+    "Todo cuadrado.",
+    "Catálogo, ofertas, cuotas y tu link de venta listo para compartir.",
   ]) {
-    assert.ok(problema.includes(frase), frase);
+    assert.ok(inicio.includes(frase), frase);
   }
-  assert.match(inicio, /Dejá de perseguir\./);
-  assert.match(inicio, /Empezá a vender\./);
-  assert.match(inicio, /La ficha del cliente te dice cuánto debe y qué venció\./);
-
-  const pasos = inicio.slice(
-    inicio.indexOf("const PASOS = ["),
-    inicio.indexOf("const FUNCIONES = ["),
-  );
-  assert.equal((pasos.match(/\n    titulo: "/g) ?? []).length, 5);
-  for (const titulo of ["Cargás", "Publicás", "Compartís", "Cobrás", "Cerrás"]) {
-    assert.ok(pasos.includes(`titulo: "${titulo}"`), titulo);
-  }
-
-  const funciones = inicio.slice(
-    inicio.indexOf("const FUNCIONES = ["),
-    inicio.indexOf("const ICONO_FUNCION ="),
-  );
-  assert.equal((funciones.match(/\n    id: "/g) ?? []).length, 4);
-  for (const nombre of ["Venta", "Cobros", "Equipo", "Stock"]) {
-    assert.ok(funciones.includes(`nombre: "${nombre}"`), nombre);
-  }
-  assert.match(inicio, /venta: ShoppingBag/);
-  assert.match(inicio, /cobros: Wallet/);
-  assert.match(inicio, /equipo: UsersRound/);
-  assert.match(inicio, /stock: PackageCheck/);
-  assert.match(inicio, /lg:col-span-7/);
-  assert.match(inicio, /lg:col-span-5/);
+  assert.match(inicio, /id="funciones" className="mt-8 grid border-y/);
+  assert.doesNotMatch(inicio, /const ANTES_DESPUES = \[/);
+  assert.doesNotMatch(inicio, /const PASOS = \[/);
+  assert.doesNotMatch(inicio, /const FUNCIONES = \[/);
 });
 
 test("la demo suma producto con imagen y mantiene contado/cuotas", () => {

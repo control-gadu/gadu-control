@@ -6,8 +6,8 @@ import { Menu, X } from "lucide-react";
 
 const ENLACES = [
   { href: "#como-funciona", label: "Cómo funciona" },
-  { href: "#funciones", label: "Funciones" },
   { href: "#pantallas", label: "Pantallas" },
+  { href: "#demo", label: "Demo" },
   { href: "#precios", label: "Precios" },
   { href: "#preguntas", label: "Preguntas" },
 ] as const;
@@ -32,7 +32,7 @@ export function MenuMovilInicio({ loginHref }: { loginHref: string }) {
         aria-controls="menu-movil-inicio"
         aria-expanded={abierto}
         onClick={() => setAbierto((valor) => !valor)}
-        className="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-[10px] border border-[#bfbdb5] bg-[#fcfaf5] text-[#191712] transition-colors hover:border-[#2d4fe3] hover:text-[#233fb1] motion-reduce:transition-none"
+        className="focus-ring inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#f4f1e9]/25 bg-transparent text-[#f4f1e9] transition-colors hover:border-[#d8f36a] hover:text-[#d8f36a] motion-reduce:transition-none"
       >
         {abierto ? (
           <X aria-hidden="true" className="h-5 w-5" strokeWidth={2} />

@@ -19,9 +19,9 @@ test("/inicio sigue el recorrido AIDA de la nueva landing", () => {
   const orden = [
     'id="inicio"',
     'id="hero-titulo"',
-    "Dejá de perseguir.",
     'id="como-funciona"',
     'id="funciones"',
+    'id="pantallas"',
     "<DemoPagoInicio",
     'id="precios"',
     'id="seguridad"',
@@ -35,6 +35,12 @@ test("/inicio sigue el recorrido AIDA de la nueva landing", () => {
     assert.ok(actual > anterior, `${marcador} debe ir después del bloque previo`);
     anterior = actual;
   }
+  const hero = inicio.slice(
+    inicio.indexOf('id="hero-titulo"'),
+    inicio.indexOf('id="como-funciona"'),
+  );
+  assert.match(hero, /Cerrá la caja\./);
+  assert.match(hero, /Dormí tranquilo\./);
   assert.ok(pos('id="como-funciona"') < pos('id="funciones"'));
   assert.ok(pos('id="funciones"') < pos("<DemoPagoInicio"));
   assert.ok(pos("<DemoPagoInicio") < pos('id="precios"'));
@@ -68,7 +74,7 @@ test("topbar sticky, menú mobile, barra inferior y CTAs de registro", () => {
   assert.match(inicio, /Crear mi cuenta gratis/);
   assert.equal((inicio.match(/href=\{registroHref\}/g) ?? []).length, 4);
   assert.match(inicio, /<InicioAcceso[\s\S]*registroHref=\{registroHref\}/);
-  assert.match(inicio, /Ver la demo por dentro/);
+  assert.match(inicio, /Probar la demo/);
 });
 
 test("precios, demo y legal usan los helpers y contexto del alta", () => {

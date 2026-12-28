@@ -20,8 +20,10 @@ test("/demo usa la nueva identidad editorial y un marco propio de demo", () => {
   assert.match(page, /font-display/);
   assert.match(page, /<LogoGadu/);
   assert.match(page, /sticky top-0 z-40/);
-  assert.match(page, /Probalo como cliente\./);
-  assert.match(page, /Entendelo como dueño\./);
+  assert.match(page, /Probá la caja\./);
+  assert.match(page, /Desde adentro\./);
+  assert.match(page, /bg-\[#0f1e2e\]/);
+  assert.match(page, /text-\[#d8f36a\]/);
   assert.match(panel, /border-2 border-\[#191712\]/);
   assert.match(panel, /shadow-\[10px_10px_0_#2d4fe3\]/);
   assert.doesNotMatch(page, /buttonVariants/);
