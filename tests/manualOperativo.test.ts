@@ -256,3 +256,31 @@ test("Manual ya no está en los menús ni en accesos secundarios", () => {
   assert.doesNotMatch(rail, /\/cuenta\/manual|label: "Manual"|BookOpen/);
   assert.doesNotMatch(cuenta, /\/cuenta\/manual/);
 });
+
+test("el manual incluye la ficha breve de Gestor de catálogo", () => {
+  const inicio = manual.indexOf('aria-labelledby="manual-gestor-catalogo"');
+  const fin = manual.indexOf("</section>", inicio);
+  assert.ok(inicio >= 0 && fin > inicio, "no se encontró la ficha del gestor");
+  const ficha = manual.slice(inicio, fin);
+
+  assert.match(ficha, /Gestor de catálogo/);
+  assert.match(ficha, /Sí puede:/);
+  assert.match(ficha, /cargar[\s\S]*?y editar catálogo, stock/);
+  assert.match(ficha, /ver_precio_costo/);
+  assert.match(ficha, /sólo los ve si la dueña activa/);
+  assert.match(ficha, /lectura: no puede editar el costo/);
+  assert.match(ficha, /No toca:/);
+  for (const area of [
+    "caja",
+    "gastos",
+    "balance",
+    "borrados directos",
+    "administración general",
+  ]) {
+    assert.match(ficha, new RegExp(area), `la ficha debe mencionar ${area}`);
+  }
+  assert.match(ficha, /auditoría de cambios/);
+  assert.match(ficha, /tramos de jornadas y aprobaciones/);
+  assert.match(ficha, /en evolución/);
+  assert.match(ficha, /No los tomes como funciones cerradas/);
+});

@@ -247,6 +247,45 @@ export function ManualOperativo() {
         </div>
       </div>
 
+      {/* Ficha breve del rol gestor_catalogo: siempre visible, también al imprimir. */}
+      <section
+        aria-labelledby="manual-gestor-catalogo"
+        className="rounded-[20px] border border-accent/30 bg-accent-soft/30 p-4 sm:p-5"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full border border-accent/30 bg-surface px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.14em] text-accent">
+            Rol acotado
+          </span>
+          <h2
+            id="manual-gestor-catalogo"
+            className="font-display text-[1.35rem] font-semibold leading-tight tracking-[-0.02em] text-ink"
+          >
+            Gestor de catálogo
+          </h2>
+        </div>
+        <ul className="mt-3 grid gap-2 text-sm leading-relaxed text-ink-2 md:grid-cols-3">
+          <li>
+            <strong className="font-semibold text-ink">Sí puede:</strong> cargar
+            y editar catálogo, stock y los datos propios de cada producto.
+          </li>
+          <li>
+            <strong className="font-semibold text-ink">Costo y margen:</strong>{" "}
+            sólo los ve si la dueña activa <code>ver_precio_costo</code>. Es
+            lectura: no puede editar el costo.
+          </li>
+          <li>
+            <strong className="font-semibold text-ink">No toca:</strong> caja,
+            gastos, balance, borrados directos ni administración general.
+          </li>
+        </ul>
+        <p className="mt-3 rounded-lg border border-line bg-surface/70 px-3 py-2 text-xs leading-relaxed text-ink-2">
+          <strong className="font-semibold text-ink">Estado y control:</strong>{" "}
+          la auditoría de cambios y los tramos de jornadas y aprobaciones están
+          en evolución. No los tomes como funciones cerradas: consultá con la
+          dueña el alcance vigente.
+        </p>
+      </section>
+
       {/* Índice: anclas rápidas, tampoco se imprime. */}
       {visibles.length > 1 ? (
         <nav aria-label="Índice del manual" className="print:hidden">
