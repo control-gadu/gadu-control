@@ -220,3 +220,14 @@ test("cada rol arranca en su inicio natural", () => {
   // Sin rol no hay panel: el inicio seguro es la raíz.
   assert.equal(rutaInicioPara(null), "/");
 });
+
+test("/manual es una ruta universal pero no se agrega a los menús", () => {
+  for (const rol of ["admin", "empleado", "revendedor", "superadmin"] as const) {
+    assert.equal(rutaPermitida(rol, "/manual"), true, `ruta /manual para ${rol}`);
+    assert.equal(
+      navPermitida(rol).includes("/manual"),
+      false,
+      `/manual no debe estar en el menú de ${rol}`,
+    );
+  }
+});

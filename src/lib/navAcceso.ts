@@ -53,10 +53,11 @@ export const DESTINOS_NAV: readonly DestinoNav[] = [
   { href: RUTA_SUPERADMIN, etiqueta: "Superadmin", roles: ["superadmin"] },
 ];
 
-/** Rutas que cualquier cuenta autenticada puede abrir (perfil y legales). */
+/** Rutas que cualquier cuenta puede abrir (perfil, manual público y legales). */
 export const RUTAS_UNIVERSALES: readonly string[] = [
   "/perfil",
   "/cuenta",
+  "/manual",
   "/suscripcion",
   "/terminos",
   "/aviso-legal",

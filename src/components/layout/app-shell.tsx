@@ -49,10 +49,6 @@ function FooterLegal({ mostrarLinkCatalogo = false }: { mostrarLinkCatalogo?: bo
         <Link href="/aviso-legal" className="hover:text-ink hover:underline">
           Aviso legal
         </Link>
-        <span aria-hidden="true">·</span>
-        <Link href="/cuenta/manual" className="hover:text-ink hover:underline">
-          Manual
-        </Link>
       </nav>
       <p className="mt-2 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
         <a

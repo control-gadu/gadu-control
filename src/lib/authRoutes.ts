@@ -30,6 +30,8 @@ export const RUTAS_PUBLICAS: readonly string[] = [
   // Landing comercial y demo pública (Fase 12).
   "/inicio",
   "/demo",
+  // Manual operativo público: se puede leer sin cuenta.
+  "/manual",
   // Endpoint server-to-server del puente Turnos: la autorización vive en el
   // route (secreto + HMAC), no en la cookie de sesión de Control.
   "/api/gadu/entitlement-turnos",
@@ -46,6 +48,7 @@ const PREFIJOS_PUBLICOS: readonly string[] = [
   "/catalogo/",
   "/invitacion/",
   "/founder/",
+  "/manual/",
   // API pública de eventos del catálogo; el route solo lee eventos activos.
   "/api/catalogo/eventos/",
 ];
@@ -72,6 +75,7 @@ const SEGMENTOS_RESERVADOS = new Set([
   "superadmin",
   "inicio",
   "demo",
+  "manual",
   "terminos",
   "aviso-legal",
   "privacidad",
@@ -101,6 +105,7 @@ const PREFIJOS_RESERVADOS: readonly string[] = [
   "founder",
   "inicio",
   "demo",
+  "manual",
   "admin",
   "cuenta",
   "perfil",

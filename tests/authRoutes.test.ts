@@ -42,6 +42,8 @@ test("las rutas públicas se pueden abrir sin sesión", () => {
     "/inicio",
     "/inicio/",
     "/demo",
+    "/manual",
+    "/manual/",
     // APIs sin cookie: el route valida secreto/firma o es pública por diseño.
     "/api/gadu/entitlement-turnos",
     // Cron diario de mantenimiento (Tramo C1): el route exige CRON_SECRET.
@@ -60,6 +62,7 @@ test("una ruta que empieza como el catálogo o la invitación pero no lo es sigu
     "/invitacion-privada",
     "/inicios",
     "/demos",
+    "/manual-privado",
     // No abrir todo el árbol de APIs por agregar un endpoint público.
     "/api/superadmin/demo",
     "/api/gadu/otro-endpoint",
@@ -81,6 +84,7 @@ test("las pantallas de la libreta exigen sesión", () => {
     "/admin",
     "/superadmin",
     "/cuenta",
+    "/cuenta/manual",
     "/soporte",
   ]) {
     assert.equal(esRutaPublica(ruta), false, `esperaba privada: ${ruta}`);

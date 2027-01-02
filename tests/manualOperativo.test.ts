@@ -24,8 +24,20 @@ const pagina = readFileSync(
   new URL("../src/app/cuenta/manual/page.tsx", import.meta.url),
   "utf8",
 );
+const paginaPublica = readFileSync(
+  new URL("../src/app/manual/page.tsx", import.meta.url),
+  "utf8",
+);
 const shell = readFileSync(
   new URL("../src/components/layout/app-shell.tsx", import.meta.url),
+  "utf8",
+);
+const rail = readFileSync(
+  new URL("../src/components/layout/rail-nav.tsx", import.meta.url),
+  "utf8",
+);
+const cuenta = readFileSync(
+  new URL("../src/app/cuenta/page.tsx", import.meta.url),
   "utf8",
 );
 
@@ -229,7 +241,18 @@ test("la página usa PageHeader y el encabezado de impresión", () => {
   assert.match(pagina, /hidden print:block/);
 });
 
-test("el acceso al manual sigue en el footer del shell", () => {
-  assert.match(shell, /\/cuenta\/manual/);
-  assert.match(shell, /Manual/);
+test("la página pública /manual reutiliza el manual y mantiene la impresión", () => {
+  assert.match(paginaPublica, /ManualOperativo/);
+  assert.match(paginaPublica, /PageHeader/);
+  assert.match(paginaPublica, /backHref="\/inicio"/);
+  assert.match(paginaPublica, /metadata/);
+  assert.match(paginaPublica, /print:hidden/);
+  assert.match(paginaPublica, /hidden print:block/);
+});
+
+test("Manual ya no está en los menús ni en accesos secundarios", () => {
+  assert.doesNotMatch(shell, /\/cuenta\/manual|href="\/manual"/);
+  assert.doesNotMatch(shell, /Manual/);
+  assert.doesNotMatch(rail, /\/cuenta\/manual|label: "Manual"|BookOpen/);
+  assert.doesNotMatch(cuenta, /\/cuenta\/manual/);
 });
