@@ -11,9 +11,9 @@ const catalogo = leer("src/components/demo/demo-catalogo.tsx");
 const consulta = leer("src/components/demo/demo-consulta.tsx");
 const eventos = leer("src/components/catalogo/EventosCatalogo.tsx");
 
-test("/demo usa la nueva identidad editorial y un marco propio de demo", () => {
+test("/demo usa la identidad Bullion y un marco propio de demo", () => {
   const sistema = [page, panel, catalogo, consulta, eventos].join("\n");
-  for (const color of ["#f4f1e9", "#191712", "#2d4fe3", "#233fb1", "#d8f36a"]) {
+  for (const color of ["#f7f6f2", "#121f1a", "#0f2e26", "#184237", "#c9a45c"]) {
     assert.ok(sistema.includes(color), color);
   }
   assert.doesNotMatch(sistema, /#ff5a36|#d94726|#9b3a24|#ffe3ca|#7d3c18/);
@@ -22,10 +22,10 @@ test("/demo usa la nueva identidad editorial y un marco propio de demo", () => {
   assert.match(page, /sticky top-0 z-40/);
   assert.match(page, /Probá la caja\./);
   assert.match(page, /Desde adentro\./);
-  assert.match(page, /bg-\[#0f1e2e\]/);
-  assert.match(page, /text-\[#d8f36a\]/);
-  assert.match(panel, /border-2 border-\[#191712\]/);
-  assert.match(panel, /shadow-\[10px_10px_0_#2d4fe3\]/);
+  assert.match(page, /bg-\[#0b1311\]/);
+  assert.match(page, /text-\[#c9a45c\]/);
+  assert.match(panel, /border-2 border-\[#121f1a\]/);
+  assert.match(panel, /shadow-\[10px_10px_0_#0f2e26\]/);
   assert.doesNotMatch(page, /buttonVariants/);
   assert.doesNotMatch(panel, /buttonVariants/);
 });
@@ -33,8 +33,8 @@ test("/demo usa la nueva identidad editorial y un marco propio de demo", () => {
 test("el panel tiene tabs segmentadas y Ventas con totales coherentes y tabla adaptable", () => {
   assert.match(panel, /role="tablist"/);
   assert.match(panel, /aria-label="Secciones de la demo"/);
-  assert.match(panel, /bg-\[#f0ece1\]/);
-  assert.match(panel, /bg-\[#2d4fe3\] text-\[#fcfaf5\]/);
+  assert.match(panel, /bg-\[#efece4\]/);
+  assert.match(panel, /bg-\[#0f2e26\] text-\[#ffffff\]/);
   assert.match(panel, /Ventas del día/);
   assert.match(panel, /Efectivo/);
   assert.match(panel, /Transferencias/);
@@ -48,7 +48,7 @@ test("el panel tiene tabs segmentadas y Ventas con totales coherentes y tabla ad
 });
 
 test("Caja mantiene el cierre en tarjeta tinta y la demo conserva solo lectura", () => {
-  assert.match(panel, /bg-\[#191712\] p-5 text-\[#f4f1e9\]/);
+  assert.match(panel, /bg-\[#121f1a\] p-5 text-\[#f7f6f2\]/);
   assert.match(panel, /Cierre de caja/);
   assert.match(panel, /DEMO_CAJA\.saldo/);
   assert.match(panel, /DEMO_CAJA\.gastos/);
@@ -64,17 +64,17 @@ test("el catálogo separa controles y escaparate, con tarjetas y barra de consul
   assert.match(catalogo, /id="demo-mas-filtros"/);
   assert.match(catalogo, /!filtrosMovilesAbiertos && "hidden lg:block"/);
   assert.match(catalogo, /id="demo-busqueda"/);
-  assert.match(catalogo, /rounded-\[22px\] border border-\[#d5d2cb\] bg-\[#f4f1e9\]/);
-  assert.match(catalogo, /rounded-\[18px\] border border-\[#d5d2cb\] bg-\[#fcfaf5\]/);
-  assert.match(catalogo, /bg-\[#d8f36a\]/);
+  assert.match(catalogo, /rounded-\[22px\] border border-\[#ddd8cc\] bg-\[#f7f6f2\]/);
+  assert.match(catalogo, /rounded-\[18px\] border border-\[#ddd8cc\] bg-\[#ffffff\]/);
+  assert.match(catalogo, /bg-\[#c9a45c\]/);
   assert.match(catalogo, /variante="editorial"/);
   assert.match(catalogo, /items\.length > 0 && "pb-24"/);
   assert.match(catalogo, /sticky bottom-3/);
-  assert.match(catalogo, /shadow-\[6px_6px_0_#2d4fe3\]/);
+  assert.match(catalogo, /shadow-\[6px_6px_0_#0f2e26\]/);
   assert.match(eventos, /variante\?: "clasico" \| "editorial"/);
-  assert.match(consulta, /rounded-\[18px\] border border-\[#d5d2cb\]/);
-  assert.match(consulta, /bg-\[#d8f36a\]/);
-  assert.match(consulta, /bg-\[#fcfaf5\]/);
+  assert.match(consulta, /rounded-\[18px\] border border-\[#ddd8cc\]/);
+  assert.match(consulta, /bg-\[#c9a45c\]/);
+  assert.match(consulta, /bg-\[#ffffff\]/);
 });
 
 test("la banda de cierre conecta con registro y planes, sin comisión", () => {

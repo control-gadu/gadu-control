@@ -1,4 +1,4 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -135,8 +135,8 @@ test("LogoGadu renderiza un solo isotipo y usa chip claro en Noche", () => {
   const logo = leer("src/components/layout/logo-gadu.tsx");
   assert.equal((logo.match(/<img\b/g) ?? []).length, 1);
   assert.match(logo, /src=\{MARCA\.logo\}/);
-  assert.match(logo, /dark:bg-\[#F4F1E9\]/);
-  assert.match(logo, /variant === "noche" && "rounded-xl bg-\[#F4F1E9\] p-1"/);
+  assert.match(logo, /dark:bg-\[#F7F6F2\]/);
+  assert.match(logo, /variant === "noche" && "rounded-xl bg-\[#F7F6F2\] p-1"/);
   assert.doesNotMatch(logo, /MARCA\.logoDia|MARCA\.logoNoche/);
 });
 

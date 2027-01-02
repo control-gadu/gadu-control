@@ -85,8 +85,8 @@ export default async function DemoPage({
   const precioPro = planPro ? precioMensualPro(contador, planPro) : null;
 
   return (
-    <div className="min-h-dvh overflow-x-clip bg-[#f4f1e9] font-sans text-[16px] leading-[1.6] text-[#191712]">
-      <header className="sticky top-0 z-40 border-b border-[#f4f1e9]/10 bg-[#0f1e2e]/95 text-[#f4f1e9] backdrop-blur-md">
+    <div className="min-h-dvh overflow-x-clip bg-[#f7f6f2] font-sans text-[16px] leading-[1.6] text-[#121f1a]">
+      <header className="sticky top-0 z-40 border-b border-[#f7f6f2]/10 bg-[#0b1311]/95 text-[#f7f6f2] backdrop-blur-md">
         <div className="mx-auto flex h-[66px] w-[min(1200px,calc(100%-30px))] items-center justify-between gap-2 sm:w-[min(1200px,calc(100%-48px))] lg:h-[76px]">
           <Link
             href={inicioHref}
@@ -94,9 +94,9 @@ export default async function DemoPage({
             aria-label="GADU Control, volver al inicio"
           >
             <LogoGadu alt="" variant="noche" className="h-9 w-auto shrink-0" />
-            <span className="whitespace-nowrap font-display text-[1.22rem] font-semibold leading-none tracking-[-0.02em] text-[#f4f1e9]">
+            <span className="whitespace-nowrap font-display text-[1.22rem] font-semibold leading-none tracking-[-0.02em] text-[#f7f6f2]">
               GADU{" "}
-              <span className="font-sans text-[0.9rem] font-medium tracking-normal text-[#f4f1e9]/60">
+              <span className="font-sans text-[0.9rem] font-medium tracking-normal text-[#f7f6f2]/60">
                 Control
               </span>
             </span>
@@ -104,13 +104,13 @@ export default async function DemoPage({
           <div className="flex items-center gap-2">
             <Link
               href={loginHref}
-              className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-[#f4f1e9]/65 transition-colors hover:text-[#f4f1e9] sm:inline-flex"
+              className="focus-ring hidden min-h-[44px] items-center rounded-md px-3 text-sm font-semibold text-[#f7f6f2]/65 transition-colors hover:text-[#f7f6f2] sm:inline-flex"
             >
               Ingresar
             </Link>
             <Link
               href={registroHref}
-              className="focus-ring inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#d8f36a] px-3 py-2 text-[12px] font-bold text-[#191712] shadow-[0_3px_0_#07111c] transition hover:-translate-y-0.5 hover:bg-[#f4f1e9] motion-reduce:transition-none sm:px-4 sm:text-sm"
+              className="focus-ring inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-[#c9a45c] px-3 py-2 text-[12px] font-bold text-[#121f1a] shadow-[0_3px_0_#07100d] transition hover:-translate-y-0.5 hover:bg-[#f7f6f2] motion-reduce:transition-none sm:px-4 sm:text-sm"
             >
               Crear mi cuenta gratis{" "}
               <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
@@ -122,41 +122,41 @@ export default async function DemoPage({
       {etiquetaOrigen(origen) ? (
         <p
           role="status"
-          className="border-b border-[#191712]/20 bg-[#d8f36a] px-4 py-2 text-center text-sm font-semibold text-[#191712]"
+          className="border-b border-[#121f1a]/20 bg-[#c9a45c] px-4 py-2 text-center text-sm font-semibold text-[#121f1a]"
         >
           {etiquetaOrigen(origen)}
         </p>
       ) : null}
 
       <main>
-        <section className="relative overflow-hidden bg-[#0f1e2e] text-[#f4f1e9]">
+        <section className="relative overflow-hidden bg-[#0b1311] text-[#f7f6f2]">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-44 -top-56 h-[680px] w-[680px] rounded-full border border-[#8fa6ff]/25"
+            className="pointer-events-none absolute -right-44 -top-56 h-[680px] w-[680px] rounded-full border border-[#c9a45c]/25"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-25 -top-35 h-[490px] w-[490px] rounded-full border border-[#8fa6ff]/15"
+            className="pointer-events-none absolute -right-25 -top-35 h-[490px] w-[490px] rounded-full border border-[#c9a45c]/15"
           />
 
           <div className="relative mx-auto grid w-[min(1200px,calc(100%-30px))] gap-10 pb-24 pt-7 sm:w-[min(1200px,calc(100%-48px))] sm:gap-12 sm:pb-28 sm:pt-10 lg:grid-cols-[1.04fr_0.96fr] lg:items-center lg:pb-32 lg:pt-12">
             <div className="relative z-10">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold">
-                <span className="inline-flex items-center gap-1.5 text-[#d8f36a]">
+                <span className="inline-flex items-center gap-1.5 text-[#c9a45c]">
                   <Store aria-hidden="true" className="h-4 w-4" />
                   Demo para comercios
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-[#f4f1e9]/65">
+                <span className="inline-flex items-center gap-1.5 text-[#f7f6f2]/65">
                   <ShieldCheck aria-hidden="true" className="h-4 w-4" />
                   Solo lectura · fotos y datos de ejemplo
                 </span>
               </div>
 
-              <h1 className="mt-5 max-w-[700px] font-display text-[clamp(2.8rem,5.9vw,5.4rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-[#f4f1e9]">
+              <h1 className="mt-5 max-w-[700px] font-display text-[clamp(2.8rem,5.9vw,5.4rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-[#f7f6f2]">
                 Probá la caja.
-                <span className="block text-[#d8f36a]">Desde adentro.</span>
+                <span className="block text-[#c9a45c]">Desde adentro.</span>
               </h1>
-              <p className="mt-5 max-w-[430px] text-[1.04rem] leading-[1.58] text-[#f4f1e9]/72 sm:text-[1.15rem]">
+              <p className="mt-5 max-w-[430px] text-[1.04rem] leading-[1.58] text-[#f7f6f2]/72 sm:text-[1.15rem]">
                 Catálogo, ventas y cierre en dos toques. Con datos de ejemplo,
                 sin crear cuenta.
               </p>
@@ -164,19 +164,19 @@ export default async function DemoPage({
               <div className="mt-7 flex flex-wrap items-center gap-3 sm:gap-4">
                 <a
                   href="#demo-interactiva"
-                  className="focus-ring inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] bg-[#d8f36a] px-5 py-3 text-sm font-bold text-[#191712] shadow-[0_3px_0_#07111c] transition hover:-translate-y-0.5 hover:bg-[#f4f1e9] motion-reduce:transition-none"
+                  className="focus-ring inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] bg-[#c9a45c] px-5 py-3 text-sm font-bold text-[#121f1a] shadow-[0_3px_0_#07100d] transition hover:-translate-y-0.5 hover:bg-[#f7f6f2] motion-reduce:transition-none"
                 >
                   Ir a la demo <span aria-hidden="true">↓</span>
                 </a>
                 <Link
                   href={inicioHref}
-                  className="focus-ring inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] border border-[#f4f1e9]/30 px-5 py-3 text-sm font-bold text-[#f4f1e9] transition-colors hover:border-[#d8f36a] hover:text-[#d8f36a] motion-reduce:transition-none"
+                  className="focus-ring inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] border border-[#f7f6f2]/30 px-5 py-3 text-sm font-bold text-[#f7f6f2] transition-colors hover:border-[#c9a45c] hover:text-[#c9a45c] motion-reduce:transition-none"
                 >
                   Volver al inicio
                 </Link>
               </div>
 
-              <p className="mt-5 text-sm text-[#f4f1e9]/55">
+              <p className="mt-5 text-sm text-[#f7f6f2]/55">
                 Probá el catálogo como cliente. Nada se guarda ni se envía.
               </p>
             </div>
@@ -184,9 +184,9 @@ export default async function DemoPage({
             <div className="relative z-10 mx-auto hidden w-full max-w-[480px] lg:block lg:justify-self-end">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute right-0 top-8 hidden h-[360px] w-[360px] rounded-full border border-dashed border-[#8fa6ff]/35 sm:block"
+                className="pointer-events-none absolute right-0 top-8 hidden h-[360px] w-[360px] rounded-full border border-dashed border-[#c9a45c]/35 sm:block"
               />
-              <div className="relative mx-auto w-[min(100%,276px)] rotate-[2.8deg] rounded-[21px] bg-[#fcfaf5] p-1.5 shadow-[0_27px_50px_-19px_rgba(0,0,0,0.75)] sm:w-[292px]">
+              <div className="relative mx-auto w-[min(100%,276px)] rotate-[2.8deg] rounded-[21px] bg-[#ffffff] p-1.5 shadow-[0_27px_50px_-19px_rgba(0,0,0,0.75)] sm:w-[292px]">
                 <Image
                   src="/inicio/capturas/demo-ventas-390x520.png"
                   alt="Ventas de ejemplo en la demo: totales del día, efectivo, transferencias y movimientos."
@@ -197,7 +197,7 @@ export default async function DemoPage({
                   className="h-auto w-full rounded-[15px]"
                 />
               </div>
-              <div className="absolute -bottom-1 left-2 z-10 rotate-[-5deg] rounded-[3px] bg-[#d8f36a] px-4 py-3 font-display text-[1.2rem] font-semibold leading-none tracking-[-0.025em] text-[#191712] shadow-[0_14px_24px_-14px_rgba(0,0,0,0.55)] sm:left-6">
+              <div className="absolute -bottom-1 left-2 z-10 rotate-[-5deg] rounded-[3px] bg-[#c9a45c] px-4 py-3 font-display text-[1.2rem] font-semibold leading-none tracking-[-0.025em] text-[#121f1a] shadow-[0_14px_24px_-14px_rgba(0,0,0,0.55)] sm:left-6">
                 Dos toques.
               </div>
             </div>
@@ -207,7 +207,7 @@ export default async function DemoPage({
         <section
           id="demo-interactiva"
           aria-label="Demo interactiva de GADU Control"
-          className="relative z-10 -mt-7 scroll-mt-24 rounded-t-[30px] bg-[#f4f1e9] pb-16 pt-10 sm:pb-20 sm:pt-12 lg:pb-[96px] lg:pt-14"
+          className="relative z-10 -mt-7 scroll-mt-24 rounded-t-[30px] bg-[#f7f6f2] pb-16 pt-10 sm:pb-20 sm:pt-12 lg:pb-[96px] lg:pt-14"
         >
           <div className="mx-auto w-[min(1200px,calc(100%-30px))] sm:w-[min(1200px,calc(100%-48px))]">
             <DemoPanel
@@ -220,16 +220,16 @@ export default async function DemoPage({
 
       <section
         aria-labelledby="demo-cierre-titulo"
-        className="relative overflow-hidden bg-[#0f1e2e] py-14 text-[#f4f1e9] sm:py-16 lg:py-20"
+        className="relative overflow-hidden bg-[#0b1311] py-14 text-[#f7f6f2] sm:py-16 lg:py-20"
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-28 -top-40 h-[380px] w-[380px] rounded-full border-[32px] border-[#f4f1e9]/10"
+          className="pointer-events-none absolute -right-28 -top-40 h-[380px] w-[380px] rounded-full border-[32px] border-[#f7f6f2]/10"
         />
         <div className="relative mx-auto grid w-[min(1200px,calc(100%-30px))] gap-8 sm:w-[min(1200px,calc(100%-48px))] lg:grid-cols-[1fr_auto] lg:items-end lg:gap-12">
           <div>
-            <p className="inline-flex items-center gap-2 text-[0.72rem] font-bold uppercase tracking-[0.18em] text-[#d8f36a]">
-              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#d8f36a]" />
+            <p className="inline-flex items-center gap-2 text-[0.72rem] font-bold uppercase tracking-[0.18em] text-[#c9a45c]">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#c9a45c]" />
               ¿Te gustó lo que viste?
             </p>
             <h2
@@ -238,7 +238,7 @@ export default async function DemoPage({
             >
               Tu negocio también puede verse así de ordenado.
             </h2>
-            <p className="mt-4 max-w-[680px] text-[1.02rem] leading-[1.65] text-[#f4f1e9]/75">
+            <p className="mt-4 max-w-[680px] text-[1.02rem] leading-[1.65] text-[#f7f6f2]/75">
               {planFreemium && planPro ? (
                 <>
                   Plan Freemium gratis: {planFreemium.limiteProductos} productos,{" "}
@@ -252,7 +252,7 @@ export default async function DemoPage({
               )}
             </p>
             {contador && planPro ? (
-              <p className="mt-1.5 text-sm font-semibold text-[#f4f1e9]/80">
+              <p className="mt-1.5 text-sm font-semibold text-[#f7f6f2]/80">
                 Cupo {contador.siguienteCupo} · {contador.tramoEtiqueta}
                 {precioPro !== null && precioPro < planPro.precioArs
                   ? ` · Tarifa estándar ${formatMoney(planPro.precioArs)}/mes`
@@ -264,14 +264,14 @@ export default async function DemoPage({
           <div className="flex flex-col-reverse gap-3 sm:flex-row lg:flex-col lg:items-stretch">
             <Link
               href={preciosHref}
-              className="focus-ring inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border border-[#f4f1e9]/40 px-5 py-3 text-sm font-bold text-[#f4f1e9] transition-colors hover:border-[#f4f1e9] hover:bg-[#f4f1e9]/10 motion-reduce:transition-none"
+              className="focus-ring inline-flex min-h-[52px] items-center justify-center gap-2 rounded-full border border-[#f7f6f2]/40 px-5 py-3 text-sm font-bold text-[#f7f6f2] transition-colors hover:border-[#f7f6f2] hover:bg-[#f7f6f2]/10 motion-reduce:transition-none"
             >
               <ArrowLeft aria-hidden="true" className="h-4 w-4" />
               Volver a los planes
             </Link>
             <Link
               href={registroHref}
-              className="focus-ring inline-flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#d8f36a] px-6 py-3 text-sm font-bold text-[#191712] shadow-[0_4px_0_#07111c] transition hover:-translate-y-0.5 hover:bg-[#f4f1e9] motion-reduce:transition-none"
+              className="focus-ring inline-flex min-h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#c9a45c] px-6 py-3 text-sm font-bold text-[#121f1a] shadow-[0_4px_0_#07100d] transition hover:-translate-y-0.5 hover:bg-[#f7f6f2] motion-reduce:transition-none"
             >
               Crear mi cuenta gratis
               <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
@@ -280,25 +280,25 @@ export default async function DemoPage({
         </div>
       </section>
 
-      <footer className="border-t border-[#191712]/15 bg-[#f4f1e9] py-7 text-center text-sm text-[#57534a]">
+      <footer className="border-t border-[#121f1a]/15 bg-[#f7f6f2] py-7 text-center text-sm text-[#46534c]">
         <div className="mx-auto w-[min(1200px,calc(100%-30px))] sm:w-[min(1200px,calc(100%-48px))]">
-          <p className="font-semibold text-[#191712]">
+          <p className="font-semibold text-[#121f1a]">
             GADU Control · demo de solo lectura · datos ficticios
           </p>
           <nav
             aria-label="Legales"
             className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1"
           >
-            <Link href={hrefConOrigen("/terminos")} className="hover:text-[#191712] hover:underline">
+            <Link href={hrefConOrigen("/terminos")} className="hover:text-[#121f1a] hover:underline">
               Términos
             </Link>
-            <Link href={hrefConOrigen("/privacidad")} className="hover:text-[#191712] hover:underline">
+            <Link href={hrefConOrigen("/privacidad")} className="hover:text-[#121f1a] hover:underline">
               Privacidad
             </Link>
-            <Link href={hrefConOrigen("/cookies")} className="hover:text-[#191712] hover:underline">
+            <Link href={hrefConOrigen("/cookies")} className="hover:text-[#121f1a] hover:underline">
               Cookies
             </Link>
-            <Link href={hrefConOrigen("/aviso-legal")} className="hover:text-[#191712] hover:underline">
+            <Link href={hrefConOrigen("/aviso-legal")} className="hover:text-[#121f1a] hover:underline">
               Aviso legal
             </Link>
           </nav>

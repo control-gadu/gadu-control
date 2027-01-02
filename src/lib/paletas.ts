@@ -221,6 +221,13 @@ export interface SemillaPaleta {
    * clásicas). El paso por `asegurar()` sólo modifica lo que falla.
    */
   conservar?: { dia?: Partial<TokensPaleta>; noche?: Partial<TokensPaleta> };
+  /** Conserva además `line`, `lineStrong` y `accentSoft` de `conservar`. */
+  conservarDerivados?: boolean;
+  /** Señales semánticas propias (si faltan, se usan las globales). */
+  senales?: {
+    dia?: Partial<Pick<TokensPaleta, "amber" | "danger" | "success">>;
+    noche?: Partial<Pick<TokensPaleta, "amber" | "danger" | "success">>;
+  };
 }
 
 const CLASICAS_CONSERVAR: Record<
@@ -229,28 +236,30 @@ const CLASICAS_CONSERVAR: Record<
 > = {
   libreta: {
     dia: {
-      paper: "#F4F1E9",
-      surface: "#FCFAF5",
-      surface2: "#F0ECE1",
-      ink: "#191712",
-      ink2: "#57534A",
-      ink3: "#857F72",
-      line: "#DDD6C7",
-      lineStrong: "#C7BEA9",
-      accent: "#2D4FE3",
-      accentInk: "#2442B8",
+      paper: "#F7F6F2",
+      surface: "#FFFFFF",
+      surface2: "#EFECE4",
+      ink: "#121F1A",
+      ink2: "#46534C",
+      ink3: "#5F6B63",
+      line: "#DDD8CC",
+      lineStrong: "#7A827A",
+      accent: "#0F2E26",
+      accentInk: "#184237",
+      accentSoft: "#E3EAE5",
     },
     noche: {
-      paper: "#12110D",
-      surface: "#191812",
-      surface2: "#201E17",
-      ink: "#F3EFE3",
-      ink2: "#B4AD9C",
-      ink3: "#8A8475",
-      line: "#2C2A21",
-      lineStrong: "#3B382C",
-      accent: "#8FA6FF",
-      accentInk: "#B8C8FF",
+      paper: "#0B1311",
+      surface: "#111B18",
+      surface2: "#17241F",
+      ink: "#E9E2D3",
+      ink2: "#A2ADA6",
+      ink3: "#8C9A92",
+      line: "#243430",
+      lineStrong: "#62736B",
+      accent: "#C9A45C",
+      accentInk: "#E0C486",
+      accentSoft: "#2B2416",
     },
   },
   noir: {
@@ -362,14 +371,19 @@ const CLASICAS_CONSERVAR: Record<
 export const PALETAS: readonly SemillaPaleta[] = [
   {
     id: "libreta",
-    label: "Azul Libreta",
-    descripcion: "Papel cálido, azul cobalto y serif",
+    label: "Bullion",
+    descripcion: "Papel marfil, verde pino y dorado mate",
     familia: "clasica",
-    primary: "#191712",
-    accent: "#2D4FE3",
-    secondary: "#5C708A",
-    background: "#F4F1E9",
+    primary: "#121F1A",
+    accent: "#0F2E26",
+    secondary: "#9A7432",
+    background: "#F7F6F2",
     conservar: CLASICAS_CONSERVAR.libreta,
+    conservarDerivados: true,
+    senales: {
+      dia: { amber: "#8A5A0B", danger: "#A5232E", success: "#1B6B47" },
+      noche: { amber: "#E0B25A", danger: "#F08A93", success: "#7CC3A0" },
+    },
   },
   {
     id: "noir",
@@ -595,6 +609,7 @@ export function tokensDesdePaleta(paleta: SemillaPaleta, modo: ModoPaleta): Toke
   const secundario = aRgb(paleta.secondary);
   const fondo = aRgb(paleta.background);
   const conservar = paleta.conservar?.[modo] ?? {};
+  const conservarDerivados = paleta.conservarDerivados === true;
   const esDia = modo === "dia";
   const direccion = esDia ? "oscurecer" : "aclarar";
 
@@ -646,11 +661,12 @@ export function tokensDesdePaleta(paleta: SemillaPaleta, modo: ModoPaleta): Toke
     OBJETIVOS.accent,
     tintes,
   );
-  tokens.accentSoft = aHex(accentSoftRgb);
+  if (!conservarDerivados) tokens.accentSoft = aHex(accentSoftRgb);
+  const accentSoftFinalRgb = aRgb(tokens.accentSoft);
   tokens.accentInk = aHex(
     asegurar(
       tokens.accentInk,
-      [...fondos, accentSoftRgb],
+      [...fondos, accentSoftFinalRgb],
       OBJETIVOS.accentInk,
       direccion,
     ),
@@ -670,11 +686,15 @@ export function tokensDesdePaleta(paleta: SemillaPaleta, modo: ModoPaleta): Toke
     ),
   );
 
-  tokens.line = aHex(mezclar(paperRgb, aRgb(tokens.ink), esDia ? 0.14 : 0.2));
-  tokens.lineStrong = aHex(mezclar(paperRgb, aRgb(tokens.ink), esDia ? 0.24 : 0.3));
+  if (!conservarDerivados) {
+    tokens.line = aHex(mezclar(paperRgb, aRgb(tokens.ink), esDia ? 0.14 : 0.2));
+    tokens.lineStrong = aHex(mezclar(paperRgb, aRgb(tokens.ink), esDia ? 0.24 : 0.3));
+  }
 
   // Señales: se afinan por paleta (sobre Pizarra el ámbar y el peligro fijos fallaban).
-  const senal = esDia ? SENAL_DIA : SENAL_NOCHE;
+  const senal = esDia
+    ? { ...SENAL_DIA, ...paleta.senales?.dia }
+    : { ...SENAL_NOCHE, ...paleta.senales?.noche };
   const fondosSenal = [aRgb(tokens.paper), aRgb(tokens.surface), aRgb(tokens.surface2)];
   tokens.amber = aHex(asegurar(senal.amber, fondosSenal, OBJETIVOS.senal, direccion));
   tokens.danger = aHex(asegurar(senal.danger, fondosSenal, OBJETIVOS.senal, direccion));

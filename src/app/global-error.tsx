@@ -19,8 +19,8 @@ export default function GlobalError({
         style={{
           margin: 0,
           minHeight: "100dvh",
-          background: "#F4F1E9",
-          color: "#171512",
+          background: "#F7F6F2",
+          color: "#121F1A",
           fontFamily:
             'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
         }}
@@ -39,9 +39,9 @@ export default function GlobalError({
             style={{
               width: "100%",
               maxWidth: "28rem",
-              border: "1px solid #D9D2C4",
-              borderRadius: "12px",
-              background: "#FFFDF8",
+              border: "1px solid #DDD8CC",
+              borderRadius: "4px",
+              background: "#FFFFFF",
               padding: "32px 24px",
               textAlign: "center",
               boxShadow: "0 10px 30px rgba(23, 21, 18, 0.08)",
@@ -54,7 +54,7 @@ export default function GlobalError({
                 fontWeight: 700,
                 letterSpacing: "0.16em",
                 textTransform: "uppercase",
-                color: "#6B655B",
+                color: "#5F6B63",
               }}
             >
               GADU Control
@@ -62,7 +62,8 @@ export default function GlobalError({
             <h1
               style={{
                 margin: "14px 0 0",
-                fontFamily: "Georgia, serif",
+                fontFamily:
+                  '"Iowan Old Style", "Palatino Linotype", Palatino, Cambria, Charter, serif',
                 fontSize: "1.6rem",
                 lineHeight: 1.2,
               }}
@@ -74,7 +75,7 @@ export default function GlobalError({
                 margin: "10px 0 0",
                 fontSize: "0.9rem",
                 lineHeight: 1.5,
-                color: "#5C574E",
+                color: "#5F6B63",
               }}
             >
               Fue un problema momentáneo. Tus datos siguen guardados.
@@ -87,9 +88,9 @@ export default function GlobalError({
                 minHeight: "44px",
                 width: "100%",
                 border: 0,
-                borderRadius: "8px",
-                background: "#2D4FE3",
-                color: "#FCFAF5",
+                borderRadius: "2px",
+                background: "#0F2E26",
+                color: "#F7F6F2",
                 font: "inherit",
                 fontWeight: 700,
                 cursor: "pointer",

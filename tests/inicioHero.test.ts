@@ -7,16 +7,16 @@ const leer = (ruta: string) =>
 
 const inicio = leer("src/app/inicio/page.tsx");
 
-test("hero Cierre de Caja: azul noche, promesa y CTA principal", () => {
+test("hero Cierre de Caja con tema Bullion, promesa y CTA principal", () => {
   assert.match(inicio, /import \{ displayFont, sansFont \} from "@\/lib\/fonts";/);
   assert.match(
     inicio,
-    /<section className="relative overflow-hidden bg-\[#0f1e2e\] text-\[#f4f1e9\]/,
+    /<section className="relative overflow-hidden bg-\[#0b1311\] text-\[#f7f6f2\]/,
   );
   assert.match(inicio, /id="hero-titulo"/);
   assert.match(inicio, /Cerrá la caja\./);
   assert.match(inicio, /Dormí tranquilo\./);
-  assert.match(inicio, /text-\[#d8f36a\]/);
+  assert.match(inicio, /text-\[#c9a45c\]/);
   assert.match(
     inicio,
     /Ventas, cuotas y cobros en una sola\s+libreta\./,

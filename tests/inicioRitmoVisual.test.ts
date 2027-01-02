@@ -9,11 +9,16 @@ const inicio = leer("src/app/inicio/page.tsx");
 const fuentes = leer("src/lib/fonts.ts");
 const demo = leer("src/components/landing/demo-pago-inicio.tsx");
 
-test("identidad Cierre de Caja: noche, papel, cobalto, lima y fuentes locales", () => {
-  for (const color of ["#f4f1e9", "#191712", "#2d4fe3", "#233fb1", "#0f1e2e", "#d8f36a"]) {
+test("identidad Bullion: marfil, pino, oro, noche y fuentes locales", () => {
+  for (const color of ["#f7f6f2", "#121f1a", "#0f2e26", "#184237", "#0b1311", "#c9a45c"]) {
     assert.ok(inicio.includes(color), color);
   }
   for (const obsoleto of [
+    "#2d4fe3",
+    "#233fb1",
+    "#e7e9f3",
+    "#0f1e2e",
+    "#d8f36a",
     "#f4efe4",
     "#14251f",
     "#ff5a36",
@@ -35,21 +40,21 @@ test("identidad Cierre de Caja: noche, papel, cobalto, lima y fuentes locales", 
 test("alternancia de bandas: hero noche, transición a papel, cierre noche", () => {
   assert.match(
     inicio,
-    /<section className="relative overflow-hidden bg-\[#0f1e2e\] text-\[#f4f1e9\]/,
+    /<section className="relative overflow-hidden bg-\[#0b1311\] text-\[#f7f6f2\]/,
   );
   assert.match(
     inicio,
-    /id="como-funciona"[\s\S]{0,160}rounded-t-\[30px\] bg-\[#f4f1e9\]/,
+    /id="como-funciona"[\s\S]{0,160}rounded-t-\[30px\] bg-\[#f7f6f2\]/,
   );
   assert.match(
     inicio,
-    /id="precios"\s+className="scroll-mt-24 bg-\[#f4f1e9\]/,
+    /id="precios"\s+className="scroll-mt-24 bg-\[#f7f6f2\]/,
   );
   const cierre = inicio.slice(
     inicio.indexOf('id="cierre"'),
     inicio.indexOf("</section>", inicio.indexOf('id="cierre"')),
   );
-  assert.match(cierre, /bg-\[#0f1e2e\]/);
+  assert.match(cierre, /bg-\[#0b1311\]/);
   assert.match(inicio, /sticky top-0 z-40/);
 });
 
@@ -59,7 +64,7 @@ test("la oferta tiene un Pro destacado en tinta y CTA alineado", () => {
     inicio.indexOf('id="seguridad"'),
   );
   assert.match(precios, /grid items-stretch gap-5 lg:grid-cols-3/);
-  assert.match(precios, /bg-\[#233fb1\] text-\[#f4f1e9\]/);
+  assert.match(precios, /bg-\[#0f2e26\] text-\[#f7f6f2\]/);
   assert.match(precios, /tono=\{esDestacado \? "claro" : "principal"\}/);
   assert.match(precios, /mt-auto w-full/);
   assert.match(precios, /Cupo \{contador\.siguienteCupo\} · \{contador\.tramoEtiqueta\}/);

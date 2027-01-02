@@ -34,8 +34,8 @@ export function LogoGadu({
       aria-hidden={alt ? undefined : true}
       className={cn(
         "inline-flex items-center justify-center",
-        variant === "auto" && "dark:rounded-xl dark:bg-[#F4F1E9] dark:p-1",
-        variant === "noche" && "rounded-xl bg-[#F4F1E9] p-1",
+        variant === "auto" && "dark:rounded-xl dark:bg-[#F7F6F2] dark:p-1",
+        variant === "noche" && "rounded-xl bg-[#F7F6F2] p-1",
         className,
       )}
     >

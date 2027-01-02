@@ -92,7 +92,7 @@ test("en Noche el material deja de ser blanco y negro puros", () => {
 });
 
 test("en Día el material también acompaña al papel", () => {
-  for (const id of ["pizarra", "durazno", "cobalto", "libreta"] as const) {
+  for (const id of ["pizarra", "durazno", "cobalto"] as const) {
     const cuerpo = bloque(id, "dia");
     assert.notEqual(valor(cuerpo, "neu-lo"), "0 0 0", `${id} día: relieve negro puro`);
     assert.notEqual(
@@ -101,6 +101,8 @@ test("en Día el material también acompaña al papel", () => {
       `${id} día: vidrio blanco puro`,
     );
   }
+  // Bullion usa superficie blanca de libro: su vidrio puede ser blanco puro.
+  assert.notEqual(valor(bloque("libreta", "dia"), "neu-lo"), "0 0 0");
 });
 
 test("el material calculado coincide con lo que dice el generador", () => {
@@ -128,7 +130,7 @@ test("el material calculado coincide con lo que dice el generador", () => {
 });
 
 test("las sombras usan el color tintado, no un negro fijo", () => {
-  assert.match(globals, /--shadow-ink:\s*25 23 18;/);
+  assert.match(globals, /--shadow-ink:\s*18 31 26;/);
   assert.match(globals, /--shadow-paper:[^\n]*rgb\(var\(--shadow-ink\)/);
   assert.match(globals, /--shadow-sheet:[^\n]*rgb\(var\(--shadow-ink\)/);
   // Ya no queda el negro viejo escrito en las sombras base.

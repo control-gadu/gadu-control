@@ -1,4 +1,4 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -58,7 +58,7 @@ test("el catálogo admite 12 paletas y coincide con TEMAS_CATALOGO", () => {
   );
   assert.equal(
     listaPaletasCatalogo(),
-    "Azul Libreta, Noir, Tinta, Rosé, Bosque, Pizarra, Cobalto, Lavanda, Amatista, Durazno, Fucsia o Turquesa",
+    "Bullion, Noir, Tinta, Rosé, Bosque, Pizarra, Cobalto, Lavanda, Amatista, Durazno, Fucsia o Turquesa",
   );
 });
 
@@ -109,7 +109,7 @@ test("Fucsia ya se puede llevar al catálogo", () => {
   if (estado.estado !== "disponible") return;
   assert.equal(estado.tema, "fucsia");
   assert.equal(estado.label, "Fucsia");
-  assert.equal(estado.actual, "Azul Libreta");
+  assert.equal(estado.actual, "Bullion");
 });
 
 test("si el catálogo ya usa esa paleta, lo dice", () => {

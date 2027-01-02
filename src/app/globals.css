@@ -5,8 +5,8 @@
 @tailwind utilities;
 
 /* ============================================================================
-   CrediControl — "Libreta" design tokens
-   Papel cálido, tinta profunda, un solo acento verde tinta.
+   CrediControl — "Bullion" design tokens
+   Papel marfil, tinta profunda, verde pino y dorado mate.
    ========================================================================== */
 
 @layer base {
@@ -14,23 +14,23 @@
     color-scheme: light;
 
     /* Superficies */
-    --paper: 244 241 233;
-    --surface: 252 250 245;
-    --surface-2: 240 236 225;
+    --paper: 247 246 242;
+    --surface: 255 255 255;
+    --surface-2: 239 236 228;
 
     /* Texto */
-    --ink: 25 23 18;
-    --ink-2: 87 83 74;
-    --ink-3: 133 127 114;
+    --ink: 18 31 26;
+    --ink-2: 70 83 76;
+    --ink-3: 95 107 99;
 
     /* Líneas */
-    --line: 221 214 199;
-    --line-strong: 199 190 169;
+    --line: 221 216 204;
+    --line-strong: 122 130 122;
 
-    /* Acento (Azul Libreta: cobalto de marca) */
-    --accent: 45 79 227;
-    --accent-ink: 35 63 177;
-    --accent-soft: 231 233 243;
+    /* Acento (Bullion: verde pino, con dorado mate como detalle) */
+    --accent: 15 46 38;
+    --accent-ink: 24 66 55;
+    --accent-soft: 227 234 229;
 
     /* Alias de marca: siguen el acento de la paleta activa. */
     --brand: var(--accent);
@@ -39,23 +39,24 @@
     --warning: var(--amber);
 
     /* Constantes de marca para contraste y acentos puntuales. */
-    --night: 15 30 46;
-    --lime: 216 243 106;
+    /* Alias heredados: noche de Bullion y oro mate (antes noche/lime). */
+    --night: 11 19 17;
+    --lime: 201 164 92;
 
     /* Degradé de portada (fallback: acento de Libreta). Las paletas de
        familia "gradiente" lo pisan desde paletas.css. */
-    --grad-1: 45 79 227;
-    --grad-2: 77 105 235;
-    --grad-3: 168 184 247;
-    --grad-4: 231 233 243;
+    --grad-1: 15 46 38;
+    --grad-2: 24 66 55;
+    --grad-3: 154 116 50;
+    --grad-4: 243 235 217;
 
     /* Señales */
-    --amber: 154 91 6;
-    --amber-soft: 246 233 206;
-    --danger: 156 43 32;
-    --danger-soft: 246 227 223;
-    --success: 12 92 70;
-    --success-soft: 228 238 231;
+    --amber: 138 90 11;
+    --amber-soft: 248 237 214;
+    --danger: 165 35 46;
+    --danger-soft: 249 228 229;
+    --success: 27 107 71;
+    --success-soft: 226 239 230;
 
     /* Forma */
     --r-xs: 4px;
@@ -68,7 +69,7 @@
        La base de las sombras es `--shadow-ink`, que cada paleta tiñe en
        paletas.css (Día: tinta oscurecida; Noche: acento apagado). Acá sólo
        queda el fallback de Libreta. */
-    --shadow-ink: 25 23 18;
+    --shadow-ink: 18 31 26;
     --shadow-paper: 0 1px 0 rgb(var(--shadow-ink) / 0.03), 0 10px 30px -24px rgb(var(--shadow-ink) / 0.4);
     --shadow-sheet: 0 32px 80px -32px rgb(var(--shadow-ink) / 0.45);
     /* Tarjetas de plan: sombra visible sobre papel claro y sobre fondo noche. */
@@ -82,7 +83,7 @@
        Sin filtros ni blur: son dos box-shadow estáticas.
        El interruptor `data-neu="on"` se activa recién en el piloto. */
     --neu-hi: 255 255 255;
-    --neu-lo: 25 23 18;
+    --neu-lo: 18 31 26;
     --neu-hi-a: 0.55;
     --neu-lo-a: 0.07;
     --neu-hi-flat-a: 0.35;
@@ -136,33 +137,33 @@
   :root.dark {
     color-scheme: dark;
 
-    --paper: 18 17 13;
-    --surface: 25 24 18;
-    --surface-2: 32 30 23;
+    --paper: 11 19 17;
+    --surface: 17 27 24;
+    --surface-2: 23 36 31;
 
-    --ink: 243 239 227;
-    --ink-2: 180 173 156;
-    --ink-3: 138 132 117;
+    --ink: 233 226 211;
+    --ink-2: 162 173 166;
+    --ink-3: 140 154 146;
 
-    --line: 44 42 33;
-    --line-strong: 59 56 44;
+    --line: 36 52 48;
+    --line-strong: 98 115 107;
 
-    --accent: 143 166 255;
-    --accent-ink: 184 200 255;
-    --accent-soft: 49 52 65;
+    --accent: 201 164 92;
+    --accent-ink: 224 196 134;
+    --accent-soft: 43 36 22;
 
     /* Degradé de portada en Noche (fallback de Libreta). */
-    --grad-1: 143 166 255;
-    --grad-2: 104 128 232;
-    --grad-3: 62 84 161;
-    --grad-4: 49 52 65;
+    --grad-1: 201 164 92;
+    --grad-2: 224 196 134;
+    --grad-3: 154 116 50;
+    --grad-4: 43 36 22;
 
-    --amber: 224 166 75;
-    --amber-soft: 51 40 15;
-    --danger: 228 133 122;
-    --danger-soft: 51 26 23;
-    --success: 111 195 160;
-    --success-soft: 28 51 42;
+    --amber: 224 178 90;
+    --amber-soft: 44 36 19;
+    --danger: 240 138 147;
+    --danger-soft: 48 26 30;
+    --success: 124 195 160;
+    --success-soft: 20 41 31;
 
     /* En Noche la sombra negra pura no se lee: `--shadow-ink` la tiñe con el
        acento de la paleta, y el fallback queda casi negro. */

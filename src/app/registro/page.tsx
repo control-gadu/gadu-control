@@ -81,21 +81,21 @@ export default async function RegistroPage({
 
   return (
     <div className="mx-auto w-full max-w-[1180px] pb-6 pt-1 sm:pt-3">
-      <header className="overflow-hidden rounded-[18px] bg-[#0f1e2e] text-[#f4f1e9]">
+      <header className="overflow-hidden rounded-[18px] bg-[#0b1311] text-[#f7f6f2]">
         <div className="flex min-h-[68px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-7">
           <Link
             href={inicioHref}
             className="focus-ring inline-flex min-h-[44px] items-center gap-2 rounded-md"
           >
             <LogoGadu alt="" variant="noche" className="h-9 w-auto shrink-0" />
-            <span className="font-display text-lg font-semibold tracking-tight text-[#f4f1e9]">
+            <span className="font-display text-lg font-semibold tracking-tight text-[#f7f6f2]">
               GADU Control
             </span>
           </Link>
 
           <Link
             href={loginHref}
-            className="focus-ring inline-flex min-h-[44px] items-center rounded-full border border-[#f4f1e9]/30 px-4 text-sm font-semibold text-[#f4f1e9] transition-colors hover:border-[#d8f36a] hover:text-[#d8f36a]"
+            className="focus-ring inline-flex min-h-[44px] items-center rounded-full border border-[#f7f6f2]/30 px-4 text-sm font-semibold text-[#f7f6f2] transition-colors hover:border-[#c9a45c] hover:text-[#c9a45c]"
           >
             Iniciar sesión
           </Link>
