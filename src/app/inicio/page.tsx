@@ -322,6 +322,7 @@ export default async function InicioPage({
 
   return (
     <div
+      data-bullion-publico="true"
       className={cn(
         displayFont.variable,
         sansFont.variable,

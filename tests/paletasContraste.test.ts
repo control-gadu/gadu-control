@@ -243,3 +243,18 @@ test("globals.css importa las paletas y no las duplica", () => {
   // El fallback de degradé de Libreta sigue en el tema base.
   assert.match(global, /--grad-1:/);
 });
+
+test("Bullion Día también rige /inicio y /demo aunque la app use otra paleta", () => {
+  const global = readFileSync(
+    new URL("../src/app/globals.css", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    global,
+    /body:has\(\[data-bullion-publico\]\)\s*\{[\s\S]*?--paper:\s*247 246 242;[\s\S]*?--accent:\s*15 46 38;[\s\S]*?--shadow-ink:\s*3 6 5;/,
+  );
+  for (const ruta of ["../src/app/inicio/page.tsx", "../src/app/demo/page.tsx"]) {
+    const pagina = readFileSync(new URL(ruta, import.meta.url), "utf8");
+    assert.match(pagina, /data-bullion-publico="true"/, ruta);
+  }
+});

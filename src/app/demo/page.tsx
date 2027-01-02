@@ -85,7 +85,10 @@ export default async function DemoPage({
   const precioPro = planPro ? precioMensualPro(contador, planPro) : null;
 
   return (
-    <div className="min-h-dvh overflow-x-clip bg-[#f7f6f2] font-sans text-[16px] leading-[1.6] text-[#121f1a]">
+    <div
+      data-bullion-publico="true"
+      className="min-h-dvh overflow-x-clip bg-[#f7f6f2] font-sans text-[16px] leading-[1.6] text-[#121f1a]"
+    >
       <header className="sticky top-0 z-40 border-b border-[#f7f6f2]/10 bg-[#0b1311]/95 text-[#f7f6f2] backdrop-blur-md">
         <div className="mx-auto flex h-[66px] w-[min(1200px,calc(100%-30px))] items-center justify-between gap-2 sm:w-[min(1200px,calc(100%-48px))] lg:h-[76px]">
           <Link

@@ -196,6 +196,52 @@
     --shadow-soft-pressed: var(--neu-inset);
   }
 
+  /*
+   * /inicio y /demo son páginas públicas con identidad Bullion fija.
+   * Aunque la app tenga otra paleta guardada (por ejemplo Cobalto o Tinta),
+   * el bloque de paletas.css que apunta a [data-bullion-publico] repone los
+   * tokens base en el body. Acá se recalculan los alias, el degradé y las
+   * sombras que dependen del acento, sin tocar la preferencia del usuario.
+   */
+  body:has([data-bullion-publico]) {
+    color-scheme: light;
+    --paper: 247 246 242;
+    --surface: 255 255 255;
+    --surface-2: 239 236 228;
+    --ink: 18 31 26;
+    --ink-2: 70 83 76;
+    --ink-3: 95 107 99;
+    --line: 221 216 204;
+    --line-strong: 122 130 122;
+    --accent: 15 46 38;
+    --accent-ink: 24 66 55;
+    --accent-soft: 227 234 229;
+    --secondary: 154 116 50;
+    --secondary-soft: 243 238 230;
+    --secondary-ink: 132 100 43;
+    --amber: 138 90 11;
+    --danger: 165 35 46;
+    --success: 27 107 71;
+    --shadow-ink: 3 6 5;
+    --glass-hi-color: 255 255 255;
+    --neu-hi: 255 255 255;
+    --neu-lo: 5 9 8;
+    --brand: var(--accent);
+    --brand-ink: var(--accent-ink);
+    --brand-soft: var(--accent-soft);
+    --warning: var(--amber);
+    --grad-1: 15 46 38;
+    --grad-2: 24 66 55;
+    --grad-3: 154 116 50;
+    --grad-4: 243 235 217;
+    --shadow-paper: 0 1px 0 rgb(var(--shadow-ink) / 0.03), 0 10px 30px -24px rgb(var(--shadow-ink) / 0.4);
+    --shadow-sheet: 0 32px 80px -32px rgb(var(--shadow-ink) / 0.45);
+    --shadow-card: 0 2px 4px rgb(var(--shadow-ink) / 0.07), 0 20px 38px -16px rgb(var(--shadow-ink) / 0.6);
+    --shadow-card-hover: 0 4px 8px rgb(var(--shadow-ink) / 0.09), 0 32px 54px -18px rgb(var(--shadow-ink) / 0.68);
+    --shadow-card-forward: 0 0 0 1px rgb(var(--accent) / 0.32), 0 3px 6px rgb(var(--shadow-ink) / 0.08), 0 42px 72px -22px rgb(var(--shadow-ink) / 0.7);
+    --shadow-card-forward-hover: 0 0 0 1px rgb(var(--accent) / 0.4), 0 6px 12px rgb(var(--shadow-ink) / 0.1), 0 54px 90px -24px rgb(var(--shadow-ink) / 0.76);
+  }
+
   /* --------------------------------------------------------------------------
      Paletas de color.
      Las 15 paletas (clásicas, estructuradas y de gradiente) viven en
