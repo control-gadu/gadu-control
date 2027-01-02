@@ -89,7 +89,12 @@ export function resolverGenero(
   return inferirGenero(nombre);
 }
 
-export type RolConGenero = "admin" | "empleado" | "revendedor" | "superadmin";
+export type RolConGenero =
+  | "admin"
+  | "empleado"
+  | "revendedor"
+  | "gestor_catalogo"
+  | "superadmin";
 
 /** Etiqueta singular del rol según el género resuelto. */
 export function etiquetaRolGenero(
@@ -107,6 +112,7 @@ export function etiquetaRolGenero(
     if (genero === "m") return "Empleado";
     return "Integrante";
   }
+  if (rol === "gestor_catalogo") return "Gestor de catálogo";
   if (genero === "f") return "Revendedora";
   if (genero === "m") return "Revendedor";
   return "Vendedor(a)";
@@ -128,6 +134,7 @@ export function etiquetaPluralRolGenero(
     if (genero === "m") return "Empleados";
     return "Integrantes";
   }
+  if (rol === "gestor_catalogo") return "Gestores de catálogo";
   if (genero === "f") return "Revendedoras";
   if (genero === "m") return "Revendedores";
   return "Vendedores(as)";

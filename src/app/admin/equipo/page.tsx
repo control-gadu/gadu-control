@@ -37,6 +37,7 @@ import {
   invitarMiembro,
   listarEquipo,
   listarInvitacionesPendientes,
+  otorgarPrecioCostoGestor,
   type InvitacionPendiente,
   type MiembroEquipo,
 } from "@/lib/negocioNube";
@@ -66,6 +67,7 @@ import { InvitacionCreadaSheet } from "./invitacion-creada-sheet";
 import {
   datosInvitacionCreada,
   type DatosInvitacionCreada,
+  type RolInvitacion,
 } from "./invitacionesUi";
 import { InvitacionesPendientesCard } from "./invitaciones-pendientes-card";
 
@@ -79,9 +81,10 @@ import { InvitacionesPendientesCard } from "./invitaciones-pendientes-card";
  * - Dar de baja es lógico: la persona deja de ver los datos, su historial queda.
  */
 
-const OPCIONES_ROL: Array<{ value: "empleado" | "revendedor"; label: string }> = [
+const OPCIONES_ROL: Array<{ value: RolInvitacion; label: string }> = [
   { value: "empleado", label: "Empleado/a" },
   { value: "revendedor", label: "Revendedor/a" },
+  { value: "gestor_catalogo", label: "Gestor/a de catálogo" },
 ];
 
 const ESTILOS_TONO: Record<TonoMensajeEquipo, string> = {
@@ -157,7 +160,7 @@ export default function EquipoPage() {
 
 function EquipoContenido() {
   const { toast } = useToast();
-  const { nombreNegocio, negocioId } = useAcceso();
+  const { nombreNegocio, negocioId, userId } = useAcceso();
   const { genero } = useGeneroRol();
   const {
     uso: usoPlan,
@@ -174,7 +177,8 @@ function EquipoContenido() {
   const [sinSql, setSinSql] = useState(false);
 
   const [email, setEmail] = useState("");
-  const [rol, setRol] = useState<"empleado" | "revendedor">("empleado");
+  const [rol, setRol] = useState<RolInvitacion>("empleado");
+  const [cambiandoCosto, setCambiandoCosto] = useState<string | null>(null);
   const [invitando, setInvitando] = useState(false);
   const [avisoInvitacion, setAvisoInvitacion] = useState<{
     tono: TonoMensajeEquipo;
@@ -342,8 +346,12 @@ function EquipoContenido() {
 
   const empleadoPermitido = puedeInvitar("empleado");
   const revendedorPermitido = puedeInvitar("revendedor");
-  const planCompleto = !puedeInvitar("empleado") && !puedeInvitar("revendedor");
+  const gestorPermitido = puedeInvitar("gestor_catalogo");
+  const planCompleto = !empleadoPermitido && !revendedorPermitido && !gestorPermitido;
   const rolPermitido = puedeInvitar(rol);
+  const soyDueno = miembros.some(
+    (miembro) => miembro.usuarioId === userId && miembro.esDueno,
+  );
 
   const invitar = async (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault();
@@ -352,7 +360,7 @@ function EquipoContenido() {
       setAvisoInvitacion({
         tono: "aviso",
         texto:
-          "Tu plan ya está completo: no quedan lugares para empleadas ni revendedoras. Mejorá de plan o desactivá a alguien para liberar un lugar.",
+          "Tu plan ya está completo: no quedan lugares para empleadas, gestores de catálogo ni revendedoras. Mejorá de plan o desactivá a alguien para liberar un lugar.",
       });
       return;
     }
@@ -505,6 +513,46 @@ function EquipoContenido() {
     }
   };
 
+  /**
+   * Fase 175: la lectura de `precio_costo` del gestor_catalogo es sólo lectura
+   * y la habilita/revoca la dueña. La RPC valida el dueño real en servidor.
+   */
+  const cambiarPrecioCosto = async (miembro: MiembroEquipo) => {
+    if (!soyDueno || miembro.rol !== "gestor_catalogo") return;
+
+    const habilitar = !miembro.verPrecioCosto;
+    setCambiandoCosto(miembro.usuarioId);
+    setAvisoAccion(null);
+
+    try {
+      const resultado = await conTimeout(
+        otorgarPrecioCostoGestor(miembro.usuarioId, habilitar),
+        8_000,
+      );
+      if (!resultado.ok) {
+        const motivo = resultado.motivo ?? "error";
+        setAvisoAccion({
+          tono: tonoMensajeAccion(false, motivo),
+          texto: mensajeInvitacion(motivo),
+        });
+        return;
+      }
+
+      await cargar();
+      toast({
+        title: habilitar ? "Costo habilitado" : "Costo oculto",
+        description: habilitar
+          ? `${nombreVisible(miembro)} ahora puede ver el precio de costo (sólo lectura).`
+          : `${nombreVisible(miembro)} ya no puede ver el precio de costo.`,
+        tone: "success",
+      });
+    } catch {
+      setAvisoAccion({ tono: "error", texto: mensajeInvitacion("error") });
+    } finally {
+      setCambiandoCosto(null);
+    }
+  };
+
   return (
     <div className="space-y-5 pb-8">
       <PageHeader
@@ -527,14 +575,15 @@ function EquipoContenido() {
               <p className="mt-0.5 text-sm text-ink-2">
                 Entra con su propia cuenta de Google y comparte la libreta del
                 negocio. La empleada cobra y carga ventas; la revendedora solo ve
-                los clientes que cargó ella.
+                los clientes que cargó ella. El gestor de catálogo solo edita el
+                catálogo (sin clientes, ventas ni caja).
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md border border-line bg-surface-2/50 px-3 py-2">
             <p className="tabular text-sm text-ink-2">
-              Empleadas:{" "}
+              Empleadas / catálogo:{" "}
               <span className="font-semibold text-ink">
                 {limitesPlan
                   ? textoUso(usoPlan?.empleados, limitesPlan.empleados)
@@ -569,8 +618,9 @@ function EquipoContenido() {
             <div className="rounded-md border border-amber/40 bg-amber-soft/60 p-3">
               <p className="font-display text-h2 text-ink">Plan completo</p>
               <p className="mt-1 text-sm text-ink-2">
-                Ya usaste todos los lugares de empleadas y revendedoras de tu
-                plan actual. Desactivá a alguien o mejorá de plan para sumar más.
+                Ya usaste todos los lugares de empleadas, gestores de catálogo y
+                revendedoras de tu plan actual. Desactivá a alguien o mejorá de
+                plan para sumar más.
               </p>
               <Link
                 href="/suscripcion"
@@ -607,7 +657,11 @@ function EquipoContenido() {
               <Segmented
                 value={rol}
                 onChange={(valor) =>
-                  setRol(valor === "revendedor" ? "revendedor" : "empleado")
+                  setRol(
+                    valor === "revendedor" || valor === "gestor_catalogo"
+                      ? valor
+                      : "empleado",
+                  )
                 }
                 options={OPCIONES_ROL}
                 ariaLabel="Rol para la invitación"
@@ -749,6 +803,7 @@ function EquipoContenido() {
                 const accion = accionMiembro(miembro);
                 const nombre = nombreVisible(miembro);
                 const ocupada = accionando === miembro.usuarioId;
+                const actualizandoCosto = cambiandoCosto === miembro.usuarioId;
 
                 return (
                   <li
@@ -791,6 +846,15 @@ function EquipoContenido() {
                               %
                             </Badge>
                           ) : null}
+                          {miembro.rol === "gestor_catalogo" ? (
+                            <Badge
+                              tone={miembro.verPrecioCosto ? "accent" : "neutral"}
+                            >
+                              {miembro.verPrecioCosto
+                                ? "Ve precio de costo"
+                                : "Sin precio de costo"}
+                            </Badge>
+                          ) : null}
                         </div>
                         <p className="truncate text-sm text-ink-2">
                           {miembro.email ?? "Sin correo"}
@@ -823,6 +887,24 @@ function EquipoContenido() {
                               aria-hidden="true"
                             />
                             Editar comisión
+                          </Button>
+                        ) : null}
+                        {miembro.rol === "gestor_catalogo" && soyDueno ? (
+                          <Button
+                            variant="outline"
+                            onClick={() => void cambiarPrecioCosto(miembro)}
+                            loading={actualizandoCosto}
+                            disabled={ocupada || actualizandoCosto}
+                            aria-label={`${
+                              miembro.verPrecioCosto
+                                ? "Ocultar"
+                                : "Habilitar"
+                            } el precio de costo de ${nombre}`}
+                            className="w-full gap-2 sm:w-auto"
+                          >
+                            {miembro.verPrecioCosto
+                              ? "Ocultar precio de costo"
+                              : "Habilitar precio de costo"}
                           </Button>
                         ) : null}
                         {accion === "desactivar" ? (

@@ -60,7 +60,13 @@ export function linkWhatsAppInvitacion(
 
 /** Etiqueta legible del rol de una invitación. */
 export function etiquetaRolInvitacion(rol: string | null | undefined): string {
-  return rol === "revendedor" ? "Revendedora" : rol === "empleado" ? "Empleada" : "Invitada";
+  return rol === "revendedor"
+    ? "Revendedora"
+    : rol === "empleado"
+      ? "Empleada"
+      : rol === "gestor_catalogo"
+        ? "Gestor de catálogo"
+        : "Invitada";
 }
 
 /** Motivos de error de `aceptar_invitacion` → mensaje para la pantalla. */

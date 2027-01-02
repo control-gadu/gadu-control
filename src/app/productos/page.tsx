@@ -129,6 +129,8 @@ export default function ProductosPage() {
     acceso,
     editarProductos,
     esAdmin,
+    esGestorCatalogo,
+    verPrecioCosto,
     negocio,
     slug,
     planPro,
@@ -930,16 +932,18 @@ export default function ProductosPage() {
                   Revisar catálogo ({problemasCatalogo})
                 </Button>
               ) : null}
-              <Link
-                href="/combos"
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "md" }),
-                  "w-full justify-center gap-2 md:w-auto",
-                )}
-              >
-                <Package className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-                Combos
-              </Link>
+              {!esGestorCatalogo ? (
+                <Link
+                  href="/combos"
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "md" }),
+                    "w-full justify-center gap-2 md:w-auto",
+                  )}
+                >
+                  <Package className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                  Combos
+                </Link>
+              ) : null}
               <Button
                 onClick={abrirNuevo}
                 className="w-full justify-center gap-2 md:w-auto"
@@ -1337,8 +1341,8 @@ export default function ProductosPage() {
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {filtrados.map((producto) => {
-            const margen = esAdmin ? margenPorcentual(producto) : 0;
-            const ganancia = esAdmin
+            const margen = verPrecioCosto ? margenPorcentual(producto) : 0;
+            const ganancia = verPrecioCosto
               ? producto.precio_venta - producto.precio_costo
               : 0;
             const etiquetas = producto.etiquetas ?? [];
@@ -1357,7 +1361,7 @@ export default function ProductosPage() {
             const etiquetaOculto = esOculto
               ? etiquetaVisibilidad(producto)
               : null;
-            const sinCosto = costoFaltante(producto, esAdmin);
+            const sinCosto = costoFaltante(producto, verPrecioCosto);
             const actualizacion = textoActualizacion(producto);
             const tituloFechaActualizacion = tituloActualizacion(producto);
             const ubicacion =
@@ -1565,7 +1569,7 @@ export default function ProductosPage() {
                     </div>
 
                     <div className="flex items-center justify-between gap-2 border-t border-line pt-2">
-                      {!esAdmin ? (
+                      {!verPrecioCosto ? (
                         <p className="min-w-0 truncate text-sm text-ink-2">
                           Contado · stock {producto.stock_actual}
                         </p>

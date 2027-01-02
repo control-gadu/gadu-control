@@ -212,7 +212,14 @@ export function calcularHistorialAtrasos(
  * una segunda barrera para la UI y los tests.
  */
 export function puedeVerHistorial(
-  rol: "admin" | "empleado" | "revendedor" | "superadmin" | null | undefined,
+  rol:
+    | "admin"
+    | "empleado"
+    | "revendedor"
+    | "gestor_catalogo"
+    | "superadmin"
+    | null
+    | undefined,
   clienteCreadoPor: string | null | undefined,
   usuarioId: string | null | undefined,
 ): boolean {

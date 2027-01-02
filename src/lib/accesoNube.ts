@@ -135,6 +135,8 @@ interface FilaMembresia {
   rol: unknown;
   activo: boolean | null;
   creado_en: string | null;
+  /** Fase 175: columna opcional hasta aplicar la migración. */
+  ver_precio_costo?: boolean | null;
   negocios: RelacionNegocio | RelacionNegocio[] | null;
 }
 
@@ -384,6 +386,8 @@ async function leerMembresia(
   // Fase 85: `moneda` entra en el nivel más completo y cae rápido si falta.
   // Fase 87: `moneda_confirmada_en` tiene su propio nivel para no perder el
   // resto del negocio cuando la migración todavía no está aplicada.
+  const completoConPrecioCosto =
+    "id, negocio_id, rol, activo, creado_en, ver_precio_costo, negocios(nombre_negocio, slug, telefono, logo_url, tema_catalogo, modo_catalogo, modulos, instagram_url, moneda, moneda_confirmada_en, plan_pro, plan_codigo, suscripciones(pro_trial_hasta, pro_trial_usado, estado, plan_id))";
   const completo =
     "id, negocio_id, rol, activo, creado_en, negocios(nombre_negocio, slug, telefono, logo_url, tema_catalogo, modo_catalogo, modulos, instagram_url, moneda, moneda_confirmada_en, plan_pro, plan_codigo, suscripciones(pro_trial_hasta, pro_trial_usado, estado, plan_id))";
   const sinPruebaPro =
@@ -411,6 +415,7 @@ async function leerMembresia(
    * así, en un esquema viejo no se repiten hasta 10 consultas en cada arranque.
    */
   const variantes: ReadonlyArray<{ id: VarianteAcceso; campos: string }> = [
+    { id: "con_precio_costo", campos: completoConPrecioCosto },
     { id: "completo", campos: completo },
     { id: "sin_prueba_pro", campos: sinPruebaPro },
     { id: "sin_plan_codigo", campos: sinPlanCodigo },
@@ -617,6 +622,7 @@ function accesoDesdeMembresia(
       : typeof negocio?.plan_codigo === "string" && negocio.plan_codigo.trim()
         ? negocio.plan_codigo.trim()
         : null,
+    verPrecioCosto: fila.ver_precio_costo === true,
     activo: fila.activo !== false,
     fuente: "nube",
     consultadoEn: new Date().toISOString(),

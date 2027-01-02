@@ -70,6 +70,11 @@ export interface Acceso {
   planPro?: boolean;
   /** Código de plan (`freemium` | `pro` | `premium`) para fallbacks offline. */
   planCodigo?: string | null;
+  /**
+   * Fase 175: la dueña habilitó que este gestor_catalogo lea `precio_costo`.
+   * Es sólo lectura y viaja en la caché local para conservar el permiso offline.
+   */
+  verPrecioCosto?: boolean;
   /** La membresía está activa (una baja conserva el rol pero no da acceso). */
   activo: boolean;
   /** Origen del dato: nube, cache offline o modo legado (sin multi-tenant). */
@@ -96,6 +101,7 @@ export const ROLES_NEGOCIO: readonly RolNegocio[] = [
   "admin",
   "empleado",
   "revendedor",
+  "gestor_catalogo",
 ];
 
 /** Etiquetas para mostrar en la UI. */
@@ -103,6 +109,7 @@ export const ETIQUETA_ROL: Record<RolEfectivo, string> = {
   admin: "Dueña",
   empleado: "Empleada",
   revendedor: "Revendedora",
+  gestor_catalogo: "Gestor de catálogo",
   superadmin: "Superadmin",
 };
 
@@ -146,19 +153,39 @@ export function esSuperadmin(rol: RolEfectivo | null | undefined): boolean {
   return rol === "superadmin";
 }
 
+/** ¿Es el rol acotado al catálogo (sin clientes, ventas, caja ni administración)? */
+export function esGestorCatalogo(rol: RolEfectivo | null | undefined): boolean {
+  return rol === "gestor_catalogo";
+}
+
+/**
+ * ¿Puede LEER `precio_costo`? La dueña siempre; el gestor de catálogo sólo si
+ * la dueña activó `ver_precio_costo`. Esto no habilita la escritura del costo.
+ */
+export function puedeVerPrecioCosto(
+  rol: RolEfectivo | null | undefined,
+  verPrecioCosto: boolean | null | undefined,
+): boolean {
+  if (esAdmin(rol)) return true;
+  return esGestorCatalogo(rol) && verPrecioCosto === true;
+}
+
 /** ¿Puede ver la pestaña Balance / cierre de caja? */
 export function puedeVerBalance(rol: RolEfectivo | null | undefined): boolean {
   return esAdmin(rol);
 }
 
-/** ¿Puede crear/editar el catálogo? La revendedora solo lee precios. */
+/**
+ * ¿Puede crear/editar el catálogo? La revendedora solo lee precios.
+ * El gestor_catalogo también edita catálogo (nunca precio_costo ni borrado).
+ */
 export function puedeEditarProductos(
   rol: RolEfectivo | null | undefined,
 ): boolean {
-  return esAdmin(rol) || esEmpleado(rol);
+  return esAdmin(rol) || esEmpleado(rol) || esGestorCatalogo(rol);
 }
 
-/** ¿Puede cargar clientes? Todos los roles del negocio, menos superadmin. */
+/** ¿Puede cargar clientes? Dueña, empleada y revendedora (no gestor_catalogo). */
 export function puedeCrearClientes(rol: RolEfectivo | null | undefined): boolean {
   return esAdmin(rol) || esEmpleado(rol) || esRevendedor(rol);
 }
@@ -174,7 +201,7 @@ export function soloClientesPropios(
 }
 
 /**
- * ¿Puede cargar ventas/pagos? Todos los roles del negocio.
+ * ¿Puede cargar ventas/pagos? Dueña, empleada y revendedora (no gestor_catalogo).
  * (La revendedora, solo para clientes propios: eso lo garantiza RLS y el
  * filtro de la vista.)
  */
@@ -249,7 +276,8 @@ export function setAccesoActual(siguiente: Acceso | null): void {
       anterior.temaCatalogo === siguiente.temaCatalogo &&
       anterior.modoCatalogo === siguiente.modoCatalogo &&
       anterior.planPro === siguiente.planPro &&
-      anterior.planCodigo === siguiente.planCodigo)
+      anterior.planCodigo === siguiente.planCodigo &&
+      anterior.verPrecioCosto === siguiente.verPrecioCosto)
   ) {
     return;
   }
@@ -330,6 +358,7 @@ export function deserializarAcceso(valor: string | null | undefined): Acceso | n
         typeof datos.planCodigo === "string" && datos.planCodigo.trim()
           ? datos.planCodigo.trim()
           : null,
+      verPrecioCosto: datos.verPrecioCosto === true,
       activo: datos.activo !== false,
       fuente: "cache",
       consultadoEn:

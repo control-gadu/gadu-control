@@ -15,6 +15,7 @@ const ROL_LABEL: Record<RolNegocio, string> = {
   admin: "Administración",
   empleado: "Empleado",
   revendedor: "Revendedor",
+  gestor_catalogo: "Gestor de catálogo",
 };
 
 function mensajeCambio(resultado: ResultadoCambioNegocio): string {

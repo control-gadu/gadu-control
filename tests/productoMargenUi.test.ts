@@ -55,8 +55,10 @@ test("conserva IDs y suma los % dentro del bloque esAdmin", () => {
   assert.doesNotMatch(antesDelBloque, /id="producto-ganancia-contado"/);
   assert.doesNotMatch(antesDelBloque, /id="producto-ganancia-cuotas"/);
 
-  // El bloque (comentario + gate) sigue condicionado a esAdmin.
-  assert.match(bloque, /\{esAdmin \? \(/);
+  // Fase 175: el bloque se muestra si se puede leer el costo (dueña o
+  // gestor_catalogo habilitado), pero sólo la dueña puede editarlo.
+  assert.match(bloque, /\{verPrecioCosto \? \(/);
+  assert.match(bloque, /readOnly=\{!esAdmin\}/);
 });
 
 test("el modal usa los helpers puros y conserva el margen sobre venta", () => {

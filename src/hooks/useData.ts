@@ -803,7 +803,9 @@ export function useProductos(): {
   valorVentaInventario: number;
   error: string | null;
 } {
-  const { esAdmin: esAdminActual } = useAcceso();
+  // Fase 175: `verPrecioCosto` incluye a la dueña y al gestor_catalogo que la
+  // dueña habilitó. Sin permiso, el resumidor enmascara el costo a 0.
+  const { verPrecioCosto } = useAcceso();
   const dbStatus = useDbStatus();
   const { data: datos, isLoading, error } =
     useDexieLiveQueryWithTimeout<ResumenProductosLocal>(
@@ -814,11 +816,11 @@ export function useProductos(): {
         // sin volver a ordenar ni sumar.
         return resumirProductosCacheado(
           productos,
-          esAdminActual,
+          verPrecioCosto,
           STOCK_BAJO_UMBRAL,
         );
       },
-      [esAdminActual],
+      [verPrecioCosto],
       {
         timeoutMs: 10_000,
         maxRetries: 2,

@@ -13,7 +13,7 @@ export type EstadoSuscripcion = "trial" | "activo" | "vencido" | "cancelado";
 export type MotivoBloqueo = "ok" | "vencida" | "sin_saldo" | "sin_suscripcion";
 
 /** Roles que cuentan contra el límite del plan. */
-export type RolLimitado = "empleado" | "revendedor";
+export type RolLimitado = "empleado" | "revendedor" | "gestor_catalogo";
 
 export interface PlanSuscripcion {
   id: string;
@@ -264,14 +264,14 @@ export function puedeInvitarRol(
     return { permitido: true, limite: 0, usados: 0, restantes: 0 };
   }
 
-  const limite =
-    rol === "empleado"
-      ? suscripcion.limites.empleados
-      : suscripcion.limites.revendedores;
-  const usados =
-    rol === "empleado"
-      ? suscripcion.uso.empleados
-      : suscripcion.uso.revendedores;
+  // gestor_catalogo comparte el cupo de empleados del plan.
+  const esStaff = rol === "empleado" || rol === "gestor_catalogo";
+  const limite = esStaff
+    ? suscripcion.limites.empleados
+    : suscripcion.limites.revendedores;
+  const usados = esStaff
+    ? suscripcion.uso.empleados
+    : suscripcion.uso.revendedores;
 
   const restantes = Math.max(0, limite - usados);
   return { permitido: usados < limite, limite, usados, restantes };
@@ -293,6 +293,12 @@ export function mensajeBloqueo(motivo: MotivoBloqueo): string {
 
 /** Mensaje corto cuando el plan no permite otra persona. */
 export function mensajeLimitePlan(rol: RolLimitado, limite: number): string {
+  if (rol === "gestor_catalogo") {
+    if (limite <= 0) {
+      return "Tu plan actual no incluye empleadas ni gestores de catálogo. Mejorá de plan para sumar gente.";
+    }
+    return `Tu plan permite ${limite} lugares activos entre empleadas y gestores de catálogo. Desactivá a alguien o mejorá de plan para sumar más.`;
+  }
   const persona = rol === "empleado" ? "empleadas" : "revendedoras";
   if (limite <= 0) {
     return `Tu plan actual no incluye ${persona}. Mejorá de plan para sumar gente.`;

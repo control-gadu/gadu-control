@@ -6,7 +6,7 @@
  * `src/lib/negocio.ts`; acá solo se decide qué acción mostrar y qué tono usar.
  */
 
-export type RolPanel = "admin" | "empleado" | "revendedor";
+export type RolPanel = "admin" | "empleado" | "revendedor" | "gestor_catalogo";
 
 /** Forma mínima de un miembro para las decisiones del panel. */
 export interface MiembroPanel {
@@ -48,6 +48,7 @@ export function etiquetaMiembro(
         ? "Vendedor(a)"
         : "Revendedora";
   }
+  if (miembro.rol === "gestor_catalogo") return "Gestor de catálogo";
   return "Sin rol";
 }
 
@@ -141,7 +142,8 @@ export function tonoMensajeAccion(
     motivo === "sin_sql" ||
     motivo === "es_yo" ||
     motivo === "es_dueno" ||
-    motivo === "no_miembro"
+    motivo === "no_miembro" ||
+    motivo === "no_dueno"
   ) {
     return "aviso";
   }

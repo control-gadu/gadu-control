@@ -9,7 +9,7 @@ import { linkInvitacion, normalizarToken } from "../../../lib/invitaciones.ts";
  * corresponde abrir el modal de "Invitación creada". Así el panel solo dibuja.
  */
 
-export type RolInvitacion = "empleado" | "revendedor";
+export type RolInvitacion = "empleado" | "revendedor" | "gestor_catalogo";
 
 /** Campos que importan de `ResultadoAccionEquipo` (sin acoplarse al módulo nube). */
 export interface ResultadoInvitacionUi {
@@ -32,7 +32,11 @@ export interface DatosInvitacionCreada {
 }
 
 function rolValido(valor: string | null | undefined): RolInvitacion | null {
-  return valor === "empleado" || valor === "revendedor" ? valor : null;
+  return valor === "empleado" ||
+    valor === "revendedor" ||
+    valor === "gestor_catalogo"
+    ? valor
+    : null;
 }
 
 /**

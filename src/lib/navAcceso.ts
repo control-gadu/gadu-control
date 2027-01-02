@@ -35,13 +35,18 @@ export const ROLES_LIBRETA: readonly Exclude<RolEfectivo, "superadmin">[] = [
  * Lista canónica de destinos y quién los ve:
  * - Admin (dueña): todo, incluido Balance.
  * - Empleada / revendedora: la libreta, sin Balance.
+ * - Gestor de catálogo: sólo Catálogo (más perfil/legales universales).
  * - Superadmin: solo el panel global, nunca datos de negocio.
  */
 export const DESTINOS_NAV: readonly DestinoNav[] = [
   { href: "/", etiqueta: "Hoy", roles: ROLES_LIBRETA },
   { href: "/clientes", etiqueta: "Clientes", roles: ROLES_LIBRETA },
   { href: "/ventas", etiqueta: "Ventas", roles: ROLES_LIBRETA },
-  { href: "/productos", etiqueta: "Catálogo", roles: ROLES_LIBRETA },
+  {
+    href: "/productos",
+    etiqueta: "Catálogo",
+    roles: [...ROLES_LIBRETA, "gestor_catalogo"],
+  },
   { href: "/mi-pagina", etiqueta: "Mi Página Web", etiquetaCorta: "Mi Web", roles: ["admin"] },
   { href: "/rendimiento", etiqueta: "Mi rendimiento", roles: ["revendedor"] },
   { href: "/admin", etiqueta: "Balance", roles: ["admin"] },
@@ -159,5 +164,6 @@ export function rutaBloqueadaParaRol(
 
 /** Inicio natural de cada rol. Se usa en `SinPermiso` y en los redirects. */
 export function rutaInicioPara(rol: RolEfectivo | null): string {
+  if (rol === "gestor_catalogo") return "/productos";
   return rol === "superadmin" ? RUTA_SUPERADMIN : "/";
 }

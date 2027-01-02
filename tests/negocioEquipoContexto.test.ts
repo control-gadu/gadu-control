@@ -93,7 +93,10 @@ test("no se envía nunca p_negocio_id null", () => {
 });
 
 test("la pantalla de equipo recarga cuando cambia el negocio activo", () => {
-  assert.match(adminEquipo, /const \{ nombreNegocio, negocioId \} = useAcceso\(\)/);
+  assert.match(
+    adminEquipo,
+    /const \{ nombreNegocio, negocioId, userId \} = useAcceso\(\)/,
+  );
   assert.match(adminEquipo, /\[cargar, negocioId\]/);
   assert.match(adminEquipo, /\[negocioId\]/);
 });

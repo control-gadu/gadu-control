@@ -55,6 +55,8 @@ export interface MiembroEquipo {
   /** Fase 57: nombre con 2+ palabras y teléfono válido. */
   perfilCompleto?: boolean;
   rol: RolMiembro;
+  /** Fase 175: sólo aplica a gestor_catalogo; lo habilita/revoca la dueña. */
+  verPrecioCosto: boolean;
   activo: boolean;
   creadoEn: string | null;
   esDueno: boolean;
@@ -84,6 +86,8 @@ export interface ResultadoAccionEquipo {
   token?: string | null;
   linkInvitacion?: string | null;
   nombreNegocio?: string | null;
+  /** Fase 175: estado devuelto al cambiar el permiso de lectura de costo. */
+  verPrecioCosto?: boolean;
 }
 
 /** Error de PostgREST cuando la función todavía no existe en el esquema. */
@@ -100,7 +104,8 @@ function esFuncionInexistente(error: {
     mensaje.includes("could not find the function") ||
     mensaje.includes("function public.invitar_miembro") ||
     mensaje.includes("function public.equipo_negocio") ||
-    mensaje.includes("function public.cambiar_estado_miembro")
+    mensaje.includes("function public.cambiar_estado_miembro") ||
+    mensaje.includes("function public.otorgar_precio_costo_gestor")
   );
 }
 
@@ -144,7 +149,12 @@ function booleano(valor: unknown): boolean {
 }
 
 function rolDe(valor: unknown): RolMiembro {
-  if (valor === "admin" || valor === "empleado" || valor === "revendedor") {
+  if (
+    valor === "admin" ||
+    valor === "empleado" ||
+    valor === "revendedor" ||
+    valor === "gestor_catalogo"
+  ) {
     return valor;
   }
   return "empleado";
@@ -163,6 +173,7 @@ function parseMiembro(valor: unknown): MiembroEquipo | null {
     telefono: texto(fila.telefono),
     perfilCompleto: booleano(fila.perfil_completo),
     rol: rolDe(fila.rol),
+    verPrecioCosto: booleano(fila.ver_precio_costo),
     activo: fila.activo !== false,
     creadoEn: texto(fila.creado_en),
     esDueno: booleano(fila.es_dueno),
@@ -328,7 +339,7 @@ export async function crearMiNegocio(input: {
 /** Invita (o actualiza el rol de) una persona del equipo. Solo admin. */
 export async function invitarMiembro(
   email: string,
-  rol: "empleado" | "revendedor",
+  rol: "empleado" | "revendedor" | "gestor_catalogo",
 ): Promise<ResultadoAccionEquipo> {
   const cliente = getSupabaseClient();
   if (!cliente) {
@@ -515,7 +526,14 @@ export async function listarInvitacionesPendientes(): Promise<ResultadoInvitacio
           if (!fila) return null;
           const rol = texto(fila.rol);
           const token = texto(fila.token);
-          if (!token || (rol !== "empleado" && rol !== "revendedor")) return null;
+          if (
+            !token ||
+            (rol !== "empleado" &&
+              rol !== "revendedor" &&
+              rol !== "gestor_catalogo")
+          ) {
+            return null;
+          }
           return {
             id: texto(fila.id) ?? token,
             email: texto(fila.email) ?? "",
@@ -630,6 +648,72 @@ export async function cambiarEstadoMiembro(
       ok: booleano(cuerpo.ok),
       motivo: texto(cuerpo.motivo) ?? undefined,
       usuarioId,
+      error: texto(cuerpo.detalle) ?? undefined,
+    };
+  } catch (fallo) {
+    return {
+      ok: false,
+      motivo: "error",
+      error: fallo instanceof Error ? fallo.message : "Error inesperado.",
+    };
+  }
+}
+
+/**
+ * Fase 175: la dueña habilita/revoca que un gestor_catalogo LEA `precio_costo`.
+ * La RPC valida en servidor que quien llama sea el dueño del negocio; acá sólo
+ * enviamos el negocio activo para respetar el multi-negocio.
+ */
+export async function otorgarPrecioCostoGestor(
+  usuarioId: string,
+  habilitar: boolean,
+): Promise<ResultadoAccionEquipo> {
+  const cliente = getSupabaseClient();
+  if (!cliente) {
+    return { ok: false, motivo: "sin_sql", error: "Supabase no configurado." };
+  }
+  if (!usuarioId) {
+    return { ok: false, motivo: "no_miembro", error: "Falta la persona." };
+  }
+
+  try {
+    const negocioId = getAccesoActual()?.negocioId ?? null;
+    const { data, error } = negocioId
+      ? await cliente.rpc("otorgar_precio_costo_gestor", {
+          p_usuario_id: usuarioId,
+          p_habilitar: habilitar,
+          p_negocio_id: negocioId,
+        })
+      : await cliente.rpc("otorgar_precio_costo_gestor", {
+          p_usuario_id: usuarioId,
+          p_habilitar: habilitar,
+        });
+
+    if (error) {
+      const prohibido = (error.message ?? "").includes(
+        "solo_dueno_puede_otorgar_precio_costo",
+      );
+      return {
+        ok: false,
+        motivo: prohibido
+          ? "no_dueno"
+          : esFuncionInexistente(error)
+            ? "sin_sql"
+            : "error",
+        error: error.message,
+      };
+    }
+
+    const cuerpo = comoObjeto(data);
+    if (!cuerpo) {
+      return { ok: false, motivo: "error", error: "La base no devolvió datos." };
+    }
+
+    return {
+      ok: booleano(cuerpo.ok),
+      motivo: texto(cuerpo.motivo) ?? undefined,
+      usuarioId,
+      verPrecioCosto: booleano(cuerpo.ver_precio_costo),
       error: texto(cuerpo.detalle) ?? undefined,
     };
   } catch (fallo) {

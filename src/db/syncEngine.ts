@@ -7,7 +7,7 @@ import {
   type SyncTable,
 } from "@/db/dexie";
 import type { Acceso } from "@/lib/accesoActual";
-import { getAccesoActual, esAdmin } from "@/lib/accesoActual";
+import { getAccesoActual, esAdmin, puedeVerPrecioCosto } from "@/lib/accesoActual";
 import { leerAccesoCache } from "@/lib/accesoNube";
 import { LAST_SYNC_KEY, USER_ID_LOCAL } from "@/lib/constants";
 import { registrarBackgroundSync } from "@/lib/backgroundSync";
@@ -1166,12 +1166,14 @@ async function mezclarTabla<
 
 /**
  * Fase 150: barre el costo cacheado de IndexedDB cuando el rol activo no es
- * admin/dueña. Es idempotente y no toca la nube.
+ * admin/dueña ni tiene `ver_precio_costo` habilitado. Es idempotente y no toca
+ * la nube. Fase 175: el gestor_catalogo autorizado conserva la copia local
+ * para poder leerla offline; si el permiso está apagado, se limpia a 0.
  */
 export async function limpiarCostoLocalNoAdmin(): Promise<void> {
   const acceso =
     getAccesoActual() ?? (await leerAccesoCache().catch(() => null));
-  if (acceso && esAdmin(acceso.rol)) return;
+  if (acceso && puedeVerPrecioCosto(acceso.rol, acceso.verPrecioCosto)) return;
 
   try {
     await openDatabase();

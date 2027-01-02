@@ -54,6 +54,11 @@ export function RutaPorRol({ children }: { children: React.ReactNode }) {
       return rutaPermitida(rol, pathname) ? null : rutaInicioPara(rol);
     }
 
+    // Fase 175: el gestor de catálogo no tiene "Hoy"; su inicio es Catálogo.
+    if (rol === "gestor_catalogo" && pathname === "/") {
+      return rutaInicioPara(rol);
+    }
+
     return esRutaSuperadmin(pathname) ? rutaInicioPara(rol) : null;
   }, [cargando, sinNegocio, rol, pathname]);
 

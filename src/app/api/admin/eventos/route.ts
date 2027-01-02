@@ -91,7 +91,7 @@ async function validarPermisos(cliente: SupabaseClient<any, any, any>, userId: s
     return false;
   }
   const rol = miembro.rol as string;
-  return rol === "admin" || rol === "empleado";
+  return rol === "admin" || rol === "empleado" || rol === "gestor_catalogo";
 }
 
 /**

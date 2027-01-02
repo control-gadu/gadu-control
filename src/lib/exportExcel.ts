@@ -1,5 +1,9 @@
 import { db } from "@/db/dexie";
 import {
+  getAccesoActual,
+  puedeVerPrecioCosto,
+} from "@/lib/accesoActual";
+import {
   TOLERANCIA_MONTO,
   estadoEfectivoCuota,
   saldoCuota,
@@ -228,6 +232,14 @@ export async function exportarCobrosExcel(): Promise<string> {
  * ------------------------------------------------------------------------ */
 
 export async function exportarInventarioExcel(): Promise<string> {
+  const acceso = getAccesoActual();
+  // Defensa extra: el costo del CSV sólo se exporta si el permiso de lectura
+  // está vigente. El botón de exportación ya es de la dueña; así una llamada
+  // accidental desde otra sesión tampoco puede volcar un costo cacheado viejo.
+  const verPrecioCosto = puedeVerPrecioCosto(
+    acceso?.rol,
+    acceso?.verPrecioCosto,
+  );
   const [productos, items, ventas] = await Promise.all([
     db.productos.filter((p) => p.activo !== false).toArray(),
     db.venta_items.toArray(),
@@ -256,7 +268,8 @@ export async function exportarInventarioExcel(): Promise<string> {
 
   const filas = productos
     .map((producto) => {
-      const gananciaUnitaria = producto.precio_venta - producto.precio_costo;
+      const costo = verPrecioCosto ? producto.precio_costo : 0;
+      const gananciaUnitaria = producto.precio_venta - costo;
       const margenPct =
         producto.precio_venta > 0
           ? Math.round((gananciaUnitaria / producto.precio_venta) * 100)
@@ -271,13 +284,13 @@ export async function exportarInventarioExcel(): Promise<string> {
       return [
         texto(producto.nombre),
         texto(producto.categoria),
-        numero(producto.precio_costo),
+        numero(costo),
         numero(producto.precio_venta),
         numero(gananciaUnitaria),
         `${margenPct}`,
         numero(producto.stock_actual),
         numero(vendidasPorProducto.get(producto.id) ?? 0),
-        numero(producto.precio_costo * producto.stock_actual),
+        numero(costo * producto.stock_actual),
         numero(producto.precio_venta * producto.stock_actual),
         texto(estadoStock),
       ];

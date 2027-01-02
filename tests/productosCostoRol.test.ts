@@ -37,7 +37,10 @@ test("el pull usa la vista y limpia el costo local de no-admin", () => {
   assert.match(sync, /productos_equipo/);
   assert.match(sync, /precio_costo = 0/);
   assert.match(sync, /limpiarCostoLocalNoAdmin/);
-  assert.match(sync, /if \(acceso && esAdmin\(acceso\.rol\)\) return/);
+  assert.match(
+    sync,
+    /if \(acceso && puedeVerPrecioCosto\(acceso\.rol, acceso\.verPrecioCosto\)\) return/,
+  );
 });
 
 test("las lecturas directas de usuario no piden la tabla base", () => {

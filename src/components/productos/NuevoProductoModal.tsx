@@ -132,7 +132,7 @@ export function NuevoProductoModal({
   onSuccess,
 }: NuevoProductoModalProps) {
   const { toast } = useToast();
-  const { negocioId, esAdmin } = useAcceso();
+  const { negocioId, esAdmin, verPrecioCosto } = useAcceso();
   const { productos } = useProductos();
   const codigosSku = useCodigosProductoSku();
   const archivoRef = useRef<HTMLInputElement>(null);
@@ -359,9 +359,9 @@ export function NuevoProductoModal({
       : 0;
   // Avisos del bloque de costo: sólo existen para la dueña.
   const avisoCosto =
-    esAdmin && costoNumero <= 0
+    verPrecioCosto && costoNumero <= 0
       ? "Sin costo cargado: la ganancia del Balance va a quedar inflada."
-      : esAdmin && ventaNumero > 0 && costoNumero >= ventaNumero
+      : verPrecioCosto && ventaNumero > 0 && costoNumero >= ventaNumero
         ? "El costo es igual o mayor al precio de contado: no hay margen."
         : null;
 
@@ -759,7 +759,7 @@ export function NuevoProductoModal({
       setError("El precio de venta tiene que ser mayor a cero.");
       return;
     }
-    if (esAdmin && costoNumero < 0) {
+    if (verPrecioCosto && costoNumero < 0) {
       setError("El costo no puede ser negativo.");
       return;
     }
@@ -1519,13 +1519,14 @@ export function NuevoProductoModal({
         </div>
 
         {/* Bloque exclusivo de la dueña: alimenta el Balance. */}
-        {esAdmin ? (
+        {verPrecioCosto ? (
           <div className="space-y-3 rounded-lg border border-line bg-surface-2/40 p-3">
             <div>
               <p className="text-sm font-semibold text-ink">Precio de costo</p>
               <p className="mt-0.5 text-xs text-ink-3">
-                Sólo lo ves vos. Con este dato el Balance calcula costo del
-                stock y ganancia real.
+                {esAdmin
+                  ? "Sólo lo ves vos. Con este dato el Balance calcula costo del stock y ganancia real."
+                  : "La dueña te habilitó la lectura del costo. Es sólo lectura: no podés editarlo."}
               </p>
             </div>
 
@@ -1543,6 +1544,8 @@ export function NuevoProductoModal({
                 value={costo}
                 onChange={(evento) => cambiarCosto(evento.target.value)}
                 placeholder="0"
+                readOnly={!esAdmin}
+                aria-readonly={!esAdmin}
               />
             </Field>
 

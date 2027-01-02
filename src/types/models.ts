@@ -16,7 +16,7 @@ export type RolUsuario = 'superadmin' | 'admin' | 'user';
  * - `empleado`: mostrador. Carga clientes/ventas/pagos y edita catálogo.
  * - `revendedor`: calle. Solo ve los clientes que ella misma creó.
  */
-export type RolNegocio = 'admin' | 'empleado' | 'revendedor';
+export type RolNegocio = 'admin' | 'empleado' | 'revendedor' | 'gestor_catalogo';
 
 /** Rol que gobierna la navegación y los permisos de la UI. */
 export type RolEfectivo = RolNegocio | 'superadmin';

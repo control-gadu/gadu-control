@@ -6,6 +6,7 @@ import { sincronizarUnaVez } from "@/lib/backgroundSync";
 import {
   esAdmin,
   esEmpleado,
+  esGestorCatalogo,
   esRevendedor,
   esSuperadmin,
   getAccesoActual,
@@ -14,6 +15,7 @@ import {
   puedeCrearClientes,
   puedeCobrar,
   puedeEditarProductos,
+  puedeVerPrecioCosto,
   puedeVerBalance,
   puedeVerContabilidad,
   setAccesoActual,
@@ -118,11 +120,14 @@ export interface AccesoContextValue {
   // Atajos de permisos, para no repetir `puedeVerBalance(acceso?.rol)`.
   esAdmin: boolean;
   esEmpleado: boolean;
+  esGestorCatalogo: boolean;
   esRevendedor: boolean;
   esSuperadmin: boolean;
   verBalance: boolean;
   verContabilidad: boolean;
   editarProductos: boolean;
+  /** Fase 175: lectura de `precio_costo` (dueña o gestor habilitado). */
+  verPrecioCosto: boolean;
   crearClientes: boolean;
   cobrar: boolean;
   soloPropios: boolean;
@@ -213,11 +218,13 @@ function calcularValor(
     userId: acceso?.userId ?? null,
     esAdmin: esAdmin(rol),
     esEmpleado: esEmpleado(rol),
+    esGestorCatalogo: esGestorCatalogo(rol),
     esRevendedor: esRevendedor(rol),
     esSuperadmin: esSuperadmin(rol),
     verBalance: puedeVerBalance(rol),
     verContabilidad: puedeVerContabilidad(rol),
     editarProductos: puedeEditarProductos(rol),
+    verPrecioCosto: puedeVerPrecioCosto(rol, acceso?.verPrecioCosto),
     crearClientes: puedeCrearClientes(rol),
     cobrar: puedeCobrar(rol),
     soloPropios: soloClientesPropios(rol),

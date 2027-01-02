@@ -7,7 +7,7 @@
  * colisiones con sufijo).
  */
 
-export type RolMiembro = "admin" | "empleado" | "revendedor";
+export type RolMiembro = "admin" | "empleado" | "revendedor" | "gestor_catalogo";
 
 /** Largo máximo del slug (igual que `slugify` en la base). */
 export const SLUG_MAX = 60;
@@ -70,12 +70,17 @@ export function etiquetaRol(rol: RolMiembro | string | null | undefined): string
   if (rol === "admin") return "Dueña";
   if (rol === "empleado") return "Empleada";
   if (rol === "revendedor") return "Revendedora";
+  if (rol === "gestor_catalogo") return "Gestor de catálogo";
   return "Sin rol";
 }
 
 /** ¿Es uno de los roles que se pueden asignar desde el panel de equipo? */
 export function rolInvitables(rol: string | null | undefined): boolean {
-  return rol === "empleado" || rol === "revendedor";
+  return (
+    rol === "empleado" ||
+    rol === "revendedor" ||
+    rol === "gestor_catalogo"
+  );
 }
 
 /**
@@ -96,8 +101,10 @@ export function mensajeInvitacion(motivo: string | null | undefined): string {
       return "Esa persona ya es administradora; no se puede bajar de rol desde acá.";
     case "no_admin":
       return "Solo la dueña o un administrador pueden invitar.";
+    case "no_dueno":
+      return "Solo la dueña puede habilitar la lectura del precio de costo.";
     case "limite_empleados":
-      return "Tu plan ya usó todas las empleadas disponibles. Desactivá a alguien o mejorá de plan.";
+      return "Tu plan ya usó todos los lugares de empleadas/catálogo disponibles. Desactivá a alguien o mejorá de plan.";
     case "limite_revendedores":
       return "Tu plan ya usó todas las revendedoras disponibles. Desactivá a alguien o mejorá de plan.";
     case "sin_suscripcion":
@@ -107,7 +114,7 @@ export function mensajeInvitacion(motivo: string | null | undefined): string {
     case "email_invalido":
       return "Revisá el correo: parece incompleto.";
     case "rol_invalido":
-      return "Elegí empleada o revendedora.";
+      return "Elegí empleada, revendedora o gestor de catálogo.";
     case "sin_negocio":
       return "Tu cuenta todavía no tiene un negocio.";
     case "sin_sesion":

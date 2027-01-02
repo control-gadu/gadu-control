@@ -32,8 +32,8 @@ test("costoFaltante nunca alerta a empleada ni revendedora", () => {
   assert.equal(costoFaltante(null, false), false);
 });
 
-test("la tarjeta usa el helper con esAdmin y muestra el aviso Sin costo", () => {
-  assert.match(pagina, /const sinCosto = costoFaltante\(producto, esAdmin\)/);
+test("la tarjeta usa el helper con verPrecioCosto y muestra el aviso Sin costo", () => {
+  assert.match(pagina, /const sinCosto = costoFaltante\(producto, verPrecioCosto\)/);
   assert.match(pagina, /sinCosto && "border-amber\/60 bg-amber-soft\/20"/);
   assert.match(pagina, /Sin costo/);
   assert.match(pagina, /Cargá el costo para ver margen/);
